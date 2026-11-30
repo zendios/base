@@ -226,6 +226,31 @@ Shop:  IAPButtonExtent → purchase started (inter held 60 s) → TryGrant(rewar
        reward Ad / VIP ⇒ OnRemovedAdsChanged / OnVIPChanged ⇒ banners gone, UI back, inter / app open off, rewarded kept
 ```
 
+### 7.5 Recovery: no network, slow consent, empty banner (1.5.1)
+
+A game must never run a whole session without ads because the first seconds went wrong. Base recovers on its own:
+
+| Situation | What happens |
+|---|---|
+| Started offline (UMP `Error making request`, `CanRequestAds` false, SDK not initialized) | `AdsManager` polls the connection every second (realtime). Offline → online: UMP check, `AdsManager.IEInit`, session preload, empty banner / MREC on screen load. Event `AdsManager.OnAdsRecovered`, analytics `ad_recover_networkback`. |
+| Online but the SDK is still not initialized (init or consent failed while online) | Retried every 20 s while online (`ad_recover_initretry`). |
+| Consent answered after the splash stopped waiting (6.8 s) | The late answer starts the ads (`UMP`, it used to leave the session without ads). |
+| Back from the background | As before: UMP re-check after an error (`UMP.OnApplicationPause`). |
+| A placement spent its 3 retries (3, 6, 9 s) | Network back and SDK ready give every placement a new budget; banners also on each game state change. |
+| Banner / MREC load timed out, or was asked before the SDK was ready (`LoadTimeOut`, `Exception`) | Count as empty: reloaded by game state changes, network back, SDK ready, plugin ad ready; a timeout schedules a retry. |
+| Native banner drops video ads (`video_blocked`: `zen_banner` has no MediaView) | Not counted as a failure; the plugin refills its pool and its `ad_ready` loads the empty slot. A unit that only returns video still fills nothing: set it to image only in AdMob, or use `adBannerFlow` 2 (AdMob banner first). |
+| AdZative object disabled while waiting for the SDK (result screen closed) | Its setup starts again on `OnEnable` (it used to never subscribe to the plugin). |
+
+Device checks (debug build with Debug Mode on, `adb logcat -s Unity`), each must show an ad without restarting the app:
+
+1. Airplane mode, start the game, accept the consent popup, turn Wi-Fi on from the quick settings (the app is not paused)
+   → `Recover (NetworkBack)`, `ADMOB Initialize: DONE OK`, banner `LoadRequest` within ~3 s.
+2. Online start → banner loads on the home / garage screen; finish a game → MREC loads on the result screen.
+3. In a game, Wi-Fi off for 30 s (banner fails, its 3 retries spent), Wi-Fi on → banner reloads within ~2 s.
+4. Wi-Fi off, open the result screen (MREC fails), Wi-Fi on while it is open → MREC loads.
+5. Throttled network (UMP answer > 6.8 s) → `Late consent --> AdsManager.IEInit`.
+6. Remove Ads bought → nothing reloads banners / MREC after network back.
+
 ## 8. What a game does (checklist)
 
 - Drive the game through `GameStateManager` (`Play` once per game, then one `Win` or `Lose`): `GameCounters` then

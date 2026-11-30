@@ -25,7 +25,12 @@ no-ops.
 **Fastest:** drag [Base-Installer.unitypackage](https://github.com/zendios/base/releases/latest/download/Base-Installer.unitypackage)
 (every version: [Releases](https://github.com/zendios/base/releases))
 into the project (it adds OpenUPM and Base to manifest.json, then removes itself); without DOTween, Base offers to
-install the latest free DOTween from dotween.demigiant.com. Then step 2 below. By hand:
+install the latest free DOTween from dotween.demigiant.com. Then step 2 below.
+An old game (`Assets/Base`, or an AdMob / EDM .unitypackage import) is not touched: the installer writes
+`Base-Installer-Report.md` at the project root (what the package replaces, which files in `Assets/Base` are the game's
+own) and waits in `Assets/BaseInstaller`; clean up as in [Coming from Assets/Base](#coming-from-assetsbase-comzenbase-10)
+and Base installs on the next reload (menu Base > Installer: check and install). CI:
+`-batchmode -quit -executeMethod Base.Installer.BaseInstaller.Install` (exit code 1 when it stops). By hand:
 
 1. `Packages/manifest.json`: the two Base packages from OpenUPM (Google publishes AdMob there too), no GitHub account needed:
    ```json
@@ -126,7 +131,10 @@ one, Base > Hub opens on Setup. Pick any released version there (its CHANGELOG n
 
 Full steps, including the save migration test: [Documentation~/UpgradeOldGame.md](Documentation~/UpgradeOldGame.md).
 
-1. Delete `Assets/Base`, install the packages, run **Base > Hub > Setup > Fix all**.
+1. Delete `Assets/Base` **first**, then install the packages, then **Base > Hub > Setup > Fix all**. The package ships the
+   same files with the same GUIDs as `Assets/Base`: installed next to it, Unity ignores the package's copies and Base
+   never compiles (the installer refuses that state and lists what to move; Base itself says so if it got in anyway and
+   offers to leave manifest.json again).
 2. Copy each `AdIdData` (Admob_Inter_Default...) ID list into its `AdIds` row; move your `AdConfig.asset` into
    `Assets/Resources` (keep its .meta).
 3. Code: `DataManager.AdConfig` -> `AdConfig.Instance`, `FirebaseManager.LogEvent` / `SetUser` / `LogIAP` /

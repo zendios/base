@@ -1,0 +1,260 @@
+using Base.Ads;
+using NUnit.Framework;
+using UnityEngine;
+
+/// <summary>
+/// Ads recovery (com.zen.core 1.5.1): network back / late SDK init, retry budget, which inline states may reload.
+/// Device cases (offline start, Wi-Fi back from the quick settings, video ads dropped by the native banner) are in
+/// Documentation~/Ads.md "Recovery".
+/// </summary>
+public class AdsRecoveryTests
+{
+    // ---------------------------------------------------------------- AdsNetworkWatch
+
+    [Test]
+    public void Online_SdkInitialized_NothingToDo()
+    {
+        var watch = new AdsNetworkWatch(online: true);
+        for (int t = 1; t <= 120; t++)
+            Assert.AreEqual(AdsNetworkWatch.Action.None, watch.Tick(true, t, needsInit: false));
+    }
+
+    [Test]
+    public void OfflineToOnline_IsNetworkBack_Once()
+    {
+        var watch = new AdsNetworkWatch(online: false);
+        Assert.AreEqual(AdsNetworkWatch.Action.None, watch.Tick(false, 1, needsInit: false));
+        Assert.AreEqual(AdsNetworkWatch.Action.NetworkBack, watch.Tick(true, 2, needsInit: false));
+        Assert.AreEqual(AdsNetworkWatch.Action.None, watch.Tick(true, 3, needsInit: false));
+    }
+
+    [Test]
+    public void EveryReturnOfTheNetwork_IsNetworkBack()
+    {
+        var watch = new AdsNetworkWatch(online: true);
+        Assert.AreEqual(AdsNetworkWatch.Action.None, watch.Tick(false, 1, false));
+        Assert.AreEqual(AdsNetworkWatch.Action.NetworkBack, watch.Tick(true, 2, false));
+        Assert.AreEqual(AdsNetworkWatch.Action.None, watch.Tick(false, 3, false));
+        Assert.AreEqual(AdsNetworkWatch.Action.NetworkBack, watch.Tick(true, 4, false));
+    }
+
+    [Test]
+    public void Online_SdkNotInitialized_RetriesInitEveryInterval()
+    {
+        var watch = new AdsNetworkWatch(online: true, initRetrySeconds: 20f);
+        Assert.AreEqual(AdsNetworkWatch.Action.InitRetry, watch.Tick(true, 100, needsInit: true));
+        Assert.AreEqual(AdsNetworkWatch.Action.None, watch.Tick(true, 110, needsInit: true));
+        Assert.AreEqual(AdsNetworkWatch.Action.None, watch.Tick(true, 119.9f, needsInit: true));
+        Assert.AreEqual(AdsNetworkWatch.Action.InitRetry, watch.Tick(true, 120, needsInit: true));
+    }
+
+    [Test]
+    public void Offline_SdkNotInitialized_NeverRetries()
+    {
+        var watch = new AdsNetworkWatch(online: false);
+        for (int t = 1; t <= 120; t++)
+            Assert.AreEqual(AdsNetworkWatch.Action.None, watch.Tick(false, t, needsInit: true));
+    }
+
+    [Test]
+    public void NetworkBack_StartsTheInitTimer_NoRetryRightBehindIt()
+    {
+        var watch = new AdsNetworkWatch(online: false, initRetrySeconds: 20f);
+        Assert.AreEqual(AdsNetworkWatch.Action.NetworkBack, watch.Tick(true, 50, needsInit: true));
+        Assert.AreEqual(AdsNetworkWatch.Action.None, watch.Tick(true, 51, needsInit: true));
+        Assert.AreEqual(AdsNetworkWatch.Action.InitRetry, watch.Tick(true, 70, needsInit: true));
+    }
+
+    [Test]
+    public void NetworkBackDuringTheSplash_InitRetriesRightAfterIt()
+    {
+        // Offline start; the connection comes back while the splash still runs (AdsManager only observes then).
+        var watch = new AdsNetworkWatch(online: false);
+        watch.Observe(true);
+        Assert.AreEqual(AdsNetworkWatch.Action.InitRetry, watch.Tick(true, 8, needsInit: true));
+    }
+
+    [Test]
+    public void NetworkBackDuringTheSplash_SdkReady_NothingToDo()
+    {
+        var watch = new AdsNetworkWatch(online: false);
+        watch.Observe(true);
+        Assert.AreEqual(AdsNetworkWatch.Action.None, watch.Tick(true, 8, needsInit: false));
+    }
+
+    // ---------------------------------------------------------------- shared rules
+
+    [TestCase(AdState.None, true)]
+    [TestCase(AdState.LoadNotAvailable, true)]
+    [TestCase(AdState.LoadTimeOut, true)]
+    [TestCase(AdState.Exception, true)]
+    [TestCase(AdState.ShowFailed, true)]
+    [TestCase(AdState.ShowNotAvailable, true)]
+    [TestCase(AdState.LoadRequest, false)]
+    [TestCase(AdState.LoadAvailable, false)]
+    [TestCase(AdState.ShowRequest, false)]
+    [TestCase(AdState.Show, false)]
+    [TestCase(AdState.ShowSuccess, false)]
+    [TestCase(AdState.Click, false)]
+    public void EmptyInlineStates(AdState state, bool empty)
+    {
+        Assert.AreEqual(empty, AdsRecovery.IsEmptyInlineState(state));
+    }
+
+    [TestCase("video_blocked", true)]
+    [TestCase("video ad (VideoMode Block)", true)]
+    [TestCase("No fill.", false)]
+    [TestCase("No internet connection. Aborting load immediately to prevent deadlocks", false)]
+    [TestCase("code 3", false)]
+    [TestCase("", false)]
+    [TestCase(null, false)]
+    public void RetryNeutralErrors(string message, bool neutral)
+    {
+        Assert.AreEqual(neutral, AdsRecovery.IsRetryNeutralError(message));
+    }
+
+    // ---------------------------------------------------------------- AdBase retry budget and recovery
+
+    private class FakeAd : AdBase
+    {
+        public int reloads;
+        public float lastDelay;
+        public override void ReloadAd(float delayTime = 0.25f) { reloads++; lastDelay = delayTime; }
+        public void Set(AdState s) => _state = s;
+        public bool Retry() => ScheduleRetry();
+        public void Loading(double secondsAgo) { isStillLoading = true; lastTimeLoad = System.DateTime.Now.AddSeconds(-secondsAgo); }
+    }
+
+    /// <summary>Runs IEReloadAd up to its decision (past the delay and the splash wait).</summary>
+    private static void RunReload(AdBase ad)
+    {
+        var routine = ad.IEReloadAd(0f);
+        routine.MoveNext();   // WaitForSecondsRealtime
+        routine.MoveNext();   // the check: yield break when a load is still in flight
+    }
+
+    [Test]
+    public void Reload_WhileALoadIsInFlight_KeepsTheRequest()
+    {
+        // V02D, Pixel 5: a second reload 0.25 s after a request set None, the answer was ignored, the banner stuck.
+        var ad = MakeAd(AdType.Banner, AdState.LoadRequest);
+        ad.Loading(secondsAgo: 0.3);
+        RunReload(ad);
+        Assert.AreEqual(AdState.LoadRequest, ad.state);
+        Assert.IsTrue(ad.isStillLoading);
+    }
+
+    [Test]
+    public void StaleLoad_CountsAsNotLoading()
+    {
+        var ad = MakeAd(AdType.Banner, AdState.None);
+        ad.Loading(secondsAgo: 61);
+        Assert.IsTrue(ad.IsLoadStale);
+        ad.OnAdsRecovered();
+        Assert.IsFalse(ad.isStillLoading);
+        Assert.AreEqual(1, ad.reloads, "a load that never answered no longer blocks the recovery");
+    }
+
+    [Test]
+    public void FreshLoad_IsNotStale()
+    {
+        var ad = MakeAd(AdType.Banner, AdState.LoadRequest);
+        ad.Loading(secondsAgo: 5);
+        Assert.IsFalse(ad.IsLoadStale);
+    }
+
+    private GameObject go;
+
+    [TearDown]
+    public void TearDown()
+    {
+        if (go != null)
+            Object.DestroyImmediate(go);
+    }
+
+    private FakeAd MakeAd(AdType type, AdState state, bool initialized = true)
+    {
+        go = new GameObject("FakeAd");
+        var ad = go.AddComponent<FakeAd>();
+        ad.type = type;
+        ad.Set(state);
+        ad.isInitialized = initialized;
+        return ad;
+    }
+
+    [Test]
+    public void ScheduleRetry_BacksOff3_6_9_ThenStops()
+    {
+        var ad = MakeAd(AdType.Banner, AdState.LoadNotAvailable);
+        Assert.IsTrue(ad.Retry()); Assert.AreEqual(3f, ad.lastDelay);
+        Assert.IsTrue(ad.Retry()); Assert.AreEqual(6f, ad.lastDelay);
+        Assert.IsTrue(ad.Retry()); Assert.AreEqual(9f, ad.lastDelay);
+        Assert.IsFalse(ad.Retry());
+        Assert.AreEqual(3, ad.reloads);
+    }
+
+    [TestCase(AdState.LoadNotAvailable)]
+    [TestCase(AdState.LoadTimeOut)]
+    [TestCase(AdState.Exception)]
+    [TestCase(AdState.None)]
+    public void Recovered_EmptyBannerOnScreen_ReloadsWithANewBudget(AdState state)
+    {
+        var ad = MakeAd(AdType.Banner, state);
+        ad.retryAttempt = AdBase.MAX_RETRY_ATTEMPTS;
+
+        ad.OnAdsRecovered();
+
+        Assert.AreEqual(1, ad.reloads);
+        Assert.AreEqual(0, ad.retryAttempt);
+        Assert.IsTrue(ad.Retry(), "the budget is back after a recovery");
+    }
+
+    [Test]
+    public void Recovered_EmptyMrec_Reloads()
+    {
+        var ad = MakeAd(AdType.Mrec, AdState.Exception);
+        ad.OnAdsRecovered();
+        Assert.AreEqual(1, ad.reloads);
+    }
+
+    [TestCase(AdState.LoadAvailable)]
+    [TestCase(AdState.LoadRequest)]
+    [TestCase(AdState.Show)]
+    public void Recovered_BannerWithAnAdOrARequest_IsLeftAlone(AdState state)
+    {
+        var ad = MakeAd(AdType.Banner, state);
+        ad.OnAdsRecovered();
+        Assert.AreEqual(0, ad.reloads);
+    }
+
+    [Test]
+    public void Recovered_BannerStillLoading_IsLeftAlone()
+    {
+        var ad = MakeAd(AdType.Banner, AdState.LoadNotAvailable);
+        ad.isStillLoading = true;
+        ad.OnAdsRecovered();
+        Assert.AreEqual(0, ad.reloads);
+    }
+
+    [Test]
+    public void Recovered_BannerNotSetUpYet_IsLeftAlone()
+    {
+        // AdZative sets it up once the SDK is ready, and loads an empty slot then itself.
+        var ad = MakeAd(AdType.Banner, AdState.Exception, initialized: false);
+        ad.OnAdsRecovered();
+        Assert.AreEqual(0, ad.reloads);
+    }
+
+    [TestCase(AdType.Inter)]
+    [TestCase(AdType.Reward)]
+    [TestCase(AdType.AppOpen)]
+    public void Recovered_FullScreenAd_OnlyGetsItsBudgetBack(AdType type)
+    {
+        // Full-screen ads load on the next show (and AdsManager.LoadAds preloads interstitial / rewarded).
+        var ad = MakeAd(type, AdState.LoadNotAvailable);
+        ad.retryAttempt = AdBase.MAX_RETRY_ATTEMPTS;
+        ad.OnAdsRecovered();
+        Assert.AreEqual(0, ad.reloads);
+        Assert.AreEqual(0, ad.retryAttempt);
+    }
+}

@@ -141,9 +141,13 @@ public class AdZative : AdmobBase
         gameObject.name = placementName;
     }
 
+    private Coroutine initRoutine;
+    private bool started;
+
     protected override void Start()
     {
-        StartCoroutine(DOInitializePlugin());
+        started = true;
+        initRoutine = StartCoroutine(DOInitializePlugin());
     }
 
     public override void OnValidate()
@@ -221,6 +225,10 @@ public class AdZative : AdmobBase
         OnAppOpenStateChanged += OnAppOpenStateChangedHandler;
         if (userData != null)
             OnRemoveAdChanged(userData.isVIP || userData.isRemovedAds);
+        // Start runs once: an object disabled while it waited for the SDK (result screen closed, VIP off) lost its
+        // setup, so it never subscribed to the plugin events (no impression, no revenue, no load answer).
+        if (started && !isInitialized && initRoutine == null && isActiveAndEnabled)
+            initRoutine = StartCoroutine(DOInitializePlugin());
     }
 
     private void OnDisable()
@@ -229,6 +237,7 @@ public class AdZative : AdmobBase
         UserDataBase.OnVIPChanged -= OnRemoveAdChanged;
         UserDataBase.OnRemovedAdsChanged -= OnRemoveAdChanged;
         OnAppOpenStateChanged -= OnAppOpenStateChangedHandler;
+        initRoutine = null;   // coroutines stop with the object; OnEnable starts the setup again if it did not finish
     }
 
     protected override void OnDestroy()
@@ -273,11 +282,11 @@ public class AdZative : AdmobBase
     private void OnGameStateChanged(GameState current, GameState last, object data = null)
     {
         item = current.ToString();
-        if (isInitialized && type == AdType.Banner
-            && (state == AdState.None || state == AdState.LoadNotAvailable || state == AdState.ShowFailed || state == AdState.ShowNotAvailable)
+        if (isInitialized && type == AdType.Banner && !isStillLoading && AdsRecovery.IsEmptyInlineState(state)
             && (current == GameState.Main || current == GameState.Play || current == GameState.Resume
             || current == GameState.Lose || current == GameState.Win))
         {
+            retryAttempt = 0;   // a new screen is a new opportunity: the retries spent before do not count
             ReloadAd();
         }
     }
@@ -732,9 +741,12 @@ public class AdZative : AdmobBase
 
         UpdateConfig();
         isInitialized = true;
+        initRoutine = null;
 
         if (loadOnStart)
             ReloadAd();
+        else if (IsInline && state != AdState.None && AdsRecovery.IsEmptyInlineState(state))
+            ReloadAd();   // asked to load before the SDK was ready (Exception): load now that it is
     }
 
     private AdZativeFormat PluginFormat
@@ -929,8 +941,17 @@ public class AdZative : AdmobBase
 
     private void OnPluginAdReady(string slot, AdZativeAdInfo info)
     {
-        if (slot == placementName)
-            NextAdInfo = info;
+        if (slot != placementName)
+            return;
+        NextAdInfo = info;
+        // The plugin refilled this slot (network back: its pools retry on their own; a dropped video ad replaced): an
+        // empty banner / MREC on screen takes it now instead of waiting for the next game state change.
+        if (IsInline && isInitialized && isActiveAndEnabled && !isStillLoading && !inlineHidden
+            && AdsRecovery.IsEmptyInlineState(state))
+        {
+            Log($"Plugin ad ready --> load ({state})");
+            ReloadAd();
+        }
     }
 
     private void OnPluginVideoGate(string slot, AdZativeAdInfo info)
@@ -955,6 +976,7 @@ public class AdZative : AdmobBase
                     break;
                 if (EffectiveVideoMode == AdZativeVideoMode.Block && p.has_video)
                 {
+                    retryNeutralError = true;   // not a fill failure: the plugin refills and reports ad_ready
                     OnAdLoadError("video ad (VideoMode Block)");
                     break;
                 }
@@ -967,7 +989,11 @@ public class AdZative : AdmobBase
                 break;
             case "unit_failed":
                 if (state == AdState.LoadRequest && p != null && p.ad_unit == loadingId)
-                    OnAdLoadError(string.IsNullOrEmpty(p.message) ? $"code {p.code}" : p.message);
+                {
+                    string message = string.IsNullOrEmpty(p.message) ? $"code {p.code}" : p.message;
+                    retryNeutralError = AdsRecovery.IsRetryNeutralError(message);
+                    OnAdLoadError(message);
+                }
                 break;
             case "shown":
             case "replaced":

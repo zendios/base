@@ -39,6 +39,13 @@ public class DataManager : DataManagerBase
     public void UpdateVersionInfo()
     {
 #if UNITY_EDITOR
+        // Only the game's own DataManager (an instance in its splash scene) owns the version code. The prefab asset in
+        // the package carries Base's own number and is validated on every package import / update: it wrote 260600100
+        // into the game's Player Settings (found on V02D 1.5.0 and 1.5.1), below the released code, so the build could
+        // not be installed over the players' app.
+        if (bundleVersion <= 0 || UnityEditor.PrefabUtility.IsPartOfPrefabAsset(this) || !gameObject.scene.IsValid())
+            return;
+
         // iOS.buildNumber is a free-form string ("" or "1.0.2"): int.Parse would throw and abort OnValidate/Load.
         if (!int.TryParse(PlayerSettings.iOS.buildNumber, out var iosBuildNumber))
             iosBuildNumber = -1;

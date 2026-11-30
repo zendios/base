@@ -61,6 +61,44 @@ namespace Base.Ads
         internal const int MAX_RETRY_ATTEMPTS = 3;
         internal const int MAX_RETRY_DELAY_SECONDS = 30;
         internal Coroutine reloadCoroutine;
+
+        /// <summary>The next load error is not a failure of the network or of the fill (e.g. a native video ad the placement
+        /// cannot show): it ends the waterfall step without spending a retry.</summary>
+        protected bool retryNeutralError;
+
+        /// <summary>Banner / MREC: drawn inline, kept loaded while on screen.</summary>
+        internal bool IsInlineType => type == AdType.Banner || type == AdType.Mrec;
+
+        /// <summary>
+        /// Called by AdsManager when the connection came back or the SDK finished a late initialization: a new retry
+        /// budget, and an empty inline ad on screen loads now.
+        /// </summary>
+        /// <summary>A load started more than 60 s ago never answered (as isCanLoad already treats it).</summary>
+        internal bool IsLoadStale => isStillLoading && (DateTime.Now - lastTimeLoad).TotalSeconds > 60;
+
+        internal virtual void OnAdsRecovered()
+        {
+            retryAttempt = 0;
+            if (IsLoadStale)
+                isStillLoading = false;
+            if (IsInlineType && isInitialized && isActiveAndEnabled && !isStillLoading && AdsRecovery.IsEmptyInlineState(state))
+            {
+                Log($"Recovered --> reload ({state})");
+                ReloadAd();
+            }
+        }
+
+        /// <summary>Next load retry with backoff (3, 6, 9 s); false when this session's budget is spent.</summary>
+        protected bool ScheduleRetry()
+        {
+            if (retryAttempt >= MAX_RETRY_ATTEMPTS)
+                return false;
+            retryAttempt++;
+            int clampedDelay = Mathf.Min(retryAttempt * 3, MAX_RETRY_DELAY_SECONDS);
+            Log($"Reload {retryAttempt}/{MAX_RETRY_ATTEMPTS} in {clampedDelay} seconds");
+            ReloadAd(clampedDelay);
+            return true;
+        }
         #endregion
 
         protected UserData userData => DataManager.UserData;
@@ -366,8 +404,13 @@ namespace Base.Ads
 
             if (state == AdState.LoadRequest)
             {
+                isStillLoading = false;
                 state = AdState.LoadTimeOut;
                 LogWarning($"IEWaitLoadAd ID: {id} TIMEOUT! No response within {timeOut} seconds.");
+                // Banner / MREC: nobody asks again (full-screen ads load on the next show) and the waterfall stops at a
+                // timeout; a slow network used to leave the slot empty until the next game state change.
+                if (IsInlineType)
+                    ScheduleRetry();
             }
         }
 
@@ -400,6 +443,17 @@ namespace Base.Ads
             while (AdSplash.IsShowing && Time.realtimeSinceStartup < splashEnd)
                 yield return null;
 
+            // A request still in flight answers by itself (its LoadRequest state routes the answer). Setting None here
+            // made the answer be ignored and left the slot "still loading" with no request: a banner stuck empty
+            // (V02D, Pixel 5: two reload triggers 0.25 s apart).
+            if (isStillLoading && !IsLoadStale)
+            {
+                Log($"Reload skipped: a load is still in flight ({state})");
+                reloadCoroutine = null;
+                yield break;
+            }
+
+            isStillLoading = false;
             state = AdState.None;
             yield return IELoadAd(null, item, config.adLoadTimeout);
             reloadCoroutine = null;
@@ -472,20 +526,17 @@ namespace Base.Ads
                     }
                 }
 
-                if (id.Equals(idList.LastOrDefault()))
+                if (retryNeutralError)
                 {
-                    if (retryAttempt < MAX_RETRY_ATTEMPTS)
+                    // e.g. a native video ad dropped by the placement: the plugin refills and reports ad_ready.
+                    retryNeutralError = false;
+                    Log("Load answer not counted as a failure: waiting for the next ad");
+                }
+                else if (id.Equals(idList.LastOrDefault()))
+                {
+                    if (!ScheduleRetry())
                     {
-                        retryAttempt++;
-                        int delay = retryAttempt * 3;
-                        int clampedDelay = Mathf.Min(delay, MAX_RETRY_DELAY_SECONDS);
-                        Log($"Reload {retryAttempt}/{MAX_RETRY_ATTEMPTS} in {clampedDelay} seconds");
-
-                        ReloadAd(clampedDelay);
-                    }
-                    else
-                    {
-                        LogWarning("Max retry attempts reached. Will not attempt to reload.");
+                        LogWarning("Max retry attempts reached: reloads again on network back, game state change or SDK ready.");
                         onMaxRetry?.Invoke();
                     }
                 }

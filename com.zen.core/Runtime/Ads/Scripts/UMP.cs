@@ -68,6 +68,13 @@ namespace Base.Ads
         }
 
         protected static bool isChecking = false;
+
+        /// <summary>A consent check is running (AdsManager's network recovery does not start a second one).</summary>
+        internal static bool IsChecking => isChecking;
+
+        /// <summary>Number of the last check, and of the last one whose waiter gave up (6.8 s) before Google answered.</summary>
+        private static int checkSeq, waiterGaveUpCheck = -1;
+
         /// <summary>
         /// Startup method for the Google User Messaging Platform (UMP) SDK
         /// which will run all startup logic including loading any required
@@ -129,6 +136,7 @@ namespace Base.Ads
             // you can choose another consent management platform to capture consent.
             Debug.Log(TAG + ConsentInformation.ConsentStatus.ToString().ToUpper() + " --> UPDATE");
 
+            int thisCheck = ++checkSeq;
             ConsentInformation.Update(requestParameters, (FormError error) =>
             {
                 UnityMainThreadDispatcher.Enqueue(() =>
@@ -147,6 +155,10 @@ namespace Base.Ads
                         // Return control back to the user.
                         Debug.Log(TAG + "Update " + ConsentInformation.ConsentStatus.ToString().ToUpper() + " -- Consent has already been gathered or not required");
                         isChecking = false;
+                        // Answered after the splash stopped waiting (slow network): nobody would start the ads, and no
+                        // error is left for the resume retry, so the whole session ran without ads.
+                        if (waiterGaveUpCheck == thisCheck)
+                            InitAdsIfLateConsent();
                         return;
                     }
 
@@ -184,6 +196,8 @@ namespace Base.Ads
                 yield return null;
             }
 
+            if (isChecking && initTimeout <= 0)
+                waiterGaveUpCheck = thisCheck;   // timed out before Google answered: its answer starts the ads itself
             isChecking = false;
             Debug.Log(TAG + ConsentInformation.ConsentStatus.ToString().ToUpper());
         }

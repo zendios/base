@@ -18,6 +18,9 @@ namespace Base.Bootstrap
     ///  - DOTween (free or Pro) in the project but no DOTWEEN symbol (old project, or DOTween not set up yet): adds it;
     ///  - no DOTween: offers to download the latest free DOTween from its official site (dotween.demigiant.com) and
     ///    import it, then adds the symbol. DOTween Pro is imported by hand from the Asset Store instead.
+    /// It also catches the one state Base cannot recover from on its own: the package next to the old Assets/Base copy
+    /// (same GUIDs: Unity ignores the package's files, Zen.Core and the Hub never compile). LegacyBase() says so and
+    /// offers the way out (UpgradeOldGame.md, or Base out of manifest.json again).
     /// </summary>
     [InitializeOnLoad]
     internal static class BaseBootstrap
@@ -32,7 +35,90 @@ namespace Base.Bootstrap
         static BaseBootstrap()
         {
             EdmDefaults();   // now, before EDM4U (Android Resolver) loads and asks
+            if (Application.isBatchMode)
+                LegacyBase();   // the log line at least: delayCall may not run under -quit
             EditorApplication.delayCall += Check;
+        }
+
+        private const string LegacyKey = "Base.Bootstrap.LegacyAsked";
+        private const string UpgradeDoc = "https://github.com/zendios/base/blob/main/com.zen.core/Documentation~/UpgradeOldGame.md";
+
+        /// <summary>
+        /// The old Assets/Base (package.json "base" / "com.zen.base", or files sharing a GUID with this package) next to the
+        /// package: Unity keeps the Assets owner of every shared GUID and ignores the package's copy, so Base does not
+        /// compile and the Hub (with Setup > Old installs) is unreachable. True when found: logged every reload, the dialog
+        /// once per session: open UpgradeOldGame.md, or take the two Base packages out of manifest.json (the project
+        /// compiles as before the install).
+        /// </summary>
+        private static bool LegacyBase()
+        {
+            const string folder = "Assets/Base";
+            if (!Directory.Exists(folder))
+                return false;
+            try
+            {
+                string json = Path.Combine(folder, "package.json");
+                bool oldBase = File.Exists(json) && Regex.IsMatch(File.ReadAllText(json), "\"name\"\\s*:\\s*\"(base|com\\.zen\\.base)\"");
+                int shared = SharedGuids(folder);
+                if (!oldBase && shared == 0)
+                    return false;   // a game folder that happens to be called Base
+                string msg = $"The old Base copy is still in {folder}" + (shared > 0 ? $" ({shared} files share a GUID with the com.zen.core package)" : "") +
+                             ": Unity ignores the package's files with those GUIDs, so Base does not compile until Assets/Base is gone.\n\n" +
+                             "Follow UpgradeOldGame.md: move the game's own files out of Assets/Base, delete the folder, then Base > Hub > Setup > Fix all. " +
+                             "Or take Base out of manifest.json again (the project compiles as before the install).";
+                Debug.LogError("[Base] " + msg.Replace("\n\n", " ") + " " + UpgradeDoc);
+                if (Application.isBatchMode || SessionState.GetBool(LegacyKey, false))
+                    return true;
+                SessionState.SetBool(LegacyKey, true);
+                int choice = EditorUtility.DisplayDialogComplex("Base does not compile next to Assets/Base", msg,
+                    "Open UpgradeOldGame.md", "Later", "Remove Base from manifest.json");
+                if (choice == 0)
+                    Application.OpenURL(UpgradeDoc);
+                else if (choice == 2)
+                    RemoveFromManifest();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[Base] Assets/Base check: " + ex.Message);
+                return false;
+            }
+        }
+
+        /// <summary>How many .meta files under <paramref name="folder"/> carry a GUID this package also has.</summary>
+        private static int SharedGuids(string folder)
+        {
+            var info = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(BaseBootstrap).Assembly);
+            if (info == null || string.IsNullOrEmpty(info.resolvedPath) || !Directory.Exists(info.resolvedPath))
+                return 0;
+            var guidLine = new Regex(@"^guid:\s*([0-9a-fA-F]{32})");
+            string Guid(string meta)
+            {
+                using (var r = new StreamReader(meta))
+                    for (int i = 0; i < 4; i++)
+                    {
+                        var m = guidLine.Match(r.ReadLine() ?? "");
+                        if (m.Success) return m.Groups[1].Value.ToLowerInvariant();
+                    }
+                return null;
+            }
+            var mine = new System.Collections.Generic.HashSet<string>(
+                Directory.EnumerateFiles(info.resolvedPath, "*.meta", SearchOption.AllDirectories)
+                    .Where(p => !p.Replace('\\', '/').Contains("~/")).Select(Guid).Where(g => g != null));
+            return Directory.EnumerateFiles(folder, "*.meta", SearchOption.AllDirectories).Select(Guid).Count(g => g != null && mine.Contains(g));
+        }
+
+        /// <summary>The two Base entries out of Packages/manifest.json (the registry stays), then a resolve: the install undone.</summary>
+        private static void RemoveFromManifest()
+        {
+            const string path = "Packages/manifest.json";
+            string json = File.ReadAllText(path);
+            foreach (var name in new[] { "com.zen.core", "com.zen.plugins.adzative" })
+                json = Regex.Replace(json, "\\s*\"" + Regex.Escape(name) + "\"\\s*:\\s*\"[^\"]*\"\\s*,?", "", RegexOptions.Multiline);
+            json = Regex.Replace(json, ",(\\s*)\\}", "$1}");   // a dangling comma when the entry was the last one
+            File.WriteAllText(path, json);
+            Debug.Log("[Base] com.zen.core and com.zen.plugins.adzative removed from manifest.json (Base > Hub is gone until the next install).");
+            UnityEditor.PackageManager.Client.Resolve();
         }
 
         /// <summary>EDM4U (Android Resolver): auto-resolution off, no "Enable Android Auto-resolution?" prompt
@@ -99,6 +185,8 @@ namespace Base.Bootstrap
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode || Application.isBatchMode)
                 return;
+            if (LegacyBase())
+                return;   // nothing else to set up until the old Assets/Base is gone
             ImportTmpEssentials();
             CheckAdmob();
             if (HasDotween)

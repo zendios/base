@@ -2,6 +2,40 @@
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-11-27
+- DataManager no longer writes its bundleVersion into Player Settings from the package's prefab asset: importing or
+  updating Base set the game's Android version code / iOS build number to Base's own 260600100 (found on V02D with
+  1.5.0 and again with 1.5.1), below the released code. Only a DataManager in a scene (the game's splash) with a
+  bundleVersion above 0 syncs it.
+- Ads recover without restarting the app (found on V02D: a game started offline, or whose Wi-Fi came back from the
+  quick settings, showed no ad for the whole session; banners stayed empty after three failed loads):
+  - `AdsManager` polls the connection (realtime, 1 s): offline → online runs the missing UMP check, `IEInit` and the
+    session preload, gives every placement a new retry budget and reloads the empty banner / MREC on screen; online
+    with the SDK still not initialized retries every 20 s. `AdsManager.OnAdsRecovered` event, analytics
+    `ad_recover_networkback` / `ad_recover_initretry`.
+  - UMP: an answer that arrives after the splash stopped waiting (6.8 s) starts the ads.
+  - Banner / MREC: `LoadTimeOut` and `Exception` count as empty (game state changes reload them), a load timeout
+    schedules a retry, a game state change resets the banner's retry budget.
+  - AdZative: a native video ad dropped by the built-in banner layout (`video_blocked`) does not spend a retry; the
+    plugin's `ad_ready` loads an empty inline slot; an AdZative disabled while waiting for the SDK sets itself up again
+    on `OnEnable` (it never subscribed to the plugin events); a slot asked to load before the SDK was ready loads once
+    it is.
+  - `ADMOB.OnApplicationPause` was never called (the ADMOB component is on no prefab); `UMP.OnApplicationPause` stays
+    the background retry.
+  - A reload while a load is still in flight no longer resets the state: the answer was ignored and the banner stayed
+    "still loading" with no request (Pixel 5, two reload triggers 0.25 s apart); a load silent for 60 s counts as over.
+  - Tests/Editor/AdsRecoveryTests; Documentation~/Ads.md 7.5 lists the device checks.
+- Base Installer pre-flight: on an old game (Assets/Base, or an AdMob / EDM .unitypackage import, or any asset under
+  Assets sharing a GUID with the packages) it leaves manifest.json alone, writes Base-Installer-Report.md at the
+  project root (the assets the package replaces by folder and file, the files in Assets/Base that are the game's own,
+  the steps) and waits in Assets/BaseInstaller until the project is clean (menu Base > Installer: check and install).
+  BaseGuids.txt in the installer holds both packages' GUIDs (build.sh). Batchmode / CI entry
+  `-executeMethod Base.Installer.BaseInstaller.Install` (exit code 1 when it stops). Found on V02D: the installer on a
+  branch with Assets/Base gave 288 "GUID conflicts ... will be ignored" and ~90 CS0246 in Zen.Core, with the Hub
+  (and its Old installs > Remove) never compiling.
+- Zen.Bootstrap (compiles without DOTween / Zen.Core): the package next to the old Assets/Base is reported every reload
+  and a dialog once per session offers UpgradeOldGame.md or to take the two Base packages out of manifest.json again.
+
 ## [1.5.0] - 2026-11-16
 - Rewarded ads: one result per ShowReward (RewardResult). A network that sends Close before the reward (AdMob reports
   the reward one frame later) gets up to 1 s for the reward; the callback runs once with ShowSuccess, Close or the

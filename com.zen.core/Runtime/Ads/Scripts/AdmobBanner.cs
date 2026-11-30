@@ -136,11 +136,11 @@ namespace Base.Ads
 
         private void OnGameStateChanged(GameState current, GameState last, object data = null)
         {
-            if (isInitialized && type == AdType.Banner
-                && (state == AdState.None || state == AdState.LoadNotAvailable || state == AdState.ShowFailed || state == AdState.ShowNotAvailable)
+            if (isInitialized && type == AdType.Banner && !isStillLoading && AdsRecovery.IsEmptyInlineState(state)
                 && (current == GameState.Main || current == GameState.Play || current == GameState.Resume
                 || current == GameState.Lose || current == GameState.Win))
             {
+                retryAttempt = 0;   // a new screen is a new opportunity: the retries spent before do not count
                 ReloadAd();
             }
         }

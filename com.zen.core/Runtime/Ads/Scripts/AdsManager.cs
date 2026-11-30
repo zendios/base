@@ -215,6 +215,7 @@ namespace Base.Ads
             {
                 throw new Exception(TAG + "Error in Start: " + ex.Message);
             }
+            StartCoroutine(IEWatchNetwork());
         }
 
         private void OnDebugModeChanged(bool isOn) => IsDebug = isOn;
@@ -276,6 +277,92 @@ namespace Base.Ads
         /// session preload once the SDK is ready. The next ShowInter shows it (a ready interstitial goes first).
         /// </summary>
         internal static void LoadInterOpenOnInit() => pendingLoadInterOpen = true;
+
+        #region Network recovery
+        /// <summary>Seconds between two connectivity polls (realtime: also while an ad or a pause menu holds timeScale 0).</summary>
+        public const float NetworkPollSeconds = 1f;
+
+        /// <summary>Connectivity as the ads see it. Replaceable in tests.</summary>
+        internal static Func<bool> IsOnline = () => Application.internetReachability != NetworkReachability.NotReachable;
+
+        /// <summary>
+        /// After the connection came back or the SDK finished a late initialization: every placement got a new retry
+        /// budget and the empty banners / MRECs on screen started loading. Games can refresh their own ad UI here.
+        /// </summary>
+        public static event Action OnAdsRecovered;
+
+        private static bool isRecovering;
+
+        /// <summary>
+        /// Base used to retry consent + MobileAds init only when the app came back from the background, and gave each
+        /// placement three load retries per session: a game started offline (or whose Wi-Fi came back from the quick
+        /// settings, which does not pause the app) showed no ad until it was restarted. This polls the connection and
+        /// recovers on its own: offline -> online runs the missing consent / init and reloads the empty inline ads;
+        /// online but still not initialized retries the init every <see cref="AdsNetworkWatch.DefaultInitRetrySeconds"/>.
+        /// </summary>
+        private IEnumerator IEWatchNetwork()
+        {
+            var watch = new AdsNetworkWatch(IsOnline());
+            var wait = new WaitForSecondsRealtime(NetworkPollSeconds);
+            while (true)
+            {
+                yield return wait;
+                bool online = IsOnline();
+                if (AdSplash.IsShowing || isRecovering)
+                {
+                    watch.Observe(online);   // the splash runs its own consent and init
+                    continue;
+                }
+
+                var action = watch.Tick(online, Time.realtimeSinceStartup, !ADMOB.IsInitialized);
+                if (action != AdsNetworkWatch.Action.None)
+                    yield return IERecover(action);
+            }
+        }
+
+        private IEnumerator IERecover(AdsNetworkWatch.Action action)
+        {
+            isRecovering = true;
+            Log($"Recover ({action}): ADMOB initialized {ADMOB.IsInitialized}");
+            AnalyticsManager.LogEvent("ad_recover_" + action.ToString().ToLowerInvariant());
+
+            bool initializedNow = false;
+#if USE_ADMOB
+            if (!ADMOB.IsInitialized && !ADMOB.IsInitializing && !IsInitializing)
+            {
+                if (!UMP.CanRequestAds && UMP.Instance != null && !UMP.IsChecking && !UMP.IsFormShowing)
+                    yield return UMP.Instance.IECheck();
+
+                if (UMP.CanRequestAds)
+                {
+                    pendingLoadAds = true;   // the session preload runs in the init callback, also when it finishes late
+                    yield return IEInit();
+                    // ADMOB.IEInit stops waiting after 6.8 s while mediation adapters may take ~30 s.
+                    float until = Time.realtimeSinceStartup + 30f;
+                    while (!ADMOB.IsInitialized && ADMOB.IsInitializing && Time.realtimeSinceStartup < until)
+                        yield return null;
+                    initializedNow = ADMOB.IsInitialized;
+                }
+            }
+#endif
+
+            if (ADMOB.IsInitialized && (action == AdsNetworkWatch.Action.NetworkBack || initializedNow))
+            {
+                if (!initializedNow)
+                    LoadAds();   // an interstitial / rewarded that failed offline loads again
+                RecoverPlacements();
+            }
+            isRecovering = false;
+        }
+
+        /// <summary>New retry budget for every placement; an empty banner / MREC that is on screen loads now.</summary>
+        private static void RecoverPlacements()
+        {
+            foreach (var ad in FindObjectsByType<AdBase>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                ad.OnAdsRecovered();
+            OnAdsRecovered?.Invoke();
+        }
+        #endregion
 
         public static void HandleAdPauseState(bool pause)
         {
