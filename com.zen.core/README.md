@@ -111,14 +111,17 @@ Values are taken from the highest layer that has them.
 
 ## Screens: every ratio, portrait and landscape
 
-- Put `ScreenUtils` on each root canvas (CanvasScaler: Scale With Screen Size). It uses **Expand**: the design area
-  (`landscapeReference` 1920×1080 / `portraitReference` 1080×1920) is always fully visible, and the extra space of a
+- Put `ScreenUtils` on each root canvas (CanvasScaler: Scale With Screen Size). With **Expand** the design area
+  (`landscapeReference` 1920×960 / `portraitReference` 960×1920) is always fully visible, and the extra space of a
   20:9 phone, a tablet or a foldable goes to the free axis. Anchor UI to the edges / corners so it uses that space;
   put HUD and buttons under a `SafeArea`.
 - The reference switches when the device rotates; `ScreenUtils.OnOrientationChanged(bool portrait)` tells your code.
 - `OrientationLayout` on any element: save its pose for portrait and for landscape (position, size, anchors, active).
-- `tabletMaxScale` (1.3) keeps UI at most 30% physically bigger than on a ~65 mm wide phone.
-- `ScreenMetrics`: DPI, mm / dp ↔ pixels ↔ canvas units (`DpToUnits(48, canvas)` = minimum touch target).
+- `tabletMaxScale` (default 1.0; 1.3 = at most 30% bigger) caps the physical size of a canvas unit against a ~65 mm
+  wide phone. It is measured with the scaler's own match mode (Expand, Shrink, Match) and the physical DPI, so a
+  Shrink canvas on an unfolded foldable and a phone set to a smaller display size are sized right (1.5.2).
+- `ScreenMetrics`: physical `Dpi` (mm), `DensityDpi` (dp), mm / dp ↔ pixels ↔ canvas units (`DpToUnits(48, canvas)` =
+  minimum touch target).
 
 ## Update and rollback
 

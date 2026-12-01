@@ -189,8 +189,9 @@ Button structure (keep it when making variants, a game's button joins Base by ma
 `ButtonBackground`, the old label / icon values on `Content`'s child, listeners re-added; a size family the game uses
 often (a small round button) is a variant in the game, not a new Base prefab.
 
-**Screens and ratios**: `ScreenUtils` on each root canvas uses Expand with `landscapeReference` 1920×1080 /
-`portraitReference` 1080×1920 and `tabletMaxScale` 1.3; `static bool IsPortrait`, `static event Action<bool>
+**Screens and ratios**: `ScreenUtils` on each root canvas (Expand recommended) with `landscapeReference` 1920×960 /
+`portraitReference` 960×1920 and `tabletMaxScale` (default 1.0, cap measured with the scaler's match mode and the
+physical DPI of `ScreenMetrics.Dpi`; dp use `ScreenMetrics.DensityDpi`); `static bool IsPortrait`, `static event Action<bool>
 OnOrientationChanged`. `OrientationLayout` saves a pose per orientation; put HUD under a `SafeArea`.
 
 ## 6. Ads: `AdsManager` (namespace `Base.Ads`)

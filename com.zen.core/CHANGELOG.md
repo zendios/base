@@ -1,7 +1,19 @@
 # Changelog (com.zen.core)
 
-## [Unreleased]
-
+## [Unreleased]
+
+## [1.5.2] - 2026-12-01
+- `ScreenUtils` tablet cap measures a canvas unit with the CanvasScaler's own match mode (Expand, Shrink, Match),
+  not always as Expand: a Shrink canvas on a screen of another aspect was under-measured and its UI grew past
+  `tabletMaxScale` (V02D's GUIPortrait on an unfolded Galaxy Z Fold, fixed in the game on 2026-11-26 and lost when
+  the game moved to the package in 1.5.0).
+- `ScreenMetrics.Dpi` is the physical DPI on Android (DisplayMetrics xdpi / ydpi, re-read when the screen size changes,
+  e.g. fold / unfold): `Screen.dpi` follows the display size setting (360 instead of 420 on a Fold set to "smaller"),
+  so millimetres were ~15% off and the cap shrank ordinary phones. dp keep the logical density: new
+  `ScreenMetrics.DensityDpi`, used by `DpToPixels` / `DpToUnits`.
+- README / Architecture.md: current reference sizes (1920×960 / 960×1920) and `tabletMaxScale` default (1.0).
+- Tests/Editor/ScreenFitTests.
+
 ## [1.5.1] - 2026-11-27
 - DataManager no longer writes its bundleVersion into Player Settings from the package's prefab asset: importing or
   updating Base set the game's Android version code / iOS build number to Base's own 260600100 (found on V02D with

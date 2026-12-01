@@ -8,7 +8,8 @@ using UnityEngine.UI;
 ///    screen goes to the free axis, where edge-anchored UI spreads out (no more cut top / bottom on 20:9 phones).
 ///  - One reference resolution per orientation, switched when the device rotates (OnOrientationChanged).
 ///  - Tablet cap: on big screens a canvas unit may be at most tabletMaxScale times its size on a reference phone,
-///    so buttons do not grow to 2-3 cm (needs a real DPI: device or Device Simulator).
+///    so buttons do not grow to 2-3 cm (needs a real DPI: device or Device Simulator). Measured with the scaler's own
+///    match mode (Expand, Shrink, Match) and the physical DPI (ScreenMetrics.Dpi).
 /// Runs in play mode only.
 /// </summary>
 [ExecuteInEditMode]
@@ -109,10 +110,30 @@ public class ScreenUtils : MonoBehaviour
         if (!capTablets || maxScale <= 0 || dpi <= 0)
             return reference;
 
-        float scale = Mathf.Min(width / reference.x, height / reference.y);          // Expand: screen px per unit
+        // screen px per unit with the scaler's own match mode. Assuming Expand (the smaller axis scale) under-measured a
+        // Shrink or Match canvas on a screen of another aspect, so its UI grew past tabletMaxScale (V02D GUIPortrait,
+        // Shrink, on an unfolded Galaxy Z Fold). Enlarging the reference by `ratio` below divides the scale by `ratio`
+        // in every mode, so the cap holds whatever the mode.
+        float scale = canvasScaler != null
+            ? ScaleFor(canvasScaler.screenMatchMode, canvasScaler.matchWidthOrHeight, width / reference.x, height / reference.y)
+            : Mathf.Min(width / reference.x, height / reference.y);
         float mmPerUnit = scale / (dpi / 25.4f);
         float phoneMmPerUnit = ReferencePhoneShortSideMm / Mathf.Min(reference.x, reference.y);
         float ratio = mmPerUnit / (phoneMmPerUnit * maxScale);
         return ratio > 1f ? reference * ratio : reference;
+    }
+
+    /// <summary>Screen pixels per canvas unit, as CanvasScaler computes it for ScaleWithScreenSize.</summary>
+    internal static float ScaleFor(CanvasScaler.ScreenMatchMode mode, float matchWidthOrHeight, float scaleX, float scaleY)
+    {
+        switch (mode)
+        {
+            case CanvasScaler.ScreenMatchMode.Shrink:
+                return Mathf.Max(scaleX, scaleY);
+            case CanvasScaler.ScreenMatchMode.MatchWidthOrHeight:
+                return Mathf.Pow(2f, Mathf.Lerp(Mathf.Log(scaleX, 2f), Mathf.Log(scaleY, 2f), matchWidthOrHeight));
+            default:   // Expand
+                return Mathf.Min(scaleX, scaleY);
+        }
     }
 }
