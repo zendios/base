@@ -2,6 +2,9 @@
     "name": "Zen.Core.Editor",
     "rootNamespace": "",
     "references": [
+        "Zen.Data",
+        "Zen.Ads.Editor",
+        "Zen.Ads",
         "Zen.Core",
         "AdZative",
         "UnityEditor.UI",

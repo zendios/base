@@ -108,7 +108,7 @@ public static class SampleDataBuilder
 
         Instantiate("Packages/com.zen.core/Runtime/Extensions/GameStateManager.prefab");
         new GameObject(nameof(SampleDataSetup)).AddComponent<SampleDataSetup>();
-        Instantiate(UiPrefabs + "Event_System.prefab");
+        Instantiate("Packages/com.zen.ads/Runtime/Ads/Prefabs/Event_System.prefab");
         var uiCamera = Instantiate(UiPrefabs + "UI_Camera.prefab").GetComponentInChildren<Camera>();
         var uiManager = Instantiate(UiPrefabs + "UIManager.prefab");
         var canvas = uiManager.GetComponent<Canvas>();

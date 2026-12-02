@@ -1,0 +1,39 @@
+{
+    "name": "Zen.Ads.Editor",
+    "rootNamespace": "",
+    "references": [
+        "Zen.Data",
+        "Zen.Ads",
+        "AdZative",
+        "UnityEditor.UI",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.google.ads.mobile",
+            "expression": "",
+            "define": "USE_ADMOB"
+        },
+        {
+            "name": "appsflyer-unity-plugin",
+            "expression": "",
+            "define": "USE_APPSFLYER"
+        },
+        {
+            "name": "com.zen.plugins.adzative",
+            "expression": "",
+            "define": "USE_ADZATIVE"
+        }
+    ],
+    "noEngineReferences": false
+}

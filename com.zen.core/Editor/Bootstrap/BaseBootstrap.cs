@@ -189,6 +189,7 @@ namespace Base.Bootstrap
                 return;   // nothing else to set up until the old Assets/Base is gone
             ImportTmpEssentials();
             CheckAdmob();
+            CheckSdkSymbols();
             if (HasDotween)
             {
                 AddSymbol();
@@ -310,7 +311,7 @@ namespace Base.Bootstrap
 
         private const string AdmobSymbol = "USE_ADMOB";
         private const string AdmobPackage = "com.google.ads.mobile";
-        private const string AdmobTested = "11.6.0";   // the version in Base > Hub > Setup > SDKs and in both package.json
+        private const string AdmobTested = "11.7.0";   // the version in Base > Hub > Setup > SDKs and in both package.json
         private const string AdmobAskKey = "Base.Bootstrap.AskAdmob";
 
         /// <summary>
@@ -340,6 +341,41 @@ namespace Base.Bootstrap
                     $"Install adds Google Mobile Ads {AdmobTested} (the version Base is tested with) from OpenUPM.",
                     "Install AdMob", "Later"))
                 UnityEditor.PackageManager.Client.Add($"{AdmobPackage}@{AdmobTested}");
+        }
+
+        // Optional SDK -> its symbol, the assemblies that mean "installed". Base's own assemblies get these symbols from
+        // their versionDefines; the game's code (Assembly-CSharp) only sees what is in Player Settings, so Base keeps them
+        // there too: a game's #if USE_FIREBASE must not be compiled out on one platform while the SDK is installed.
+        private static readonly (string symbol, string[] assemblies)[] SdkSymbols =
+        {
+            ("USE_FIREBASE", new[] { "Firebase.App" }),
+            ("USE_IN_APP_PURCHASE", new[] { "Unity.Purchasing", "UnityEngine.Purchasing" }),
+            ("USE_IN_APP_REVIEW", new[] { "Google.Play.Review" }),
+            ("USE_IN_APP_UPDATE", new[] { "Google.Play.AppUpdate" }),
+            ("USE_NOTIFICATIONS", new[] { "Unity.Notifications.Unified", "Unity.Notifications.Android", "Unity.Notifications.iOS" }),
+        };
+
+        /// <summary>
+        /// The optional SDK symbols in Player Settings (Android / iOS / Standalone), the same way as USE_ADMOB: added while
+        /// the SDK is in the project, removed when it is gone. USE_APPSFLYER only for AppsFlyer 7+ (the API Base uses);
+        /// an older AppsFlyer leaves the symbol as the game set it.
+        /// </summary>
+        private static void CheckSdkSymbols()
+        {
+            var loaded = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetName().Name).ToHashSet();
+            foreach (var (symbol, assemblies) in SdkSymbols)
+            {
+                bool has = assemblies.Any(loaded.Contains);
+                SetSymbol(symbol, has, has ? "SDK found" : "SDK not in the project");
+            }
+
+            var appsFlyer = UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages()
+                .FirstOrDefault(p => p.name == "appsflyer-unity-plugin");
+            bool appsFlyer7 = appsFlyer != null && Version.TryParse(appsFlyer.version.Split('-')[0], out var version) && version.Major >= 7;
+            if (appsFlyer7)
+                SetSymbol("USE_APPSFLYER", true, "AppsFlyer 7+ found");
+            else if (!loaded.Contains("AppsFlyer"))
+                SetSymbol("USE_APPSFLYER", false, "AppsFlyer not in the project");
         }
 
         /// <summary>Adds (on) or removes (off) a scripting symbol for the active platform and Android / iOS / Standalone.</summary>

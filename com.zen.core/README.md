@@ -11,9 +11,9 @@ lack) and an iOS Target minimum version of **17.0** and Android Minimum API Leve
 Required SDKs: uGUI 2.6 (TextMeshPro included), Input System, AdMob (`com.google.ads.mobile`, OpenUPM), DOTween (free) or DOTween Pro in Assets/Plugins/Demigiant (no ASMDEF needed).
 Optional SDKs switch their part on when installed and off when missing, without compile errors:
 Unity IAP (`USE_IN_APP_PURCHASE`), Firebase (`USE_FIREBASE`), AppsFlyer (`USE_APPSFLYER`), Play Review
-(`USE_IN_APP_REVIEW`), Play App Update (`USE_IN_APP_UPDATE`). Do not add these symbols by hand: Base sets them (USE_ADMOB also in Player Settings while the AdMob SDK is there, like USE_ADZATIVE).
+(`USE_IN_APP_REVIEW`), Play App Update (`USE_IN_APP_UPDATE`). Do not add these symbols by hand: Base keeps them in Player Settings (Android / iOS / Standalone) while their SDK is in the project and removes them when it is gone, so the game's own `#if USE_...` code sees the same symbols as Base (like USE_ADMOB and USE_ADZATIVE).
 It is one assembly: the code of an optional SDK sits under its symbol, so a missing SDK only turns its calls into
-no-ops.
+no-ops. Base is layered in four packages installed together with com.zen.core: com.zen.data <- com.zen.ads <- com.zen.core.
 
 **Docs:** [AGENTS.md](AGENTS.md) (rules for AI agents and new developers),
 [Documentation~/Architecture.md](Documentation~/Architecture.md) (managers, API, examples),
@@ -32,27 +32,28 @@ own) and waits in `Assets/BaseInstaller`; clean up as in [Coming from Assets/Bas
 and Base installs on the next reload (menu Base > Installer: check and install). CI:
 `-batchmode -quit -executeMethod Base.Installer.BaseInstaller.Install` (exit code 1 when it stops). By hand:
 
-1. `Packages/manifest.json`: the two Base packages from OpenUPM (Google publishes AdMob there too), no GitHub account needed:
+1. `Packages/manifest.json`: Base from OpenUPM (Google publishes AdMob there too), no GitHub account needed.
+   com.zen.core brings com.zen.data, com.zen.ads and com.zen.plugins.adzative at the same version:
    ```json
    {
      "scopedRegistries": [
        { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": [ "com.google", "com.zen" ] }
      ],
      "dependencies": {
-       "com.zen.core": "1.2.5",
-       "com.zen.plugins.adzative": "1.2.5"
+       "com.zen.core": "1.6.0"
      }
    }
    ```
    The packages come from the public github.com/zendios/base (MIT), built by OpenUPM. Without OpenUPM:
-   `https://github.com/zendios/base.git?path=/com.zen.core#1.2.5` (and `/com.zen.plugins.adzative`).
+   `https://github.com/zendios/base.git?path=/com.zen.core#1.6.0`, and the same for `/com.zen.data`, `/com.zen.ads`,
+   `/com.zen.plugins.adzative`.
 2. **Base > Hub > Setup > SDKs**: tick what the game uses (required: AdMob, EDM (Unity's External Dependency Manager); mediation: Meta by default;
-   AppsFlyer, In-App Review, In-App Update, Unity IAP, Firebase) and press **Install required + selected**. Every SDK
+   AppsFlyer, In-App Review, In-App Update, Unity IAP, Firebase) and press **Install missing SDKs**. Every SDK
    comes at the version Base was tested with, from its official source: OpenUPM (AdMob, mediation adapters, Play
-   plugins), github.com/AppsFlyerSDK (tag v7.0.3), the Unity registry (IAP, EDM),
-   dl.google.com (Firebase .tgz). **Check latest versions** shows newer ones (Update, not tested yet); **Use x.y.z**
+   plugins), github.com/AppsFlyerSDK (upm branch), the Unity registry (IAP, EDM),
+   dl.google.com (Firebase .tgz). **Check for new versions** shows newer ones (Update, not tested yet); **Use x.y.z**
    goes back to the tested version. An old game also gets **Old installs**: .unitypackage copies (Assets/GoogleMobileAds,
-   ExternalDependencyManager, Firebase, AppsFlyer, GooglePlayPlugins, Base) to remove. **Unused packages > Scan** lists the
+   ExternalDependencyManager, Firebase, AppsFlyer, GooglePlayPlugins, Base) to remove. **Unused packages > Find unused packages** lists the
    packages and built-in modules nothing uses (compiled code, scenes / prefabs / assets, package dependencies);
    **Remove selected** keeps a manifest.json.bak for **Restore**.
 3. DOTween is required: without it Base stays off (its assemblies need the DOTWEEN symbol, so no compile errors) and a
@@ -60,11 +61,11 @@ and Base installs on the next reload (menu Base > Installer: check and install).
    Base adds the symbol. DOTween Pro only if
    the game uses its features; it is paid, so add it by hand (Base never ships it). No ASMDEF step: Base uses only
    DOTween.dll.
-4. **Base > Hub > Setup**: press **Fix all**, then fill the ad IDs (Base > Hub > Ad IDs)
+4. **Base > Hub > Setup**: press **Fix N issues**, then fill the ad IDs (Base > Hub > Ad IDs)
    and put `google-services.json` under `Assets`. The Remove ADs product id is `<package name>.remove.ads`
    (e.g. `com.zen.mygame.remove.ads`): create that product in the IAP catalog / stores, or set another id ending in
    `remove.ads` in `IAPSettings`.
-5. Splash: **Base > Hub > Setup > Create** (Build Settings index 0) and **Add** (the game's ItemDatas on its
+5. Splash: **Base > Hub > Setup > Create** (Build Settings index 0) and **Register** (the game's ItemDatas on its
    DataManager). Base > Play From Splash starts every Play there. Samples (UI flow, Data): **Package Manager > Base > Samples**.
 
 ## Base > Hub
@@ -88,8 +89,8 @@ Values are taken from the highest layer that has them.
 | 2. Package defaults | field values in code, Google test IDs | the package | new fields start at their default, old values stay |
 | 1. Code and original prefabs | `Packages/com.zen.core` (read-only) | the package | replaced by the new version |
 
-- **Ad IDs**: one row per `PlacementType` in `AdIds`. A placement without an ID loads Google's test ID (warning).
-  A prefab can still set `AdBase.adIdData` to override its row.
+- **Ad IDs**: one row per `PlacementType` in `AdIds`, the only source of ad IDs. A placement without an ID loads
+  Google's test ID (warning).
 - **AdConfig**: `AdConfig.Instance` = the game's `Resources/AdConfig`, else the class defaults; `AdConfigRemote`
   applies Remote Config on top. Remote keys never change between versions.
 - **Prefabs**: use them as they are, or make a **Prefab Variant** in the game and change only what you need; the
@@ -127,7 +128,8 @@ Values are taken from the highest layer that has them.
 
 Each game checks once a day for a newer `zen/*` tag (also **Check for updates** in Base > Hub > Setup). When there is
 one, Base > Hub opens on Setup. Pick any released version there (its CHANGELOG notes show under it) and press
-**Update to** / **Roll back to**: the two Zen entries of `manifest.json` move to that tag. Nothing in
+**Update to** / **Roll back to**: every Base entry of `manifest.json` (com.zen.core, com.zen.data, com.zen.ads,
+com.zen.plugins.adzative) moves to that version. Nothing in
 `Assets/Resources` changes; Setup then lists any new settings.
 
 ## Coming from `Assets/Base` (com.zen.base 1.0)
@@ -138,11 +140,11 @@ Full steps, including the save migration test: [Documentation~/UpgradeOldGame.md
    same files with the same GUIDs as `Assets/Base`: installed next to it, Unity ignores the package's copies and Base
    never compiles (the installer refuses that state and lists what to move; Base itself says so if it got in anyway and
    offers to leave manifest.json again).
-2. Copy each `AdIdData` (Admob_Inter_Default...) ID list into its `AdIds` row; move your `AdConfig.asset` into
+2. Copy the ID lists of the old ad ID assets (Admob_Inter_Default..., open them as text) into their `AdIds` rows; move your `AdConfig.asset` into
    `Assets/Resources` (keep its .meta).
 3. Code: `DataManager.AdConfig` -> `AdConfig.Instance`, `FirebaseManager.LogEvent` / `SetUser` / `LogIAP` /
    `LogResourceEarn` / `LogResourceSpend` -> `AnalyticsManager.*`,
-   `FirebaseRemote` -> `RemoteConfigManager` (keys unchanged). Remove `USE_*` symbols from Player Settings.
+   `FirebaseRemote` -> `RemoteConfigManager` (keys unchanged). Leave the `USE_*` symbols to Base: it sets them in Player Settings for every platform from the installed SDKs.
 4. `BoosterDatas` / `OutfitDatas` left Base: keep your own classes with those names and add their assets to
    `DataManager.itemDatas`; existing saves move into them on the first load.
 5. Players' saves: a game released with an older Base saved with BinaryFormatter. The first launch of the new build

@@ -38,6 +38,19 @@ namespace Base.Setup
             "com.unity.modules.unitywebrequesttexture", "com.unity.modules.unitywebrequestwww", "com.unity.modules.assetbundle",
         };
 
+        /// <summary>
+        /// Editor tools: the developer uses them (code editor, device log, profiling, tests, the unity CLI), no scene or
+        /// asset does, so the scan would always call them unused. Never offered.
+        /// </summary>
+        private static readonly string[] EditorToolPrefixes =
+        {
+            "com.unity.ide.", "com.unity.mobile.android-logcat", "com.unity.test-framework", "com.unity.testtools.",
+            "com.unity.pipeline", "com.unity.collab-proxy", "com.unity.memoryprofiler", "com.unity.performance.profile-analyzer",
+            "com.unity.project-auditor", "com.unity.device-simulator", "com.unity.editorcoroutines", "com.unity.ai.assistant",
+        };
+
+        private static bool IsEditorTool(string id) => EditorToolPrefixes.Any(id.StartsWith);
+
         /// <summary>Built-in components of a module (serialized class IDs).</summary>
         private static readonly Dictionary<string, (int id, string name)[]> ModuleClasses = new Dictionary<string, (int, string)[]>
         {
@@ -86,7 +99,7 @@ namespace Base.Setup
 
                 var sdks = new HashSet<string>(BaseSdks.All.Select(s => s.id));
                 Rows = ManifestPackages()
-                    .Where(id => !Protected.Contains(id) && !sdks.Contains(id) && !id.StartsWith("com.zen.") && !id.StartsWith("com.google.") && !id.StartsWith("appsflyer"))
+                    .Where(id => !Protected.Contains(id) && !IsEditorTool(id) && !sdks.Contains(id) && !id.StartsWith("com.zen.") && !id.StartsWith("com.google.") && !id.StartsWith("appsflyer"))
                     .OrderBy(id => id.StartsWith("com.unity.modules.") ? 1 : 0).ThenBy(id => id)
                     .Select(id => new Row { id = id, usedBy = UsedBy(id, installed, code, assets) })
                     .ToList();
@@ -103,17 +116,17 @@ namespace Base.Setup
         {
             BaseHub.Header("Unused packages", "Packages (built-in modules included) the game does not use: not referenced by any compiled code, " +
                                              "not in any scene / prefab / asset, not needed by another package. Check the list before removing.");
-            EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
+            EditorGUILayout.BeginHorizontal(BaseHub.ActionRow);
             using (new EditorGUI.DisabledScope(request != null))
             {
-                if (GUILayout.Button(Rows == null ? "Scan" : "Scan again", EditorStyles.toolbarButton))
+                if (GUILayout.Button(new GUIContent(Rows == null ? "Find unused packages" : "Find again", "Lists packages nothing in the project uses"), BaseHub.ActionButton))
                     Scan(installed);
                 using (new EditorGUI.DisabledScope(Rows == null || !Rows.Any(r => r.selected)))
-                    if (GUILayout.Button("Remove selected", EditorStyles.toolbarButton))
+                    if (GUILayout.Button("Remove selected", BaseHub.ActionButton))
                         Remove(changed);
                 GUILayout.FlexibleSpace();
                 using (new EditorGUI.DisabledScope(!HasBackup))
-                    if (GUILayout.Button(new GUIContent("Restore", "Put back Packages/manifest.json from before the last Remove"), EditorStyles.toolbarButton))
+                    if (GUILayout.Button(new GUIContent("Restore", "Put back Packages/manifest.json from before the last Remove"), BaseHub.ActionButton))
                         Restore(changed);
             }
             EditorGUILayout.EndHorizontal();

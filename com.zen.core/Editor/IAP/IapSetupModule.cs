@@ -28,7 +28,7 @@ namespace Base
                 {
                     message = $"Remove Ads product id \"{productId}\" must end with \"{IAPSettings.RemoveAdsSuffix}\" (leave it empty for {Application.identifier}.{IAPSettings.RemoveAdsSuffix}).",
                     type = MessageType.Error,
-                    fixLabel = "Open",
+                    fixLabel = "Open IAP",
                     fix = () => Selection.activeObject = settings,
                 };
             else

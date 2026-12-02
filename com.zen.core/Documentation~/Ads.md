@@ -2,9 +2,10 @@
 
 For AI agents and developers of every game built on Base. Read this before designing, tuning or coding anything about
 ads, Remove Ads, VIP or IAP rewards: most rules a design asks for **already exist** as an `AdConfig` key or a Base flow.
-Written from the code of com.zen.core (2026-10-31): `Runtime/Ads/Scripts/` (`AdConfig`, `AdConfigRemote`,
-`AdsManager`, `AdBase`, `AdmobInter`, `AdmobReward`, `AdmobAppOpen`, `AdmobBanner`, `AdZative`, `AdSplash`,
-`InAppReview`, `RemoveAdsButton`, `ButtonWatchAdToGetCurrency`), `Runtime/IAP/` (`IAPButtonExtent`, `IAPManager`,
+Written from the code of com.zen.core (2026-10-31; the ads moved to package com.zen.ads on 2026-12-01):
+com.zen.ads `Runtime/Ads/Scripts/` (`AdConfig`, `AdConfigRemote`, `AdsManager`, `AdBase`, `AdmobInter`, `AdmobReward`,
+`AdmobAppOpen`, `AdmobBanner`, `AdZative`, `AdSplash`, `InAppReview`, `RemoveAdsButton`),
+com.zen.core `Runtime/UI/Scripts/ButtonWatchAdToGetCurrency.cs`, com.zen.data `Runtime/IAP/` (`IAPButtonExtent`, `IAPManager`,
 `RestorePurchasesButton`, `IAPSettings`) and `Runtime/DataManager/` (`DataManager`, `UserDataBase`, `GameConfig`). When code
 and this file disagree, the code wins: report it, fix this file.
 

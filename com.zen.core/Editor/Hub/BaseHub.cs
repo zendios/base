@@ -30,7 +30,8 @@ namespace Base.Setup
         /// <summary>Opens the Hub on the tab with this title (null = the last one shown).</summary>
         public static void Open(string title)
         {
-            var w = GetWindow<BaseHub>("Base Hub");
+            // a utility window: only the OS title bar says "Base Hub", no dock tab repeating it above the Hub's own tabs
+            var w = GetWindow<BaseHub>(true, "Base Hub", true);
             w.minSize = new Vector2(720, 480);
             int i = title == null ? -1 : w.tabs.FindIndex(t => t.Title == title);
             if (i >= 0 && i != w.tab)
@@ -122,7 +123,7 @@ namespace Base.Setup
             {
                 case MessageType.Error: return EditorGUIUtility.IconContent("console.erroricon.sml");
                 case MessageType.Warning: return EditorGUIUtility.IconContent("console.warnicon.sml");
-                case MessageType.Info: return EditorGUIUtility.IconContent("console.infoicon.sml");
+                case MessageType.Info: return EditorGUIUtility.IconContent("TestNormal");   // neutral: information, nothing to fix
                 default: return EditorGUIUtility.IconContent("TestPassed");
             }
         }
@@ -160,7 +161,14 @@ namespace Base.Setup
         internal static GUIStyle Good => good ?? (good = Tinted(new Color(0.45f, 0.85f, 0.45f), new Color(0.1f, 0.5f, 0.1f)));
         /// <summary>Body greyed: empty / off / not applicable.</summary>
         internal static GUIStyle Muted => muted ?? (muted = Tinted(new Color(0.6f, 0.6f, 0.6f), new Color(0.45f, 0.45f, 0.45f)));
-        private static GUIStyle warn, good, muted;
+        private static GUIStyle warn, good, muted, actionButton, actionRow;
+
+        /// <summary>A bordered action button (Fix, Install, Check...), so it reads as a button, not a tab.</summary>
+        internal static GUIStyle ActionButton => actionButton ?? (actionButton = new GUIStyle(EditorStyles.miniButton)
+            { fixedHeight = 20, padding = new RectOffset(10, 10, 2, 2), margin = new RectOffset(2, 2, 2, 2) });
+
+        /// <summary>The row that holds action buttons: no toolbar background, a little space above and below.</summary>
+        internal static GUIStyle ActionRow => actionRow ?? (actionRow = new GUIStyle { padding = new RectOffset(0, 0, 2, 4) });
 
         private static GUIStyle Tinted(Color dark, Color light) =>
             new GUIStyle(EditorStyles.label) { normal = { textColor = EditorGUIUtility.isProSkin ? dark : light } };

@@ -35,23 +35,23 @@ namespace Base.Setup
     {
         public static readonly Sdk[] All =
         {
-            new Sdk { id = "com.google.ads.mobile", display = "AdMob", tested = "11.6.0", group = SdkGroup.Required, source = SdkSource.OpenUpm, info = "Google Mobile Ads for Unity (11.6+ uses Unity's External Dependency Manager)." },
-            new Sdk { id = "com.unity.external-dependency-manager", display = "EDM (Unity)", tested = "2.1.1", group = SdkGroup.Required, source = SdkSource.UnityRegistry, info = "Unity's External Dependency Manager: resolves the Android / iOS libraries of the SDKs. Replaces Google's EDM4U, which becomes a disabled stub (Firebase still finds its dependency)." },
-            new Sdk { id = "com.unity.ads.ios-support", display = "iOS 14 Ad Support", tested = "1.2.0", group = SdkGroup.Required, source = SdkSource.UnityRegistry, info = "App Tracking Transparency prompt (ATTHelper, AppsFlyer): an iOS build of Base does not compile without it." },
-            new Sdk { id = "dotween", display = "DOTween", tested = "1.3.030", group = SdkGroup.Required, source = SdkSource.AssetStore, info = "DOTween (free, Asset Store) or DOTween Pro (paid, added by hand) in Assets/Plugins/Demigiant. Not a package: Base cannot install it." },
+            new Sdk { id = "com.google.ads.mobile", display = "AdMob", tested = "11.7.0", group = SdkGroup.Required, source = SdkSource.OpenUpm, info = "Google Mobile Ads for Unity (11.6+ uses Unity's External Dependency Manager)." },
+            new Sdk { id = "com.unity.external-dependency-manager", display = "EDM (Unity)", tested = "2.2.0", group = SdkGroup.Required, source = SdkSource.UnityRegistry, info = "Unity's External Dependency Manager: resolves the Android / iOS libraries of the SDKs. Replaces Google's EDM4U, which becomes a disabled stub (Firebase still finds its dependency)." },
+            new Sdk { id = "com.unity.ads.ios-support", display = "iOS 14 Ad Support", tested = "1.3.0", group = SdkGroup.Required, source = SdkSource.UnityRegistry, info = "App Tracking Transparency prompt (ATTHelper, AppsFlyer): an iOS build of Base does not compile without it." },
+            new Sdk { id = "dotween", display = "DOTween", tested = "1.3.045", group = SdkGroup.Required, source = SdkSource.AssetStore, info = "DOTween (free, Asset Store) or DOTween Pro (paid, added by hand) in Assets/Plugins/Demigiant. Not a package: Base cannot install it." },
 
-            new Sdk { id = "com.google.ads.mobile.mediation.metaaudiencenetwork", display = "Meta", tested = "3.20.1", group = SdkGroup.Mediation, source = SdkSource.OpenUpm, defaultOn = true, info = "AdMob mediation adapter: Meta Audience Network." },
-            new Sdk { id = "com.google.ads.mobile.mediation.liftoffmonetize", display = "Liftoff", tested = "5.7.9", group = SdkGroup.Mediation, source = SdkSource.OpenUpm, info = "AdMob mediation adapter: Liftoff Monetize (Vungle)." },
+            new Sdk { id = "com.google.ads.mobile.mediation.metaaudiencenetwork", display = "Meta", tested = "3.20.2", group = SdkGroup.Mediation, source = SdkSource.OpenUpm, defaultOn = true, info = "AdMob mediation adapter: Meta Audience Network." },
+            new Sdk { id = "com.google.ads.mobile.mediation.liftoffmonetize", display = "Liftoff", tested = "5.8.0", group = SdkGroup.Mediation, source = SdkSource.OpenUpm, info = "AdMob mediation adapter: Liftoff Monetize (Vungle)." },
             new Sdk { id = "com.google.ads.mobile.mediation.applovin", display = "AppLovin", tested = "8.7.7", group = SdkGroup.Mediation, source = SdkSource.OpenUpm, info = "AdMob mediation adapter: AppLovin." },
             new Sdk { id = "com.google.ads.mobile.mediation.unity", display = "Unity Ads", tested = "3.21.1", group = SdkGroup.Mediation, source = SdkSource.OpenUpm, info = "AdMob mediation adapter: Unity Ads." },
             new Sdk { id = "com.google.ads.mobile.mediation.ironsource", display = "ironSource", tested = "4.7.0", group = SdkGroup.Mediation, source = SdkSource.OpenUpm, info = "AdMob mediation adapter: ironSource." },
             new Sdk { id = "com.google.ads.mobile.mediation.mintegral", display = "Mintegral", tested = "2.2.6", group = SdkGroup.Mediation, source = SdkSource.OpenUpm, info = "AdMob mediation adapter: Mintegral." },
             new Sdk { id = "com.google.ads.mobile.mediation.pangle", display = "Pangle", tested = "7.2.1", group = SdkGroup.Mediation, source = SdkSource.OpenUpm, info = "AdMob mediation adapter: Pangle." },
 
-            new Sdk { id = "appsflyer-unity-plugin", display = "AppsFlyer", tested = "7.0.3", group = SdkGroup.Optional, source = SdkSource.AppsFlyerGit, defaultOn = true, info = "Attribution + ad revenue (github.com/AppsFlyerSDK, tag)." },
+            new Sdk { id = "appsflyer-unity-plugin", display = "AppsFlyer", tested = "7.0.42", group = SdkGroup.Optional, source = SdkSource.AppsFlyerGit, defaultOn = true, info = "Attribution + ad revenue (github.com/AppsFlyerSDK, tag)." },
             new Sdk { id = "com.google.play.review", display = "In-App Review", tested = "1.8.4", group = SdkGroup.Optional, source = SdkSource.OpenUpm, defaultOn = true, info = "Google Play in-app review." },
             new Sdk { id = "com.google.play.appupdate", display = "In-App Update", tested = "1.8.5", group = SdkGroup.Optional, source = SdkSource.OpenUpm, defaultOn = true, info = "Google Play in-app update." },
-            new Sdk { id = "com.unity.purchasing", display = "Unity IAP", tested = "5.4.4", group = SdkGroup.Optional, source = SdkSource.UnityRegistry, defaultOn = true, info = "Store, Remove Ads / VIP." },
+            new Sdk { id = "com.unity.purchasing", display = "Unity IAP", tested = "5.6.0", group = SdkGroup.Optional, source = SdkSource.UnityRegistry, defaultOn = true, info = "Store, Remove Ads / VIP." },
             new Sdk { id = "com.google.firebase.app", display = "Firebase", tested = FirebaseInstaller.Pinned, group = SdkGroup.Optional, source = SdkSource.Firebase, defaultOn = true, info = "Analytics, Remote Config, Crashlytics (dl.google.com .tgz)." },
         };
 
@@ -74,6 +74,7 @@ namespace Base.Setup
 
         /// <summary>Ticked for "Install required + selected" (required SDKs always).</summary>
         public const string DotweenStoreUrl = "https://assetstore.unity.com/packages/tools/animation/dotween-hotween-v2-27676";
+        public const string DotweenProStoreUrl = "https://assetstore.unity.com/packages/tools/visual-scripting/dotween-pro-32416";
 
         /// <summary>DOTween's version (DG.Tweening.DOTween.Version), or null without DOTween; pro = DOTween Pro is there too.</summary>
         public static string DotweenVersion(out bool pro)

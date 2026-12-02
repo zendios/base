@@ -69,7 +69,7 @@ namespace Base.Setup
                 foreach (var id in catalog)
                     EditorGUILayout.LabelField("  " + id, BaseHub.Body);
             }
-            if (GUILayout.Button("Refresh", GUILayout.Width(90)))
+            if (GUILayout.Button(new GUIContent("Reload products", "Reads the IAP catalog again"), GUILayout.Width(120)))
                 OnEnable();
         }
     }

@@ -16,6 +16,10 @@ SDKs                    AdMob, EDM (Unity's External Dependency Manager), DOTwee
 Optional SDKs switch their part on with a symbol Base sets by itself (`USE_IN_APP_PURCHASE`, `USE_FIREBASE`,
 `USE_APPSFLYER`, `USE_IN_APP_REVIEW`, `USE_IN_APP_UPDATE`). It is one assembly: the parts call each other directly,
 the code of an optional SDK sits under its symbol, so a missing SDK only turns its calls into no-ops (section 8).
+Base ships as layers, each package depending only on the ones below: **com.zen.data** (save, Firebase services,
+currency data, rewards, IAP, missions, settings, Base.dll) <- **com.zen.ads** (the ads) <- **com.zen.core** (UI,
+HUD, audio, FX, the Hub). Data never calls the ads: the ads report to it (`Missions.ReportAdWatched`,
+`IAPButtonExtent.OnPurchaseStarted`, `DailyLogin.ShowRewardedAd`). A game adds com.zen.core, which brings the rest.
 
 **Who owns a value** (highest layer wins): Firebase Remote Config > the game's `Assets/Resources` assets and prefab
 variants > the package defaults > the package code and prefabs (read-only).
@@ -180,6 +184,7 @@ Prefab building blocks (UI/Prefabs): `Canvas_Base` / `Canvas_Base_Portrait` (Can
 `Popup_Base` (UIAnim root + dimmed background + content pane: make popups as variants of it), `Button_Base` →
 `Button_Icon` / `Button_Text` → `Button_CTA`, `Icon_Base`, `Text_Base`, `Event_System`, `UI_Camera`,
 `UIManagerDebug` (a canvas with buttons that call UIManager: drop it under UIManager to try things).
+`Canvas_Base` and `Event_System` live in com.zen.ads (`Runtime/Ads/Prefabs`): the ads use them too.
 
 Button structure (keep it when making variants, a game's button joins Base by matching it):
 `Button_Base` root = `Button` + `Animator` (press animation, so the Button has no target graphic) → child

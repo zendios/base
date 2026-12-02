@@ -1,8 +1,10 @@
 {
     "name": "Zen.Samples.Data.Editor",
     "references": [
+        "Zen.Data",
         "Zen.Samples.Data",
         "Zen.Core",
+        "Zen.Ads",
         "Unity.TextMeshPro",
         "UnityEngine.UI"
     ],

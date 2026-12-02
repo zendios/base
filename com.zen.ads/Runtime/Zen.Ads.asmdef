@@ -1,0 +1,64 @@
+{
+    "name": "Zen.Ads",
+    "rootNamespace": "Base.Ads",
+    "references": [
+        "Zen.Data",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro",
+        "Unity.InputSystem",
+        "AdZative",
+        "AppsFlyer",
+        "Unity.Advertisement.IosSupport",
+        "Google.Play.Common",
+        "Google.Play.Core",
+        "Google.Play.AppUpdate",
+        "Google.Play.Review"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "DOTWEEN"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.google.ads.mobile",
+            "expression": "",
+            "define": "USE_ADMOB"
+        },
+        {
+            "name": "appsflyer-unity-plugin",
+            "expression": "7.0.0",
+            "define": "USE_APPSFLYER"
+        },
+        {
+            "name": "appsflyer-unity-plugin",
+            "expression": "(,7.0.0)",
+            "define": "APPSFLYER_TOO_OLD"
+        },
+        {
+            "name": "com.zen.plugins.adzative",
+            "expression": "",
+            "define": "USE_ADZATIVE"
+        },
+        {
+            "name": "com.google.play.review",
+            "expression": "",
+            "define": "USE_IN_APP_REVIEW"
+        },
+        {
+            "name": "com.google.play.appupdate",
+            "expression": "",
+            "define": "USE_IN_APP_UPDATE"
+        },
+        {
+            "name": "com.unity.purchasing",
+            "expression": "",
+            "define": "USE_IN_APP_PURCHASE"
+        }
+    ],
+    "noEngineReferences": false
+}

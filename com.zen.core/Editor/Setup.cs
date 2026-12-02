@@ -164,13 +164,13 @@ namespace Base.Setup
         public void OnGUI()
         {
             scroll = EditorGUILayout.BeginScrollView(scroll);
-            BaseHub.Header($"Base Core {Version}");
+            DrawStatus();
+
+            BaseHub.Header($"Base {Version}");
             DrawVersions();
-            EditorGUILayout.HelpBox("Code and default prefabs come from the packages (read-only, updated by tag). " +
+            EditorGUILayout.HelpBox("Base's code and default prefabs come from its packages (read-only, replaced by an update). " +
                                     "The game's ad IDs, AdConfig, IAP settings and prefab variants live in the game (Assets/Resources, prefab variants), which updates never touch.",
                 MessageType.None);
-
-            DrawStatus();
 
             DrawSdks();
             DrawLegacy();
@@ -183,12 +183,12 @@ namespace Base.Setup
         {
             BaseHub.Header("Status");
             int fixable = checks.Sum(c => c.issues.Count(i => i.fix != null));
-            EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
-            GUILayout.Label("Hover a row for details", BaseHub.Note);
+            EditorGUILayout.BeginHorizontal(BaseHub.ActionRow);
+            GUILayout.Label("Hover a row: why, and what its button does", BaseHub.Note);
             GUILayout.FlexibleSpace();
             using (new EditorGUI.DisabledScope(fixable == 0))
             {
-                if (GUILayout.Button($"Fix all ({fixable})", EditorStyles.toolbarButton))
+                if (GUILayout.Button(new GUIContent(fixable == 1 ? "Fix 1 issue" : $"Fix {fixable} issues", "Runs every Fix button below"), BaseHub.ActionButton))
                 {
                     foreach (var issue in checks.SelectMany(c => c.issues).Where(i => i.fix != null))
                         issue.fix();
@@ -197,7 +197,7 @@ namespace Base.Setup
                     GUIUtility.ExitGUI();
                 }
             }
-            if (GUILayout.Button("Check again", EditorStyles.toolbarButton))
+            if (GUILayout.Button(new GUIContent("Re-check status", "Runs the status checks again"), BaseHub.ActionButton))
                 Refresh();
             EditorGUILayout.EndHorizontal();
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
@@ -212,7 +212,7 @@ namespace Base.Setup
             var status = UpdateChecker.Status;
             if (status == UpdateChecker.State.Development)
             {
-                EditorGUILayout.HelpBox("Embedded, local or test (.tgz) copy: no update or rollback here. Go back to a released version by its tag in manifest.json.", MessageType.None);
+                EditorGUILayout.HelpBox("This is a local test copy of Base (embedded or .tgz): Update and Roll back are off. To use a released version, put its version back in Packages/manifest.json.", MessageType.None);
                 return;
             }
             if (status == UpdateChecker.State.UpdateAvailable)
@@ -232,7 +232,7 @@ namespace Base.Setup
                 using (new EditorGUI.DisabledScope(pick == UpdateChecker.Installed))
                 {
                     if (GUILayout.Button(older ? $"Roll back to {pick}" : $"Update to {pick}", GUILayout.Width(130))
-                        && EditorUtility.DisplayDialog("Base Core", $"Move com.zen.core and com.zen.plugins.adzative to {pick}?\nThe game's Assets/Resources settings are not touched.", older ? "Roll back" : "Update", "Cancel"))
+                        && EditorUtility.DisplayDialog("Base Core", $"Move Base (com.zen.core, com.zen.data, com.zen.ads, com.zen.plugins.adzative) to {pick}?\nThe game's Assets/Resources settings are not touched.", older ? "Roll back" : "Update", "Cancel"))
                         UpdateChecker.UpdateTo(pick);
                 }
             }
@@ -265,14 +265,14 @@ namespace Base.Setup
         private void DrawSdks()
         {
             BaseHub.Header("SDKs");
-            EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
+            EditorGUILayout.BeginHorizontal(BaseHub.ActionRow);
             using (new EditorGUI.DisabledScope(addRequest != null))
-                if (GUILayout.Button(new GUIContent("Install required + selected", "Installs the required SDKs and the ticked ones that are missing, at their tested versions"), EditorStyles.toolbarButton))
+                if (GUILayout.Button(new GUIContent("Install missing SDKs", "Installs the required SDKs and the ticked ones that are missing, at the version Base tested"), BaseHub.ActionButton))
                     InstallSelected();
             GUILayout.FlexibleSpace();
-            GUILayout.Label(BaseSdks.Checking ? "Checking the latest versions..." : "Tested = installed by Base, Latest = newest official", BaseHub.Note);
+            GUILayout.Label(BaseSdks.Checking ? "Checking for new versions..." : "Yellow = not the version Base tested", BaseHub.Note);
             using (new EditorGUI.DisabledScope(BaseSdks.Checking))
-                if (GUILayout.Button(new GUIContent("Refresh", "Ask the official sources for the latest versions again"), EditorStyles.toolbarButton))
+                if (GUILayout.Button(new GUIContent("Check for new versions", "Asks OpenUPM, Unity and GitHub for the newest official versions"), BaseHub.ActionButton))
                     BaseSdks.CheckLatest();
             EditorGUILayout.EndHorizontal();
 
@@ -280,8 +280,8 @@ namespace Base.Setup
             var cols = Columns(GUILayoutUtility.GetRect(0, 18, GUILayout.ExpandWidth(true)));
             GUI.Label(cols[1], "SDK", BaseHub.Note);
             GUI.Label(cols[2], "Installed", BaseHub.Note);
-            GUI.Label(cols[3], "Tested", BaseHub.Note);
-            GUI.Label(cols[4], "Latest", BaseHub.Note);
+            GUI.Label(cols[3], new GUIContent("Tested", "The version Base was tested with"), BaseHub.Note);
+            GUI.Label(cols[4], new GUIContent("Latest", "Newest official version.  ... = checking   ? = check failed (Console)   - = no feed"), BaseHub.Note);
 
             using (new EditorGUI.DisabledScope(addRequest != null))
             {
@@ -350,6 +350,12 @@ namespace Base.Setup
             {
                 if (have == null && GUI.Button(button, new GUIContent("Asset Store", "Import DOTween (free); DOTween Pro is added by hand"), EditorStyles.miniButton))
                     Application.OpenURL(BaseSdks.DotweenStoreUrl);
+                // an Asset Store plugin is not a package: Base cannot replace it, it opens the store page to update it
+                // (then Package Manager > My Assets > Update / Import)
+                else if (have != null && have != s.tested && GUI.Button(button,
+                             new GUIContent("Update", $"Open the {(pro ? "DOTween Pro" : "DOTween")} store page: update it from Package Manager > My Assets (tested: {s.tested})"),
+                             EditorStyles.miniButton))
+                    Application.OpenURL(pro ? BaseSdks.DotweenProStoreUrl : BaseSdks.DotweenStoreUrl);
             }
             else if (have == null)
             {

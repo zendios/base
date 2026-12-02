@@ -53,7 +53,7 @@ namespace Base.Setup
                 {
                     message = $"ItemDatas not on the DataManager of {Path.GetFileName(splash)}: {string.Join(", ", missing.Select(Path.GetFileNameWithoutExtension))}. " +
                               "The DataManager loads the save in the Splash, so their saved values (owned, counts) would be lost.",
-                    fixLabel = "Add",
+                    fixLabel = "Register",
                     fix = () => AddItemDatas(splash, missing),
                 };
         }
@@ -66,7 +66,7 @@ namespace Base.Setup
                 return null;
             string text = File.ReadAllText(scenes[0].path);
             bool hasAds = new[] { "ADsManager", "ADsManager_Portrait" }
-                .Select(n => AssetDatabase.AssetPathToGUID($"Packages/com.zen.core/Runtime/Ads/Prefabs/{n}.prefab"))
+                .Select(n => AssetDatabase.AssetPathToGUID($"Packages/com.zen.ads/Runtime/Ads/Prefabs/{n}.prefab"))
                 .Any(guid => !string.IsNullOrEmpty(guid) && text.Contains(guid));
             return hasAds ? scenes[0].path : null;
         }
@@ -89,13 +89,19 @@ namespace Base.Setup
             Debug.Log($"[Base Setup] {target} is the Splash (Build Settings index 0); the game's scene goes at index 1.");
         }
 
-        // ItemDatas assets under Assets that the Splash scene file does not reference.
+        // ItemDatas assets under Assets that the Splash scene file does not reference. An ItemDatas another asset of the
+        // game holds (e.g. a game config that loads and saves it itself) is the game's to manage: registering it on the
+        // DataManager too would save it twice.
         private static List<string> MissingItemDatas(string splash)
         {
             string text = File.ReadAllText(splash);
-            return AssetDatabase.FindAssets("t:ScriptableObject", new[] { "Assets" })
+            var assets = AssetDatabase.FindAssets("t:ScriptableObject", new[] { "Assets" })
                 .Select(AssetDatabase.GUIDToAssetPath)
-                .Where(path => AssetDatabase.LoadMainAssetAtPath(path) is IItemDatas)
+                .ToList();
+            var itemDatas = assets.Where(path => AssetDatabase.LoadMainAssetAtPath(path) is IItemDatas).ToList();
+            var heldByGame = new HashSet<string>(AssetDatabase.GetDependencies(assets.Except(itemDatas).ToArray(), false));
+            return itemDatas
+                .Where(path => !heldByGame.Contains(path))
                 .Where(path => !text.Contains(AssetDatabase.AssetPathToGUID(path)))
                 .ToList();
         }

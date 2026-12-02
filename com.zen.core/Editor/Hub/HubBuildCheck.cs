@@ -19,9 +19,9 @@ namespace Base.Setup
         public void OnGUI()
         {
             EditorGUILayout.LabelField("A build logs the problems below as warnings; it is not stopped. Errors must be fixed before publishing.", BaseHub.NoteWrapped);
-            EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
-            bool next = GUILayout.Toggle(release, "Check as a release build", EditorStyles.toolbarButton);
-            if (next != release || GUILayout.Button("Check again", EditorStyles.toolbarButton))
+            EditorGUILayout.BeginHorizontal(BaseHub.ActionRow);
+            bool next = GUILayout.Toggle(release, "Check as a release build");
+            if (next != release || GUILayout.Button("Run Build Check", BaseHub.ActionButton))
             {
                 release = next;
                 OnEnable();

@@ -96,11 +96,11 @@ namespace Base.Setup
 
         private void DrawPresets()
         {
-            EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
+            EditorGUILayout.BeginHorizontal(BaseHub.ActionRow);
             GUILayout.Label("Presets", BaseHub.Note, GUILayout.Width(50));
-            if (GUILayout.Button(new GUIContent("Package defaults", "Every field back to the package default (ad IDs are not here)"), EditorStyles.toolbarButton))
+            if (GUILayout.Button(new GUIContent("Package defaults", "Every field back to the package default (ad IDs are not here)"), BaseHub.ActionButton))
                 Apply(() => EditorUtility.CopySerializedManagedFieldsOnly(defaults, config), "Package defaults");
-            if (GUILayout.Button(new GUIContent("Test (no waits)", "Test IDs on, no time / play limits before an interstitial"), EditorStyles.toolbarButton))
+            if (GUILayout.Button(new GUIContent("Test (no waits)", "Test IDs on, no time / play limits before an interstitial"), BaseHub.ActionButton))
                 Apply(() =>
                 {
                     var s = new SerializedObject(config);
@@ -112,14 +112,14 @@ namespace Base.Setup
                     s.ApplyModifiedPropertiesWithoutUndo();
                 }, "Test");
             foreach (var path in Presets())
-                if (GUILayout.Button(new GUIContent(Path.GetFileNameWithoutExtension(path), "Load this saved preset"), EditorStyles.toolbarButton))
+                if (GUILayout.Button(new GUIContent(Path.GetFileNameWithoutExtension(path), "Load this saved preset"), BaseHub.ActionButton))
                 {
                     string json = File.ReadAllText(path);
                     Apply(() => EditorJsonUtility.FromJsonOverwrite(json, config), Path.GetFileNameWithoutExtension(path));
                 }
             GUILayout.FlexibleSpace();
             presetName = EditorGUILayout.TextField(presetName, EditorStyles.toolbarTextField, GUILayout.Width(90));
-            if (GUILayout.Button("Save as preset", EditorStyles.toolbarButton) && !string.IsNullOrWhiteSpace(presetName))
+            if (GUILayout.Button("Save as preset", BaseHub.ActionButton) && !string.IsNullOrWhiteSpace(presetName))
             {
                 Directory.CreateDirectory(PresetsFolder);
                 File.WriteAllText($"{PresetsFolder}/{presetName.Trim()}.json", EditorJsonUtility.ToJson(config, true));

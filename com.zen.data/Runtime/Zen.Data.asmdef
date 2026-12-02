@@ -1,0 +1,59 @@
+{
+    "name": "Zen.Data",
+    "rootNamespace": "",
+    "references": [
+        "Base.Vibration",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro",
+        "Unity.InputSystem",
+        "AppsFlyer",
+        "Unity.Purchasing",
+        "Unity.Purchasing.Stores",
+        "Unity.Purchasing.Codeless",
+        "Unity.Notifications.Unified",
+        "Unity.Notifications.Android",
+        "Unity.Notifications.iOS"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "DOTWEEN"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.google.ads.mobile",
+            "expression": "",
+            "define": "USE_ADMOB"
+        },
+        {
+            "name": "com.google.firebase.app",
+            "expression": "",
+            "define": "USE_FIREBASE"
+        },
+        {
+            "name": "appsflyer-unity-plugin",
+            "expression": "7.0.0",
+            "define": "USE_APPSFLYER"
+        },
+        {
+            "name": "appsflyer-unity-plugin",
+            "expression": "(,7.0.0)",
+            "define": "APPSFLYER_TOO_OLD"
+        },
+        {
+            "name": "com.unity.purchasing",
+            "expression": "",
+            "define": "USE_IN_APP_PURCHASE"
+        },
+        {
+            "name": "com.unity.mobile.notifications",
+            "expression": "",
+            "define": "USE_NOTIFICATIONS"
+        }
+    ],
+    "noEngineReferences": false
+}

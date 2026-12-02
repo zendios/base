@@ -240,16 +240,16 @@ namespace Base.Setup
         private void DrawChanges()
         {
             int on = changes.Count(c => c.on);
-            EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
+            EditorGUILayout.BeginHorizontal(BaseHub.ActionRow);
             GUILayout.Label("Changes", BaseHub.Note);
             GUILayout.Label(since != null ? $"{on} of {changes.Count} since {since}" : $"{on} of {changes.Count} recent", BaseHub.Note);
             GUILayout.FlexibleSpace();
-            if (GUILayout.Button("All", EditorStyles.toolbarButton)) changes.ForEach(c => c.on = true);
-            if (GUILayout.Button("None", EditorStyles.toolbarButton)) changes.ForEach(c => c.on = false);
-            if (GUILayout.Button(new GUIContent("Reload", "Read the commits again"), EditorStyles.toolbarButton))
+            if (GUILayout.Button("All", BaseHub.ActionButton)) changes.ForEach(c => c.on = true);
+            if (GUILayout.Button("None", BaseHub.ActionButton)) changes.ForEach(c => c.on = false);
+            if (GUILayout.Button(new GUIContent("Reload commits", "Reads the commits since the last release again"), BaseHub.ActionButton))
                 changes = Commits(current, out since);
             using (new EditorGUI.DisabledScope(on == 0))
-                if (GUILayout.Button(new GUIContent("Write notes", "Replace the notes with the ticked changes, grouped by area"), EditorStyles.toolbarButton)
+                if (GUILayout.Button(new GUIContent("Write notes", "Replace the notes with the ticked changes, grouped by area"), BaseHub.ActionButton)
                     && (string.IsNullOrWhiteSpace(notes) || EditorUtility.DisplayDialog("Release", "Replace the notes with the ticked changes?", "Replace", "Cancel")))
                 {
                     notes = Format(changes.Where(c => c.on).Select(c => c.subject));
@@ -279,7 +279,7 @@ namespace Base.Setup
 
         /// <summary>
         /// Test build of the packages, without git: copies com.zen.core (version "x.y.z-test.yyyyMMddHHmm", from the New
-        /// version field) and com.zen.plugins.adzative to a temp folder and packs them with tar into
+        /// version field), com.zen.ads and com.zen.plugins.adzative to a temp folder and packs them with tar into
         /// Builds/packages (ignored by git), as UPM tarballs (package/ at the root). A game installs them with file:
         /// entries in manifest.json. Not Client.Pack: on Unity 6000.4 it needs a Unity organization ID to sign.
         /// </summary>
@@ -287,14 +287,14 @@ namespace Base.Setup
         {
             string output = Path.Combine(Repo, "Builds/packages");
             string testVersion = $"{version.Trim()}-test.{DateTime.Now:yyyyMMddHHmm}";
-            if (!EditorUtility.DisplayDialog("Export test package", $"Pack Base Core {testVersion} and AdZative into {output}?\n\nNothing is committed, tagged or pushed.", "Export", "Cancel"))
+            if (!EditorUtility.DisplayDialog("Export test package", $"Pack Base Core {testVersion}, Base Ads and AdZative into {output}?\n\nNothing is committed, tagged or pushed.", "Export", "Cancel"))
                 return;
             Directory.CreateDirectory(output);
             lock (log) log.Clear().AppendLine($"> export {testVersion} to {output}");
             var files = new List<string>();
             try
             {
-                foreach (var name in new[] { "com.zen.core", "com.zen.plugins.adzative" })
+                foreach (var name in new[] { "com.zen.data", "com.zen.core", "com.zen.ads", "com.zen.plugins.adzative" })
                 {
                     string src = Path.GetFullPath($"Packages/{name}");
                     string tmp = Path.Combine(Path.GetTempPath(), "base-pack-" + Guid.NewGuid().ToString("N"), "package");
@@ -337,22 +337,22 @@ namespace Base.Setup
         }
 
         /// <summary>
-        /// Test build as a .unitypackage (Assets > Import Package > Custom Package): Packages/com.zen.core and
-        /// Packages/com.zen.plugins.adzative as they are now, into Builds/packages. Importing it embeds both packages in
+        /// Test build as a .unitypackage (Assets > Import Package > Custom Package): Packages/com.zen.core,
+        /// com.zen.ads and com.zen.plugins.adzative as they are now, into Builds/packages. Importing it embeds the packages in
         /// the game's Packages/ folder (remove their manifest.json entries first). The version inside stays the current one.
         /// </summary>
         private void ExportUnityPackage()
         {
             string output = Path.Combine(Repo, "Builds/packages");
             string file = Path.Combine(output, $"Base-{version.Trim()}-test.{DateTime.Now:yyyyMMddHHmm}.unitypackage");
-            if (!EditorUtility.DisplayDialog("Export test package", $"Export Packages/com.zen.core and Packages/com.zen.plugins.adzative to\n{file}?\n\nNothing is committed, tagged or pushed.", "Export", "Cancel"))
+            if (!EditorUtility.DisplayDialog("Export test package", $"Export Packages/com.zen.core, com.zen.ads and com.zen.plugins.adzative to\n{file}?\n\nNothing is committed, tagged or pushed.", "Export", "Cancel"))
                 return;
             Directory.CreateDirectory(output);
             lock (log) log.Clear().AppendLine($"> export {Path.GetFileName(file)}");
             try
             {
                 UnityEditor.AssetPackage.Package.Export(new UnityEditor.AssetPackage.ExportPackageParameters(
-                    new[] { "Packages/com.zen.core", "Packages/com.zen.plugins.adzative" }, file, null, ExportPackageOptions.Recurse));
+                    new[] { "Packages/com.zen.data", "Packages/com.zen.core", "Packages/com.zen.ads", "Packages/com.zen.plugins.adzative" }, file, null, ExportPackageOptions.Recurse));
             }
             catch (Exception ex)
             {
@@ -360,7 +360,7 @@ namespace Base.Setup
                 return;
             }
             lock (log)
-                log.AppendLine(file.Replace('\\', '/')).AppendLine("Done. In the test game: remove the com.zen.core and com.zen.plugins.adzative lines of Packages/manifest.json, " +
+                log.AppendLine(file.Replace('\\', '/')).AppendLine("Done. In the test game: remove the com.zen.core, com.zen.ads and com.zen.plugins.adzative lines of Packages/manifest.json, " +
                                                                   "then Assets > Import Package > Custom Package (they become embedded packages in Packages/).");
             EditorUtility.RevealInFinder(file);
         }
@@ -419,11 +419,11 @@ namespace Base.Setup
             });
         }
 
-        /// <summary>tools/base-publish.sh: pushes zen + tag zen/x.y.z, then mirrors both packages into the public
+        /// <summary>tools/base-publish.sh: pushes zen + tag zen/x.y.z, then mirrors the packages into the public
         /// github.com/zendios/base with tag x.y.z (OpenUPM builds it).</summary>
         private void Push()
         {
-            if (!EditorUtility.DisplayDialog("Release", $"Publish Base Core {released}?\n\n1. Push this branch and tag zen/{released}.\n2. Copy com.zen.core and com.zen.plugins.adzative to the PUBLIC repository github.com/zendios/base, tag {released} and push it.\n\nOpenUPM builds it within 15-30 minutes, then every game sees {released} in Setup.", "Publish", "Cancel"))
+            if (!EditorUtility.DisplayDialog("Release", $"Publish Base Core {released}?\n\n1. Push this branch and tag zen/{released}.\n2. Copy com.zen.data, com.zen.core, com.zen.ads and com.zen.plugins.adzative to the PUBLIC repository github.com/zendios/base, tag {released} and push it.\n\nOpenUPM builds it within 15-30 minutes, then every game sees {released} in Setup.", "Publish", "Cancel"))
                 return;
             string v = released;
             Run(Bash(), $"\"{PublishScript}\" {v}", ok =>

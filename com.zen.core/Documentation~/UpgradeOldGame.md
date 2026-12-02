@@ -21,13 +21,14 @@ and the game's own code mixed in one folder, BinaryFormatter saves, global `Game
 - Move the game's files to the game's folder (`git mv` with the `.meta`, or AssetDatabase.MoveAsset): GUIDs stay, every
   reference stays. Delete `Assets/Base`.
 - Old Base files with no package twin and no use (old ads scripts, old DataManager, `FirebaseRemote`, `TokenAsset`):
-  delete. Copy the IDs of the old `AdIdData` assets first.
+  delete. Copy the IDs of the old ad ID assets (`Admob_*` / `Zative_*` in `Assets/Base/Ads/Resources`: open them as text, `ANDROID` / `IOS` lists) into `AdIds` first: Base no longer reads them.
 - `AdConfig.asset` → `Assets/Resources` (keep its .meta).
 
 ## 2. Packages and symbols
 
-- `Packages/manifest.json`: scope `com.zen` on OpenUPM, `com.zen.core` and `com.zen.plugins.adzative` at the same version.
-- Remove the `USE_*` symbols added by hand; keep the game's own (e.g. `BCG_RCC`). `DOTWEEN` is needed (Base adds it
+- `Packages/manifest.json`: scope `com.zen` on OpenUPM and `com.zen.core` (it brings com.zen.data, com.zen.ads and
+  com.zen.plugins.adzative at the same version). Remove any older explicit com.zen.* lines so they cannot pin an old version.
+- Leave the `USE_*` symbols to Base: it adds them in Player Settings (Android / iOS / Standalone) while their SDK is installed and removes them when it is not, so a game's `#if USE_FIREBASE` works on every platform. Keep the game's own (e.g. `BCG_RCC`). `DOTWEEN` is needed (Base adds it
   when the Editor opens; add it yourself for a batchmode-only first compile).
 - Firebase, AdMob, mediation: Base > Hub > Setup > SDKs, versions Base was tested with.
 

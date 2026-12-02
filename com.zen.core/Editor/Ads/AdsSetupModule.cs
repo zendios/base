@@ -47,10 +47,10 @@ namespace Base.Ads
             if (empty.Count > 0)
                 yield return new SetupIssue
                 {
-                    title = $"{empty.Count} placements without an Android ID (test ads)",
+                    title = empty.Count == 1 ? "1 placement has no Android ID (test ads)" : $"{empty.Count} placements have no Android ID (test ads)",
                     message = $"{empty.Count} placements have no Android ID and load Google test IDs: {string.Join(", ", empty)}. Fine for placements the game does not use.",
                     type = MessageType.Info,
-                    fixLabel = "Open",
+                    fixLabel = "Open IDs",
                     fix = () => Selection.activeObject = ids,
                 };
         }

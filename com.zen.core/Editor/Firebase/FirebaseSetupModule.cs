@@ -46,7 +46,7 @@ namespace Base
     /// </summary>
     internal static class FirebaseInstaller
     {
-        public const string Pinned = "14.0.0";
+        public const string Pinned = "14.2.0";
         internal static readonly string[] Parts = { "app", "analytics", "remote-config", "crashlytics" };
         private const string ManifestPath = "Packages/manifest.json";
 

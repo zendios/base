@@ -1,7 +1,9 @@
 {
     "name": "Zen.Samples.Data",
     "references": [
+        "Zen.Data",
         "Zen.Core",
+        "Zen.Ads",
         "Unity.TextMeshPro",
         "UnityEngine.UI"
     ],

@@ -2,6 +2,8 @@
     "name": "Zen.Core",
     "rootNamespace": "",
     "references": [
+        "Zen.Data",
+        "Zen.Ads",
         "Base.Vibration",
         "UnityEngine.UI",
         "Unity.TextMeshPro",

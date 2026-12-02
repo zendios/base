@@ -16,8 +16,8 @@ namespace Base.Setup
     /// Tells a game that a newer Base Core exists and lets it go back to an older one. Once a day (and from
     /// Base > Hub > Setup > Check for updates) it lists the zen/* tags of the repository with the machine's git (the
     /// same access that installs the package) and reads the CHANGELOG.md of the newest tag; Base > Hub > Setup shows
-    /// it with an Update button and a version list (rollback). Switching moves the manifest's com.zen.core /
-    /// com.zen.plugins.adzative entries to that version: the zen/x.y.z tag for a git URL install, the version itself for an
+    /// it with an Update button and a version list (rollback). Switching moves the manifest's Base entries
+    /// (com.zen.core, com.zen.data, com.zen.ads, com.zen.plugins.adzative) to that version: the zen/x.y.z tag for a git URL install, the version itself for an
     /// OpenUPM install (versions from package.openupm.com, notes from the public github.com/zendios/base). Embedded
     /// (development) copies are never checked.
     /// </summary>
@@ -26,7 +26,7 @@ namespace Base.Setup
     {
         public const string RepoUrl = "https://github.com/zendios/zen.git";
         private const string ChangelogPath = "zen-unity/Packages/com.zen.core/CHANGELOG.md";
-        private static readonly string[] BasePackages = { "com.zen.core", "com.zen.plugins.adzative" };
+        private static readonly string[] BasePackages = { "com.zen.core", "com.zen.data", "com.zen.ads", "com.zen.plugins.adzative" };
         private static string LastCheckKey => "Zen.UpdateCheck.Last." + PlayerSettingsKey;
         private static string PlayerSettingsKey => Path.GetFileName(Path.GetDirectoryName(UnityEngine.Application.dataPath));
 
@@ -158,7 +158,7 @@ namespace Base.Setup
             Changed?.Invoke();
         }
 
-        /// <summary>Moves com.zen.core and com.zen.plugins.adzative in Packages/manifest.json to this version (a newer
+        /// <summary>Moves the Base packages in Packages/manifest.json to this version (a newer
         /// version = update, an older one = rollback): the git tag zen/{version} for a git URL entry, the version itself
         /// for an OpenUPM entry.</summary>
         public static void UpdateTo(string version)

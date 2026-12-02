@@ -2,6 +2,8 @@
     "name": "Zen.Core.Tests.Editor",
     "rootNamespace": "",
     "references": [
+        "Zen.Data",
+        "Zen.Ads",
         "Zen.Core",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

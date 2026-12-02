@@ -1,8 +1,37 @@
 # Changelog (com.zen.core)
 
-## [Unreleased]
-
-## [1.5.2] - 2026-12-01
+## [Unreleased]
+
+## [1.6.0] - 2026-12-02
+- **Base is four packages**, one per layer, each depending only on the ones below: **com.zen.data** (save,
+  DataManager, GameConfig, Firebase / Analytics / Remote Config, currency data, rewards, IAP, missions, daily login,
+  achievements, notifications, settings, vibration, DebugMode, AdToast, Base.dll), **com.zen.ads** (AdsManager, AdMob,
+  AdZative, splash, UMP, ATT, AppsFlyer, Taichi, review / update, ads debug panel), **com.zen.core** (UI, screens and
+  popups, HUD, audio, FX, layout, the Hub) and com.zen.plugins.adzative. A game keeps one line, com.zen.core: it
+  brings the other three. Namespaces, class names, serialized fields and GUIDs are unchanged, so scenes, prefabs and
+  saves load as before; code that loaded a moved asset by path uses its new package path.
+- Data never calls the ads: Missions counts a watched rewarded ad through `Missions.ReportAdWatched()` (the ads call
+  it), a purchase button raises `IAPButtonExtent.OnPurchaseStarted` (the ads hold interstitials), the daily-login x2
+  reward shows its ad through `DailyLogin.ShowRewardedAd` (set by the ads).
+- **USE_FIREBASE, USE_IN_APP_PURCHASE, USE_IN_APP_REVIEW, USE_IN_APP_UPDATE, USE_NOTIFICATIONS and USE_APPSFLYER
+  (AppsFlyer 7+) are kept in Player Settings** for Android / iOS / Standalone while their SDK is installed, and removed
+  when it is not: a game's own `#if USE_...` code was compiled out on platforms whose symbols were missing.
+- `AdZativeSlotFitter` (new) sizes a native slot so its media keeps an aspect ratio on every screen: height =
+  (width - side padding) / ratio + the layout's fixed rows in dp. `AdZative_Mrec_Default` uses it (16:9) instead of an
+  AspectRatioFitter on the whole slot, which squeezed the media to about 3.4:1. `zen_mrec.xml` has a fixed 40dp header.
+- Removed what was left of the old ads system: `AdIdData` and `AdBase.adIdData` (`AdIds` is the only source of ad
+  IDs), `AdZative`'s old prefab fields (`forceImage`, `layoutName`) and its no-op `CheckCtrMetaToEnableClick` /
+  `SetEnableCloseAd`. Copy the IDs of an old `AdIdData` asset into `AdIds` before updating.
+- Hub: the Status section comes first, every button says what it does (verb + object) and looks like a button, the
+  window opens as a utility window (one title), information rows use a neutral icon, Update / Roll back moves all four
+  Base packages, DOTween has an Update button (opens its Asset Store page), editor tools (IDE, Android Logcat, Test
+  Framework, Pipeline...) are never listed as unused packages, the Splash check skips ItemDatas the game saves itself.
+- Tested SDK versions: AdMob 11.7.0, EDM 2.2.0, iOS Ad Support 1.3.0, DOTween 1.3.045, Meta 3.20.2, Liftoff 5.8.0,
+  Unity IAP 5.6.0, AppsFlyer 7.0.42, Firebase 14.2.0.
+- The nested Remove Ads object of `AdBannerBackground` / `AdZative_Mrec_Default` has its name back
+  (`AdBannerRemoveADs`, it was `com.v09.remove.ads`).
+
+## [1.5.2] - 2026-12-01
 - `ScreenUtils` tablet cap measures a canvas unit with the CanvasScaler's own match mode (Expand, Shrink, Match),
   not always as Expand: a Shrink canvas on a screen of another aspect was under-measured and its UI grew past
   `tabletMaxScale` (V02D's GUIPortrait on an unfolded Galaxy Z Fold, fixed in the game on 2026-11-26 and lost when
@@ -12,8 +41,8 @@
   so millimetres were ~15% off and the cap shrank ordinary phones. dp keep the logical density: new
   `ScreenMetrics.DensityDpi`, used by `DpToPixels` / `DpToUnits`.
 - README / Architecture.md: current reference sizes (1920×960 / 960×1920) and `tabletMaxScale` default (1.0).
-- Tests/Editor/ScreenFitTests.
-
+- Tests/Editor/ScreenFitTests.
+
 ## [1.5.1] - 2026-11-27
 - DataManager no longer writes its bundleVersion into Player Settings from the package's prefab asset: importing or
   updating Base set the game's Android version code / iOS build number to Base's own 260600100 (found on V02D with
