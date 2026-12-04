@@ -65,6 +65,9 @@ namespace Base.Ads
         /// cannot show): it ends the waterfall step without spending a retry.</summary>
         protected bool retryNeutralError;
 
+        internal int neutralRetryAttempt = 0;
+        internal const int MAX_NEUTRAL_RETRY_ATTEMPTS = 3;
+
         /// <summary>Banner / MREC: drawn inline, kept loaded while on screen.</summary>
         internal bool IsInlineType => type == AdType.Banner || type == AdType.Mrec;
 
@@ -77,7 +80,7 @@ namespace Base.Ads
 
         internal virtual void OnAdsRecovered()
         {
-            retryAttempt = 0;
+            ResetRetryBudget();
             if (IsLoadStale)
                 isStillLoading = false;
             if (IsInlineType && isInitialized && isActiveAndEnabled && !isStillLoading && AdsRecovery.IsEmptyInlineState(state))
@@ -97,6 +100,30 @@ namespace Base.Ads
             Log($"Reload {retryAttempt}/{MAX_RETRY_ATTEMPTS} in {clampedDelay} seconds");
             ReloadAd(clampedDelay);
             return true;
+        }
+
+        /// <summary>
+        /// A neutral answer at the end of the waterfall (the unit returned a video ad a native banner cannot show): ask
+        /// again (3, 6, 9 s). The plugin drops the cached video ads on that request and loads a new ad. Waiting for its
+        /// ad_ready left the banner empty: the video ad still filled the pool, so the pool never refilled (V02D, Pixel 5).
+        /// False when spent: the answer then counts as a failure (ScheduleRetry).
+        /// </summary>
+        protected bool ScheduleNeutralRetry()
+        {
+            if (neutralRetryAttempt >= MAX_NEUTRAL_RETRY_ATTEMPTS)
+                return false;
+            neutralRetryAttempt++;
+            int delay = neutralRetryAttempt * 3;
+            Log($"Load answer not counted as a failure: new request {neutralRetryAttempt}/{MAX_NEUTRAL_RETRY_ATTEMPTS} in {delay} seconds");
+            ReloadAd(delay);
+            return true;
+        }
+
+        /// <summary>A new screen, a recovery or an ad loaded: the retries spent before do not count.</summary>
+        internal void ResetRetryBudget()
+        {
+            retryAttempt = 0;
+            neutralRetryAttempt = 0;
         }
         #endregion
 
@@ -154,7 +181,7 @@ namespace Base.Ads
                     else if (_state == AdState.LoadAvailable)
                     {
                         isCanShow = true;
-                        retryAttempt = 0;
+                        ResetRetryBudget();
                         loadTime = 0;
                         isStillLoading = false;
                         loadTime = (DateTime.Now - loadTimeStart).TotalSeconds; Log(_state.ToString() + " " + id + " : " + loadTime.ToString("#0.0") + "s");
@@ -520,13 +547,11 @@ namespace Base.Ads
                     }
                 }
 
-                if (retryNeutralError)
-                {
-                    // e.g. a native video ad dropped by the placement: the plugin refills and reports ad_ready.
-                    retryNeutralError = false;
-                    Log("Load answer not counted as a failure: waiting for the next ad");
-                }
-                else if (id.Equals(idList.LastOrDefault()))
+                // A neutral answer (e.g. a native video ad the placement cannot show) before the last ID: the waterfall
+                // goes on. At the last ID it asks again without spending the failure budget, up to its own limit.
+                bool neutral = retryNeutralError;
+                retryNeutralError = false;
+                if (id.Equals(idList.LastOrDefault()) && !(neutral && ScheduleNeutralRetry()))
                 {
                     if (!ScheduleRetry())
                     {

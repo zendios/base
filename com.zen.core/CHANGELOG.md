@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-04
+- **AdZative app open (Android): a slimmer top bar.** `zen_appopen` (portrait and landscape): padding 8 / 2 / 2 / 2 dp
+  instead of 12 / 4 / 12 / 4 dp, its two text lines 12 sp instead of 16 / 14 sp. `AdZative.aar` rebuilt.
+- **A native banner that gets a video ad loads again instead of staying empty.** The unit's video ad (`video_blocked`:
+  `zen_banner` has no MediaView) was not counted as a failure and the banner waited for the plugin's `ad_ready`, which
+  never came: the video ad still filled the pool, so it never refilled (V02D, Pixel 5: empty for minutes). At the last
+  ID of the waterfall the banner now asks again (3, 6, 9 s; the plugin drops the cached video ads and loads a new one),
+  then counts it as a failure (`ScheduleRetry`). A new screen, a recovery or a loaded ad resets both budgets.
+
 ## [1.7.0] - 2026-12-04
 - **A paid order is delivered once, by `IAPManager`, with or without a button.** Each `IAPButtonExtent` used to
   listen to the store itself: two live buttons of one product granted twice, and an order paid while the app was

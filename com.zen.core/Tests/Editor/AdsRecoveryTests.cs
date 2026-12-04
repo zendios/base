@@ -121,7 +121,9 @@ public class AdsRecoveryTests
         public float lastDelay;
         public override void ReloadAd(float delayTime = 0.25f) { reloads++; lastDelay = delayTime; }
         public void Set(AdState s) => _state = s;
+        public void SetLoaded() => state = AdState.LoadAvailable;
         public bool Retry() => ScheduleRetry();
+        public bool NeutralRetry() => ScheduleNeutralRetry();
         public void Loading(double secondsAgo) { isStillLoading = true; lastTimeLoad = System.DateTime.Now.AddSeconds(-secondsAgo); }
     }
 
@@ -191,6 +193,41 @@ public class AdsRecoveryTests
         Assert.IsTrue(ad.Retry()); Assert.AreEqual(9f, ad.lastDelay);
         Assert.IsFalse(ad.Retry());
         Assert.AreEqual(3, ad.reloads);
+    }
+
+    [Test]
+    public void NeutralRetry_AsksAgain3_6_9_WithoutSpendingTheFailureBudget()
+    {
+        // V02D, Pixel 5: a unit returned a video ad, the native banner dropped it and waited for an ad_ready that never
+        // came. Each new request makes the plugin drop the cached video ads and load a new one.
+        var ad = MakeAd(AdType.Banner, AdState.LoadNotAvailable);
+        Assert.IsTrue(ad.NeutralRetry()); Assert.AreEqual(3f, ad.lastDelay);
+        Assert.IsTrue(ad.NeutralRetry()); Assert.AreEqual(6f, ad.lastDelay);
+        Assert.IsTrue(ad.NeutralRetry()); Assert.AreEqual(9f, ad.lastDelay);
+        Assert.IsFalse(ad.NeutralRetry(), "spent: the answer counts as a failure");
+        Assert.AreEqual(3, ad.reloads);
+        Assert.AreEqual(0, ad.retryAttempt);
+        Assert.IsTrue(ad.Retry(), "the failure budget is untouched");
+    }
+
+    [Test]
+    public void LoadedAd_ResetsBothBudgets()
+    {
+        var ad = MakeAd(AdType.Banner, AdState.LoadRequest);
+        ad.retryAttempt = AdBase.MAX_RETRY_ATTEMPTS;
+        ad.neutralRetryAttempt = AdBase.MAX_NEUTRAL_RETRY_ATTEMPTS;
+        ad.SetLoaded();
+        Assert.AreEqual(0, ad.retryAttempt);
+        Assert.AreEqual(0, ad.neutralRetryAttempt);
+    }
+
+    [Test]
+    public void Recovered_ResetsTheNeutralBudgetToo()
+    {
+        var ad = MakeAd(AdType.Banner, AdState.LoadNotAvailable);
+        ad.neutralRetryAttempt = AdBase.MAX_NEUTRAL_RETRY_ATTEMPTS;
+        ad.OnAdsRecovered();
+        Assert.IsTrue(ad.NeutralRetry());
     }
 
     [TestCase(AdState.LoadNotAvailable)]

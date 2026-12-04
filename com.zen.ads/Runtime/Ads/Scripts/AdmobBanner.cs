@@ -140,7 +140,7 @@ namespace Base.Ads
                 && (current == GameState.Main || current == GameState.Play || current == GameState.Resume
                 || current == GameState.Lose || current == GameState.Win))
             {
-                retryAttempt = 0;   // a new screen is a new opportunity: the retries spent before do not count
+                ResetRetryBudget();   // a new screen is a new opportunity: the retries spent before do not count
                 ReloadAd();
             }
         }

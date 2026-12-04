@@ -265,7 +265,7 @@ A game must never run a whole session without ads because the first seconds went
 | Back from the background | As before: UMP re-check after an error (`UMP.OnApplicationPause`). |
 | A placement spent its 3 retries (3, 6, 9 s) | Network back and SDK ready give every placement a new budget; banners also on each game state change. |
 | Banner / MREC load timed out, or was asked before the SDK was ready (`LoadTimeOut`, `Exception`) | Count as empty: reloaded by game state changes, network back, SDK ready, plugin ad ready; a timeout schedules a retry. |
-| Native banner drops video ads (`video_blocked`: `zen_banner` has no MediaView) | Not counted as a failure; the plugin refills its pool and its `ad_ready` loads the empty slot. A unit that only returns video still fills nothing: set it to image only in AdMob, or use `adBannerFlow` 2 (AdMob banner first). |
+| Native banner drops video ads (`video_blocked`: `zen_banner` has no MediaView) | Not counted as a failure: at the last ID the banner asks again (3, 6, 9 s), the plugin drops the cached video ads and loads a new one; then it counts as a failure (3 more retries). A unit that only returns video still fills nothing: set it to image only in AdMob, or use `adBannerFlow` 2 (AdMob banner first). |
 | AdZative object disabled while waiting for the SDK (result screen closed) | Its setup starts again on `OnEnable` (it used to never subscribe to the plugin). |
 
 Device checks (debug build with Debug Mode on, `adb logcat -s Unity`), each must show an ad without restarting the app:

@@ -276,7 +276,7 @@ public class AdZative : AdmobBase
             && (current == GameState.Main || current == GameState.Play || current == GameState.Resume
             || current == GameState.Lose || current == GameState.Win))
         {
-            retryAttempt = 0;   // a new screen is a new opportunity: the retries spent before do not count
+            ResetRetryBudget();   // a new screen is a new opportunity: the retries spent before do not count
             ReloadAd();
         }
     }
@@ -957,7 +957,7 @@ public class AdZative : AdmobBase
                     break;
                 if (EffectiveVideoMode == AdZativeVideoMode.Block && p.has_video)
                 {
-                    retryNeutralError = true;   // not a fill failure: the plugin refills and reports ad_ready
+                    retryNeutralError = true;   // not a fill failure: asked again (ScheduleNeutralRetry)
                     OnAdLoadError("video ad (VideoMode Block)");
                     break;
                 }
