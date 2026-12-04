@@ -289,6 +289,7 @@ namespace Base.Setup
             string testVersion = $"{version.Trim()}-test.{DateTime.Now:yyyyMMddHHmm}";
             if (!EditorUtility.DisplayDialog("Export test package", $"Pack Base Core {testVersion}, Base Ads and AdZative into {output}?\n\nNothing is committed, tagged or pushed.", "Export", "Cancel"))
                 return;
+            CanvasRootScale.FixAll();
             Directory.CreateDirectory(output);
             lock (log) log.Clear().AppendLine($"> export {testVersion} to {output}");
             var files = new List<string>();
@@ -347,6 +348,7 @@ namespace Base.Setup
             string file = Path.Combine(output, $"Base-{version.Trim()}-test.{DateTime.Now:yyyyMMddHHmm}.unitypackage");
             if (!EditorUtility.DisplayDialog("Export test package", $"Export Packages/com.zen.core, com.zen.ads and com.zen.plugins.adzative to\n{file}?\n\nNothing is committed, tagged or pushed.", "Export", "Cancel"))
                 return;
+            CanvasRootScale.FixAll();
             Directory.CreateDirectory(output);
             lock (log) log.Clear().AppendLine($"> export {Path.GetFileName(file)}");
             try
@@ -405,6 +407,7 @@ namespace Base.Setup
             if (!EditorUtility.DisplayDialog("Release", $"Create Base Core {version}?\n\nCHANGELOG notes, Base.dll build, samples / templates, version, commit and local tag zen/{version}. Nothing is pushed.{also}", "Create", "Cancel"))
                 return;
 
+            CanvasRootScale.FixAll();
             string path = Path.Combine(Repo, Changelog);
             File.WriteAllText(path, WithVersion(File.ReadAllText(path), version, notes));
             string v = version;

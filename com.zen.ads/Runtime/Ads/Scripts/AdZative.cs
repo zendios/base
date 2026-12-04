@@ -182,6 +182,11 @@ public class AdZative : AdmobBase
         // requested ad. Its top is size + offset above the screen bottom, so only the top `size` of the ad is on
         // screen; a bigger request lies below the edge.
         RectTransform rectTransform = transform.GetComponent<RectTransform>();
+        // Full width along the bottom edge, set here and not left to the prefab: Unity saves the RectTransform of a
+        // prefab whose root is a Canvas as zeros, which made the banner 0 wide in a game's canvas (1.6.0).
+        rectTransform.anchorMin = Vector2.zero;
+        rectTransform.anchorMax = new Vector2(1, 0);
+        rectTransform.pivot = new Vector2(0.5f, 0);
         rectTransform.sizeDelta = new Vector2(0, sizeRequest + offsetTop);
         rectTransform.anchoredPosition = new Vector2(0, size - sizeRequest);
 

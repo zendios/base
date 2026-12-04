@@ -24,11 +24,9 @@ namespace Base.Setup
         private SerializedObject so, def;
         private Vector2 scroll;
         private string presetName = "Casual";
-        private readonly HubIap iap = new HubIap();
 
         public void OnEnable()
         {
-            iap.OnEnable();
             config = Resources.Load<AdConfig>(AdConfig.ResourcePath);
             so = config != null ? new SerializedObject(config) : null;
             if (defaults == null)
@@ -52,6 +50,7 @@ namespace Base.Setup
                 return;
             }
 
+            BaseHub.FileRow("AdConfig", config);
             DrawPresets();
             EditorGUILayout.LabelField("Highlighted = differs from the package default. Remote Config (same key names) overrides these values at runtime.", BaseHub.NoteWrapped);
 
@@ -77,8 +76,6 @@ namespace Base.Setup
                 EditorGUILayout.EndHorizontal();
             }
             so.ApplyModifiedProperties();
-            BaseHub.Header("Remove Ads (IAP)");
-            iap.OnGUI();
             EditorGUILayout.EndScrollView();
 
             GUILayout.Space(6);

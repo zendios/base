@@ -4,8 +4,8 @@ using UnityEngine.UI;
 namespace Base
 {
     /// <summary>
-    /// "Restore purchases" button (App Store rule): restores the player's purchases, Remove Ads first. Shown on iOS with
-    /// Unity IAP only; it hides itself elsewhere.
+    /// "Restore purchases" button (App Store rule): Remove Ads / VIP the player bought come back (IAPManager.RestorePurchases).
+    /// Shown on iOS with Unity IAP only; it hides itself elsewhere (Android gets them back by itself at launch).
     /// </summary>
     [RequireComponent(typeof(Button))]
     public class RestorePurchasesButton : MonoBehaviour

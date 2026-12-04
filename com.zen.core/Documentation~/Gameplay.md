@@ -64,8 +64,8 @@ Report discrete events as they happen and totals at the end. Keep the game's key
 
 The game offers the revive at `WaitLose` (the UI sample: `GameFlow.Lose` opens `UIPopupRevive`). The interstitial of a game end is shown by the popup that ends the game
 (`GameEndAd`: a skipped revive, a closed result) when `AdConfig.adInterOnComplete` is on; `AdsManager` decides if it is
-time. IAP packs are the `IAPPackDatas` asset (in the Splash's `DataManager.itemDatas`): an `IAPButtonExtent` takes the
-rewards of the pack with its `productId`, `IAPManager.TryGrant` grants them. The shop is the game's popup
+time. IAP products are the `products` list of `Resources/IAPSettings` (Base > Hub > IAP Config): an `IAPButtonExtent`
+shows the product with its `productId`, `IAPManager` grants its rewards once per paid order. The shop is the game's popup
 (`CurrencyManager.OpenShop`; the sample's `UIPopupIAP`). Ad pacing stays with `AdConfig` / Remote Config ([Ads.md](Ads.md)).
 
 ## 5. A new game

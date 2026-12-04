@@ -1,7 +1,6 @@
 #if UNITY_EDITOR && USE_IN_APP_PURCHASE
 using System.Collections.Generic;
 using UnityEditor;
-using UnityEditor.Purchasing;
 using UnityEngine;
 using UnityEngine.Purchasing;
 
@@ -43,14 +42,23 @@ namespace Base
 
             if (iapButton != null)
             {
-                EditorGUILayout.LabelField(new GUIContent("Product ID:", "Select a product from the IAP catalog."));
+                EditorGUILayout.LabelField(new GUIContent("Product ID:", "Select a product of IAPSettings (Base > Hub > IAP Config)."));
                 LoadProductIdsFromCodelessCatalog();
                 m_ProductIDProperty.stringValue = GetCurrentlySelectedProduct(productId);
 
-                if (GUILayout.Button("IAP Catalog..."))
+                if (GUILayout.Button("IAP Config..."))
                 {
-                    ProductCatalogEditor.ShowWindow();
+                    Setup.BaseHub.Open("IAP Config");
                 }
+
+                var settings = IAPSettings.Instance;
+                var declared = settings != null ? settings.FindProduct(productId) : null;
+                if (declared != null && declared.rewards.Count > 0)
+                    EditorGUILayout.HelpBox($"Grants (IAPSettings): {declared.Describe()}. The Rewards list below is not used.", MessageType.Info);
+                else if (settings != null && settings.HasProducts && !string.IsNullOrEmpty(productId))
+                    EditorGUILayout.HelpBox(declared == null
+                        ? "This product is not in IAPSettings: the store does not get it (IAP Config > Add)."
+                        : "The product has no rewards in IAPSettings: the Rewards list below is granted (IAP Config > Take).", MessageType.Warning);
             }
 
             serializedObject.ApplyModifiedProperties();
@@ -58,11 +66,19 @@ namespace Base
 
         void LoadProductIdsFromCodelessCatalog()
         {
-            var catalog = ProductCatalog.LoadDefaultCatalog();
-
             m_ValidIDs.Clear();
             m_ValidIDs.Add(kNoProduct);
 
+            // The products of IAPSettings; a game that has none there yet still lists its old catalog.
+            var settings = IAPSettings.Instance;
+            if (settings != null && settings.HasProducts)
+            {
+                foreach (var (id, _) in settings.StoreProducts())
+                    m_ValidIDs.Add(id);
+                return;
+            }
+
+            var catalog = ProductCatalog.LoadDefaultCatalog();
             if (catalog != null && catalog.allProducts != null)
             {
                 foreach (var product in catalog.allProducts)

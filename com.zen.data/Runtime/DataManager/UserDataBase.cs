@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 
@@ -18,6 +19,9 @@ namespace Base
         public delegate void DataChangedDelegate(long changedValue, long newValue);
         public static event DataChangedDelegate OnSoftCurrencyChanged;
         public static event DataChangedDelegate OnHardCurrencyChanged;
+
+        [Tooltip("Store transactions already granted (the newest 30): a paid order the store delivers again is confirmed, not granted twice.")]
+        public List<string> grantedOrders = new List<string>();
 
         // --- ANALYTICS PROPERTIES ---
 

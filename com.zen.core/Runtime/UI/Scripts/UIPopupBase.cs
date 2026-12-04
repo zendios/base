@@ -50,6 +50,8 @@ public class UIPopupBase<T> : UIPopup where T : UIPopupBase<T>
         }
 
         instance.destroyOnHide = destroyOnHide;
+        // A kept popup that shows again goes on top of UIManager's stack: draw it on top too, like a new one.
+        instance.transform.SetAsLastSibling();
         instance.Open();
         return instance;
     }

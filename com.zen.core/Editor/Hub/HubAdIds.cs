@@ -57,6 +57,7 @@ namespace Base.Setup
                 return;
             }
 
+            BaseHub.FileRow("AdIds", ids);
             bool ios = platform == 1;
             EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
             platform = GUILayout.Toolbar(platform, new[] { "Android", "iOS" }, EditorStyles.toolbarButton, GUILayout.Width(160));

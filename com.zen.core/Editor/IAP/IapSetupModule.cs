@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Base
 {
-    /// <summary>IAP: the game's IAPSettings and its Remove Ads product (package name + ".remove.ads" by default).</summary>
+    /// <summary>IAP: the game's IAPSettings (products, Remove Ads product). The details are in Base > Hub > IAP Config.</summary>
     internal class IapSetupModule : ISetupModule
     {
         public string Name => "IAP";
@@ -23,21 +23,13 @@ namespace Base
                     fixLabel = "Create",
                     fix = () => SetupUtil.CreateResource<IAPSettings>(IAPSettings.ResourcePath),
                 };
-            else if (!productId.EndsWith(IAPSettings.RemoveAdsSuffix))
-                yield return new SetupIssue
-                {
-                    message = $"Remove Ads product id \"{productId}\" must end with \"{IAPSettings.RemoveAdsSuffix}\" (leave it empty for {Application.identifier}.{IAPSettings.RemoveAdsSuffix}).",
-                    type = MessageType.Error,
-                    fixLabel = "Open IAP",
-                    fix = () => Selection.activeObject = settings,
-                };
             else
-                yield return new SetupIssue
+                foreach (var issue in HubIap.Check(settings))
                 {
-                    title = $"Remove Ads product: {productId}",
-                    message = $"Remove ADs buttons buy {productId}: the IAP catalog (and Google Play / App Store) must have this product.",
-                    type = MessageType.Info,
-                };
+                    issue.fixLabel = "Open IAP";
+                    issue.fix = () => BaseHub.Open("IAP Config");
+                    yield return issue;
+                }
         }
     }
 }

@@ -104,6 +104,13 @@ namespace Base
                 CurrencyManager.TotalSoft += amount;
         }
 
+        /// <summary>False for a Booster / Item whose id is in no registered ItemDatas: Grant would give nothing.</summary>
+        internal static bool CanGrant(Reward reward)
+        {
+            bool isItem = reward.type == CurrencyType.Booster || reward.type == CurrencyType.Item;
+            return !isItem || string.IsNullOrEmpty(reward.id) || Find(reward.id) != null;
+        }
+
         private static ItemData Find(string id)
         {
             foreach (var datas in DataManager.ItemDatas)

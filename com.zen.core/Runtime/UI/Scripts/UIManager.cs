@@ -9,6 +9,7 @@ using UnityEngine;
 /// message popup, plus the back key (Android back / Escape).
 ///   UIManager.ShowScreen&lt;HomeScreen&gt;();  UIManager.Back();
 ///   UIManager.ShowPopup&lt;UIPopupX&gt;();       UIManager.ClosePopup();  UIManager.CloseAllPopups();
+///   yield return UIManager.ShowPopupAndWait&lt;UIPopupX&gt;();   (a coroutine goes on when the popup is closed)
 ///   UIManager.Message("Error", "No connection", onConfirm: Retry);   UIManager.Toast("Saved");
 /// Put a UIManager (or a subclass) in the scene to change its settings or behaviour: every step is a virtual method.
 /// Without one, the first call creates a default UIManager.
@@ -53,6 +54,18 @@ public class UIManager : MonoBehaviour
     public static T ShowScreen<T>(bool addToHistory = true) where T : UIScreen => Instance.OpenScreen<T>(addToHistory);
     public static bool Back() => Instance.HandleBack();
     public static T ShowPopup<T>(bool destroyOnHide = true) where T : UIPopupBase<T> => UIPopupBase<T>.Show(destroyOnHide);
+
+    /// <summary>
+    /// Shows the popup and ends when it is hidden again, so a flow reads top to bottom in one coroutine:
+    /// yield return UIManager.ShowPopupAndWait&lt;UIPopupShop&gt;(); then check the coins again.
+    /// </summary>
+    public static System.Collections.IEnumerator ShowPopupAndWait<T>(bool destroyOnHide = true) where T : UIPopupBase<T>
+    {
+        var popup = ShowPopup<T>(destroyOnHide);
+        if (popup != null)
+            yield return popup.WaitHidden();
+    }
+
     public static void ClosePopup() => Instance.CloseTopPopup();
     public static void CloseAllPopups() => Instance.CloseEveryPopup();
     public static void Toast(string message) => Instance.ShowToast(message);

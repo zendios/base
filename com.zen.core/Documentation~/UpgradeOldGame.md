@@ -15,6 +15,9 @@ and the game's own code mixed in one folder, BinaryFormatter saves, global `Game
 3. List the game's types that live in `Assets/Base`: compare each `.meta` GUID with the package's. Same GUID = the
    package replaces it; other GUID = the game's (data catalogues, UI, sounds, VFX) or an old Base file.
 4. Read the old `DataManager`, `UserData`, `GameConfig`, `GameEnum`: they usually hold game fields and enums.
+5. **Install Unity Pipeline** (`unity pipeline install --project-path <game folder> --version 1.0.1`, then open the
+   project and check `unity status` says `ready`). Every check below that says "in the Editor" is read through it:
+   compile state, the values a Base prefab has inside the game's canvas, Play from Splash.
 
 ## 1. Files
 
@@ -85,5 +88,7 @@ take `Action<AdType, AdState>` (**parameters swapped**), `AdToast`; `CurrencyMan
 - Batchmode compile: 0 errors, no new warnings.
 - Migration test with the fixture and a real save: every value (currency, Remove Ads, items, upgrades, progress), then
   save → load again.
+- Every AdZative banner / MREC in the game's scenes read through Unity Pipeline: full width for the banner, the design
+  width for the MREC (a width of 0 means the prefab root lost its anchors, or a scene override hides them).
 - Base > Hub > Setup (Fix all) and Build Check clean; ads, IAP, Remove Ads tried in the Editor and on a device.
 - On release, watch `save_legacy_migrated` / `save_legacy_failed` / `save_unreadable` in Analytics.

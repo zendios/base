@@ -295,7 +295,7 @@ public class CurrencyManager : MonoBehaviour
 
         if (instance != null)
         {
-            Add(value, itemName, currency, from, end, true);
+            Add(value, itemName, currency, from, end, from != null);   // no button (an order delivered at launch): no fly FX
         }
         else if (currency == CurrencyType.Soft)
         {

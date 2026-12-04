@@ -20,7 +20,7 @@ and this file disagree, the code wins: report it, fix this file.
 | `AdSplash` | splash scene | UMP consent, ads init, preload, FTUE interstitial, then the game scene. |
 | `UserData` (`UserDataBase`) | save file (`DataManager`) | Flags `isRemovedAds`, `isVIP`; counters (section 5); events `OnRemovedAdsChanged`, `OnVIPChanged`. |
 | `DataManager.InReview` | `DataManager` | True when Remote Config `bundleVersion` < this build's `bundleVersion` (store review build): ads off. |
-| `IAPButtonExtent` + `IAPManager` (com.zen.iap, `USE_IN_APP_PURCHASE`) | shop buttons, `IAPManager` prefab | Buy a product and grant its `rewards` list (section 6). |
+| `IAPButtonExtent` + `IAPManager` (com.zen.iap, `USE_IN_APP_PURCHASE`) | shop buttons, `IAPManager` prefab | The button shows a product and asks for the purchase; `IAPManager` owns the order and grants its rewards (section 6). |
 | `RemoveAdsButton` (`AdBannerRemoveADs` prefab) | inside banner / MREC frames | "Remove ADs" button, turned into the Remove Ads purchase. |
 | `ButtonWatchAdToGetCurrency` | game UI | Ready-made "watch an ad for coins" button: rule 4.4, reward `SoftCurrencyByReward`, locked while the ad runs, optional `cooldownMinutes` and `maxPerDay`. |
 
@@ -108,7 +108,7 @@ In order; the first `false` stops:
 
 | Field | Updated by | Used by |
 |---|---|---|
-| `isRemovedAds`, `isVIP` | `IAPManager.TryGrant`, `IAPManager.RestorePurchases`, debug panels | `IsRemovedAds`, banners (events) |
+| `isRemovedAds`, `isVIP` | `IAPManager` (a paid order, purchases the store still holds, `RestorePurchases`), debug panels | `IsRemovedAds`, banners (events) |
 | `adInterstitial` (interstitial + app open), `adRewarded`, `adBanner` | `AdBase` on `ShowSuccess` | `adTotal`, `ForceReward`, milestones `ad_*_N_times` |
 | `adRewardSkipped` | `AdsManager` (ForceReward had no ad) | `ForceReward` |
 | `adTotal` = `adInterstitial + adRewarded` | computed | gap formula, `SoftCurrencyByReward` |
@@ -122,25 +122,48 @@ Every setter sends a user property (`total_play`, `ad_total`, `is_removed_ads`..
 
 ## 6. IAP: rewards, Remove Ads, VIP
 
-1. Tap on an `IAPButtonExtent`: `AdsManager.DelayAdsForPurchase()` (interstitials held 60 s), log `IAP Click`.
-2. The store answers `OnPurchasePending` ⇒ `IAPManager.TryGrant(button)` walks the button's **`rewards` list**:
-   - `CurrencyType.Ad` ⇒ `UserData.isRemovedAds = true`;
-   - `CurrencyType.VIP` ⇒ `UserData.isVIP = true`;
-   - `Soft` / `Hard` ⇒ `CurrencyManager.GrantFromPurchase` (fly FX);
-   - anything else (Booster, Skin, Item...) ⇒ `IAPManager.OnGrantReward(button, reward)`: the game grants it.
-3. `DataManager.Save` **before** `ConfirmPurchase`; data not loaded ⇒ not confirmed, the store delivers again. Log
-   `IAP Success` / `Failed`.
+**`IAPManager` owns every order; an `IAPButtonExtent` only shows its product and asks for the purchase.** An order is
+therefore granted once, whichever buttons are alive, and also when no button is (the app was closed during the
+payment and the store delivers the order at the next launch).
 
-Packs can live as data: the `IAPPackDatas` asset (in `DataManager.itemDatas`, `IAPPackData { productId, rewards
-(List<Reward>), badge, icon, isOffer }`) and an `IAPButtonExtent` takes the rewards of the pack with its `productId` from
-it (`IAPManager.GetPack(id)`); Booster / Item rewards with an id are then granted by `Rewards.Grant`. A button without
-a pack keeps its own `rewards` list. UI sample: `Datas/IAPPackDatas`, shop `UIPopupIAP` (it sets `CurrencyManager.OpenShop`), game-end interstitial in `GameEndAd`.
+1. Tap on an `IAPButtonExtent` (or the game calls `IAPManager.Purchase(productId)`): `AdsManager.DelayAdsForPurchase()`
+   (interstitials held 60 s), log `IAP Click`. Product not loaded from the store: a toast, and the store is asked again.
+2. The store answers with a paid order ⇒ `IAPManager` takes the **rewards of the product** (`IAPSettings.products`;
+   an old game: the `rewards` list of a live button of that product) and decides:
+   - transaction already in `UserData.grantedOrders` (granted and saved, the app died before the confirm) ⇒ only
+     confirmed, nothing is granted twice;
+   - no rewards known yet (old game, the shop is not open) ⇒ the order waits until a button of the product exists;
+   - a Booster / Item reward whose id is in no `ItemDatas` ⇒ nothing is granted, the order is **not** confirmed
+     (the store refunds an unconfirmed Google Play order after 3 days), toast + error log: fix the id in IAP Config;
+   - else it grants: `Ad` ⇒ `UserData.isRemovedAds = true`; `VIP` ⇒ `isVIP = true`; `Soft` / `Hard` ⇒
+     `CurrencyManager.GrantFromPurchase` (fly FX when a button is on screen); Booster / Item with an id ⇒
+     `Rewards.Grant`; anything else (Skin...) ⇒ `IAPManager.OnGrantProductReward(productId, reward)`: the game grants it
+     (`OnGrantReward(button, reward)` is still raised when a button is alive).
+3. The transaction id goes into `grantedOrders` (the 30 newest), `DataManager.Save` **before** `ConfirmPurchase`; data
+   not loaded yet ⇒ the order waits for `DataManager.OnLoaded`. Then `IAPManager.OnOrderGranted(productId)` (close the
+   shop, refresh a screen) and log `IAP Success`; a failed purchase logs `IAP Failed` and shows the store's reason.
+4. After every products fetch `IAPManager` asks the store for the purchases it holds: a pending order goes through
+   step 2; a **Non-Consumable** the player owns gives its `Ad` / `VIP` back (never currency), so Remove Ads returns
+   after a reinstall on Android without a button. The store is connected again when the app gets focus or a purchase
+   is asked while it is disconnected.
+
+**One file holds the game's IAP: `Assets/Resources/IAPSettings.asset`, edited in Base > Hub > IAP Config.** Its
+`products` list has one `IAPProduct` per product (`name`, `productId`, `productType`, `priceUsd`, `rewards`
+(List<Reward>), `badge`, `icon`, `isOffer`). The row whose `productId` ends with `remove.ads` is the Remove Ads product: the
+Remove ADs buttons of banners / MRECs sell it (no such row: `<package name>.remove.ads`). `IAPManager` registers these products
+(and Remove Ads, Non-Consumable) with the store; an `IAPButtonExtent` takes name, USD price and rewards from the product
+with its `productId` (`IAPManager.GetProduct(productId)`); Booster / Item rewards with an id are then granted by
+`Rewards.Grant`. The rewards live in IAPSettings: a button's own `rewards` list is only granted while its product has none there, and the tab's checks offer to take it (or to add a button's product that is not listed). The products must exist in Google
+Play / App Store with the same id and type (the tab writes the Play Console CSV). An old game (`IAPProductCatalog.json`,
+`IAPPackDatas` in `DataManager.itemDatas`) keeps running on those files while `IAPSettings.products` is empty; the
+tab's **Import into IAPSettings** collects the products from those files and from the purchase buttons (only adds and fills, never changes a prefab), after which the old catalog can be deleted in the tab. UI sample: `Datas/IAPPackDatas`, shop `UIPopupIAP` (it sets `CurrencyManager.OpenShop`), game-end interstitial in `GameEndAd`.
 
 So **any pack removes ads by having a reward line `Ad`** (the default `IAPButtonExtent` is 5000 Soft + `Ad`): a Starter
 Pack, a gem pack or a bundle needs no new code or flag. A pack without `Ad` only holds interstitials for 60 s.
 `RemoveAdsButton` (in `AdBannerRemoveADs`, on any button such as the Settings one) becomes the Remove Ads purchase
 (`IAPSettings` product id, reward `Ad`); it hides without Unity IAP and once ads are removed. `RestorePurchasesButton`
-(iOS, Settings) calls `IAPManager.RestorePurchases`, which sets `isRemovedAds` when the store holds a purchase.
+(iOS, Settings) calls `IAPManager.RestorePurchases`: the store's restore on iOS, then the same check of owned
+Non-Consumables as step 4, with a toast for the result (restored / nothing to restore / failed).
 
 ### 6.1 When `isRemovedAds` or `isVIP` becomes true
 
@@ -196,17 +219,20 @@ sequenceDiagram
     participant P as Player
     participant B as IAPButtonExtent
     participant S as Store (Unity IAP)
-    participant M as IAPManager.TryGrant
+    participant M as IAPManager
     participant U as UserData
     participant A as Ads (AdsManager, banners)
     P->>B: tap
     B->>A: AdsManager.DelayAdsForPurchase: LastTimeShowAd = now + 60 s
-    B->>S: PurchaseProduct(productId)
-    S-->>B: OnPurchasePending
-    B->>M: TryGrant(rewards)
+    B->>M: IAPManager.Purchase(productId)
+    M->>S: PurchaseProduct(productId)
+    S-->>M: OnPurchasePending (also at launch, without a button)
+    M->>M: transaction in grantedOrders? only confirm
     M->>U: Ad ⇒ isRemovedAds = true / VIP ⇒ isVIP = true
     M->>U: Soft / Hard ⇒ CurrencyManager.GrantFromPurchase
-    M-->>P: other types ⇒ IAPManager.OnGrantReward (game)
+    M-->>P: other types ⇒ IAPManager.OnGrantProductReward (game)
+    M->>U: grantedOrders += transaction, Save
+    M->>S: ConfirmPurchase
     U-->>A: OnRemovedAdsChanged / OnVIPChanged
     A->>A: banners: rootRectTransform.offsetMin = 0, destroy, hide; AdZative (not rewarded) SetActive(false)
     A->>A: IsRemovedAds: no inter, no app open, no FTUE; rewarded (AdMob + native) kept
@@ -223,7 +249,7 @@ Game:  GameState Play / Win / Lose → GameCounters: totalPlay / totalWin / tota
        reward button → ShowReward("what") → ShowSuccess ⇒ game grants         [LastTimeShowAd = now + adTimePlayToShow]
        back from background → app open (gate 4.1, adAppOpenFlow)
        banner (adBannerFlow): loaded ⇒ rootRectTransform.offsetMin.y = banner height, reload ≥ adBannerReload
-Shop:  IAPButtonExtent → purchase started (inter held 60 s) → TryGrant(rewards) → Save → Confirm
+Shop:  IAPButtonExtent → IAPManager.Purchase (inter held 60 s) → paid order → grant once → Save → Confirm
        reward Ad / VIP ⇒ OnRemovedAdsChanged / OnVIPChanged ⇒ banners gone, UI back, inter / app open off, rewarded kept
 ```
 
@@ -266,7 +292,8 @@ Device checks (debug build with Debug Mode on, `adb logcat -s Unity`), each must
 - Banner games: put the game's root UI rects in the banner placement's `rootRectTransform` (game's `ADsManager`
   variant) so the UI sits above the banner and comes back when ads are removed.
 - Shop: one `IAPButtonExtent` per product; add `Ad` (and / or `VIP`) to `rewards` of every pack that should remove
-  ads; grant the other types in `IAPManager.OnGrantReward`.
+  ads; grant the other types in `IAPManager.OnGrantProductReward`. One purchase component per button: Unity's
+  codeless IAP button next to `IAPButtonExtent` starts two purchase flows (IAP Config shows it as an error).
 - Tune pacing in Remote Config with the keys of section 3; never hard-code timings in the game.
 
 ## 9. Before you propose something new

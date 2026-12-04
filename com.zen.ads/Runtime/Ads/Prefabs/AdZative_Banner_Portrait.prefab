@@ -78,11 +78,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5732302568039025121, guid: 74a5f4a3090c2184bab49f859c6ab8eb, type: 3}
       propertyPath: m_Pivot.x
-      value: 0
+      value: 0.5
       objectReference: {fileID: 0}
     - target: {fileID: 5732302568039025121, guid: 74a5f4a3090c2184bab49f859c6ab8eb, type: 3}
       propertyPath: m_AnchorMax.x
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5732302568039025121, guid: 74a5f4a3090c2184bab49f859c6ab8eb, type: 3}
       propertyPath: m_SizeDelta.y

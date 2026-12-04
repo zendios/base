@@ -20,6 +20,8 @@ public abstract class UIView : MonoBehaviour
     /// <summary>Destroy the view when its hide animation ends.</summary>
     protected virtual bool DestroyOnClose => false;
 
+    private bool isOpen;   // from Open until the hide animation of Close ends
+
     protected virtual void OnValidate()
     {
         if (anim == null)
@@ -35,6 +37,7 @@ public abstract class UIView : MonoBehaviour
     /// <summary>Shows the view (UIAnim), then onShown.</summary>
     public virtual void Open(Action onShown = null)
     {
+        isOpen = true;
         OnShow();
         anim.Show(null, () =>
         {
@@ -47,6 +50,7 @@ public abstract class UIView : MonoBehaviour
     public void OpenAtStart()
     {
         anim.playAnimAtStart = true;
+        isOpen = true;
         OnShow();
         StartCoroutine(WaitShown());
     }
@@ -65,9 +69,20 @@ public abstract class UIView : MonoBehaviour
         OnHide();
         anim.Hide(() =>
         {
+            isOpen = false;
             OnHidden();
             onHidden?.Invoke();
         }, false, DestroyOnClose);
+    }
+
+    /// <summary>
+    /// Ends when the view is hidden again (Close and its animation done, or the view destroyed / deactivated), however
+    /// it was closed: yield return popup.WaitHidden(); in the coroutine that opened it.
+    /// </summary>
+    public System.Collections.IEnumerator WaitHidden()
+    {
+        while (this != null && isOpen && gameObject.activeInHierarchy)
+            yield return null;
     }
 
     /// <summary>The back key reached this view. True = handled (UIManager stops there).</summary>

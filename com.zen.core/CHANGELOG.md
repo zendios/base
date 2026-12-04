@@ -2,6 +2,78 @@
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-04
+- **A paid order is delivered once, by `IAPManager`, with or without a button.** Each `IAPButtonExtent` used to
+  listen to the store itself: two live buttons of one product granted twice, and an order paid while the app was
+  closed was lost or waited for the shop to be opened. `IAPManager` now owns the store events; the button only shows
+  its product and calls `IAPManager.Purchase(productId, this)` (a game can call it without a button).
+  - Rewards come from the product (`IAPSettings.products`), so an order the store delivers at launch is granted
+    there and then; an old game whose rewards are on the buttons gets it when a button of the product appears.
+  - `UserData.grantedOrders` keeps the 30 newest transaction ids: an order granted and saved but not confirmed (the app
+    died in between) is only confirmed the next time, not granted again. Old saves load with an empty list.
+  - A Booster / Item reward whose id is in no `ItemDatas` stops the whole order: nothing granted, not confirmed (the
+    store refunds it), toast and error log. Before, the order was confirmed and the player got nothing.
+  - Restore gives back only Remove Ads / VIP of **Non-Consumable** products (and the Remove Ads product), on every
+    launch and from `RestorePurchases`; before, any purchase found in the store turned ads off. The store is
+    connected again on focus and on a purchase when the first connect failed.
+  - New: `IAPManager.Purchase`, `OnOrderGranted(productId)`, `OnGrantProductReward(productId, Reward)`.
+    `OnGrantReward(button, reward)`, `TryGrant`, `OnPurchaseSuccess`, `IAPButtonExtent.OnPurchaseStarted` stay.
+    **Removed:** public `IAPButtonExtent.OnPurchaseConfirmed(ConfirmedOrder)` (no caller in Base; use `OnOrderGranted`).
+  - Unity's codeless IAP button (or any `UnityEngine.Purchasing` component) next to `IAPButtonExtent` on one object
+    is disabled when the button wakes, with an error log: one click bought twice and a Cancel on one store sheet still
+    granted the other (found in a game whose pack buttons carried both). IAP Config lists them as errors to remove from
+    the prefabs. New edit mode tests `IapOrdersTests`.
+- **A scene or prefab with a purchase button is no longer "modified" on every load**: the edit mode preview of
+  `IAPButtonExtent` (name, price, rewards of its product) marked every child Graphic dirty each time the button was
+  loaded or the scripts reloaded, so Unity asked to save the scene on every Play and build. It now marks only what it
+  changed, and does not run while entering Play or building.
+- **Wait for a popup to close**: `yield return UIManager.ShowPopupAndWait<UIPopupX>();` shows the popup and goes on
+  when it is hidden again, however it was closed (button, back key, `CloseAllPopups`); `view.WaitHidden()` does the
+  same for a view that is already open. A flow such as "not enough coins -> shop -> check again" reads top to bottom
+  in one coroutine.
+- **A kept popup that opens again is drawn on top** (`Show(destroyOnHide: false)`): it went to the top of
+  UIManager's stack (back key closed it first) but stayed under a popup created after it. `UIPopupBase<T>.Show` now
+  moves it to the last sibling, like a new popup.
+- New edit mode tests `UIManagerTests` (screen history, back key, popup stack, events).
+- **IAP in one file and one Hub tab.** `Resources/IAPSettings` now lists the game's products (`products`: one
+  `IAPProduct` each: `name`, `productId`, `productType`, `priceUsd`, `rewards`, `badge`, `icon`, `isOffer`; the store
+  product id is the key, `IAPManager.GetProduct(productId)`) next to the Remove Ads product; `IAPManager` registers
+  them with the store, `IAPButtonExtent` takes name, USD price and rewards from them. New tab **Base > Hub > IAP
+  Config**: where the file is, Remove Ads, a row per product, checks, Google Play CSV. The Unity IAP Catalog window and
+  the menu Base > IAP > Sync Catalog from Packs are no longer needed (the menu is gone; Remove Ads left the Ad Config
+  tab). Upgrade: nothing breaks, a game keeps its `IAPProductCatalog.json` / `IAPPackDatas` while `products` is
+  empty. **Import into IAPSettings** in the tab collects the products from the old catalog (id, type, price), the old
+  `IAPPackDatas` (rewards, badge, icon) and the game's purchase buttons (id and the rewards a button holds itself; prefabs
+  and Build Settings scenes): it adds what is missing, fills what is empty, never changes a value, a prefab or a scene.
+  The tab then checks IAPSettings against the buttons and the old catalog, a fix on each row: a button whose product is
+  not listed (**Add**), a product whose rewards are still on a button (**Take**), buttons that disagree, a product that
+  grants nothing; **Delete old catalog** removes the file Base no longer reads (Base never writes the catalog). The Ad
+  Config and Ad IDs tabs show their file too.
+- **Remove Ads is a row of the product table**: the row whose Product ID ends with `remove.ads` is the product the
+  Remove ADs buttons of banners / MRECs sell (`IAPSettings.RemoveAdsProductId`); no such row = `<package name>.remove.ads`.
+  The separate Remove Ads field is gone from the tab (`removeAdsProductId` is still read by a game that lists no
+  product, and is overruled by a row). Checks with a Fix: the row is not Non-Consumable, its rewards lack Remove Ads
+  (a purchase would leave the ads on), two rows end with `remove.ads`.
+- **IAPSettings alone makes Remove Ads a store product**: `IAPManager` registers the Remove Ads product id of
+  IAPSettings (Non-Consumable) even when the game's product list does not have it (before, the banner / MREC
+  "Remove ADs" buttons had no product and did nothing). The product still has to exist in Google Play / App Store.
+- A product without rewards leaves the button's own `rewards` list in charge (before: nothing granted); once the
+  product has rewards in IAPSettings the button's list is not used (the button's Inspector says which one applies).
+- **A purchase button whose product the store does not have is no longer dead**: Unity IAP opens no purchase flow and
+  reports nothing for it (product missing in IAPSettings or the store console, or not fetched: offline).
+  `IAPButtonExtent` now logs the product id as an error and shows "This item is not available right now.".
+- **AdZative banner and MREC prefabs keep their layout in a game's canvas** (broken in 1.6.0: the package split saved
+  them with the zeros Unity writes for a root Canvas, so the banner was 0 wide and the MREC sat in the bottom-left
+  corner unless the scene overrode it). Banner and Banner_Portrait stretch along the bottom again, the MRECs are
+  centered with their width (960 / 848); the banner now sets its own anchors and pivot in code, and
+  AdPrefabLayoutTests holds the values.
+- Ad prefabs: the root canvases read Scale 1 in the Inspector again (Unity had saved them as 0, the value it writes for
+  a RectTransform driven by its Canvas). Hub > Release sets them back before every export and release
+  (`CanvasRootScale.FixAll`), and tools/zen-release.sh refuses a release that still has one.
+- Sound effects import as mono, 22050 Hz, Vorbis quality 0.7 (were stereo, 44100 Hz, quality 1).
+- `gameFont SDF` and `admobFont SDF`: Clear Dynamic Data On Build on, so glyphs typed in the editor no longer ship.
+- Raycast Target off on 9 graphics that take no touch (popup header, descriptions, stat rows, countdown, star icon).
+
 ## [1.6.0] - 2026-12-02
 - **Base is four packages**, one per layer, each depending only on the ones below: **com.zen.data** (save,
   DataManager, GameConfig, Firebase / Analytics / Remote Config, currency data, rewards, IAP, missions, daily login,

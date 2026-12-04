@@ -154,6 +154,7 @@ public static T ShowScreen<T>(bool addToHistory = true) where T : UIScreen;   //
 public static bool Back();                                 // top popup → screen.OnBack → previous screen → OnBackAtRoot
 public static T ShowPopup<T>(bool destroyOnHide = true) where T : UIPopupBase<T>;
 public static void ClosePopup();  public static void CloseAllPopups();
+public static IEnumerator ShowPopupAndWait<T>(bool destroyOnHide = true) where T : UIPopupBase<T>;   // ends when it is hidden again
 public static void Toast(string message);                  // AdToast.ShowNotice (into the log while no ADsManager is loaded)
 public static UIPopupMessage Message(string title, string message, Action onConfirm = null, string confirmLabel = "OK",
                                      Action onCancel = null, string cancelLabel = null);
@@ -261,14 +262,20 @@ public static bool GrantFromPurchase(int value, CurrencyType currency, string it
 // Add* log AnalyticsManager.LogResourceEarn / Spend (negative value = spend) and do nothing without an instance in the scene
 ```
 
-**IAP** (`USE_IN_APP_PURCHASE`): `IAPManager.prefab` connects the Unity IAP store and loads the default catalog.
-`IAPButtonExtent` on a `Button_IAP` variant buys one product and describes its reward; `IAPManager.TryGrant` applies
-Remove Ads (`UserData.isRemovedAds`), VIP, Soft / Hard (via `CurrencyManager.GrantFromPurchase`) and raises
-`IAPManager.OnGrantReward(IAPButtonExtent, IAPReward)` for everything else (boosters, skins...): the game handles
-those. The Remove Ads product id is `IAPSettings.RemoveAdsProductId` (default `<bundle id>.remove.ads`).
+**IAP** (`USE_IN_APP_PURCHASE`): `IAPManager.prefab` connects the Unity IAP store and registers the products of `Resources/IAPSettings`
+(Base > Hub > IAP Config; an old game's `IAPProductCatalog.json` while that list is empty).
+`IAPButtonExtent` on a `Button_IAP` variant shows one product and asks for its purchase (`IAPManager.Purchase(productId)`
+does the same without a button). `IAPManager` owns the order: it grants the product's rewards once per transaction
+(`UserData.grantedOrders`), also for an order the store delivers at launch with no button alive, saves, then confirms.
+It applies Remove Ads (`UserData.isRemovedAds`), VIP, Soft / Hard (via `CurrencyManager.GrantFromPurchase`), Booster /
+Item with an id (`Rewards.Grant`) and raises `IAPManager.OnGrantProductReward(productId, Reward)` for everything else
+(skins...; `OnGrantReward(IAPButtonExtent, IAPReward)` too while a button is alive): the game handles
+those. The Remove Ads product id is `IAPSettings.RemoveAdsProductId`: the row of `products` whose id ends with
+`remove.ads` (default `<bundle id>.remove.ads`).
 `UIPopupIAP` (`Resources/UIPopupIAP`) is the shop popup: `UIPopupIAP.Show()`; `CurrencyManager.OpenShop` points to it.
 A `RemoveAdsButton` on any button sells Remove Ads (hidden without Unity IAP and once ads are removed); a
-`RestorePurchasesButton` restores purchases on iOS (`IAPManager.RestorePurchases`).
+`RestorePurchasesButton` restores purchases on iOS (`IAPManager.RestorePurchases`); owned Non-Consumables give their
+Remove Ads / VIP back at every launch. `IAPManager.OnOrderGranted(productId)` tells the game an order was delivered.
 
 ## 8. Analytics, Remote Config, notices (namespace `Base`, static classes)
 

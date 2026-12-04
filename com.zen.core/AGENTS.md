@@ -76,7 +76,7 @@ never keep a second copy of its state.
 | `DataManager` | Splash | Save / load of the player (JSON + AES), `ItemDatas` registered on it, `GameConfig`. Read after `IsLoaded`. |
 | `UIManager` | Scene | Screens and popups (loaded from `Resources/<ClassName>`), back key, `Toast`, `Message`. `UIAnimManager` holds their root. |
 | `AdsManager` | Splash | Ad init, load and show (inter, rewarded, app open, banner), the show clock, Remove Ads. `AdSplash` runs the start-up. |
-| `IAPManager` | Splash | Unity IAP, grants a purchase (`TryGrant`), `RestorePurchases`, `GetPack`. |
+| `IAPManager` | Splash | Unity IAP. Owns every order (granted once, also with no button alive): `Purchase(productId)`, `OnOrderGranted`, `OnGrantProductReward`, `RestorePurchases`, `GetProduct(productId)`. |
 | `CurrencyManager` | Scene (HUD) | `AddSoft` / `AddHard`, the fly FX, currency names, `OpenShop` (the game's shop). |
 | `FirebaseManager` | Splash | Firebase init, Analytics, Remote Config, Crashlytics, Messaging. |
 | `AnalyticsManager` | Static | Events to Firebase Analytics; does nothing without Firebase. |

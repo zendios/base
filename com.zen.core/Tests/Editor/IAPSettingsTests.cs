@@ -1,0 +1,248 @@
+using System.Collections.Generic;
+using System.Linq;
+using Base;
+using Base.Setup;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+public class IAPSettingsTests
+{
+    private IAPSettings settings;
+
+    [SetUp]
+    public void SetUp()
+    {
+        settings = ScriptableObject.CreateInstance<IAPSettings>();
+        settings.removeAdsProductId = "com.game.remove.ads";
+    }
+
+    [TearDown]
+    public void TearDown() => Object.DestroyImmediate(settings);
+
+    private static IAPProduct Product(string productId, IAPProductType type = IAPProductType.Consumable)
+    {
+        return new IAPProduct { name = productId, productId = productId, productType = type, priceUsd = 0.99f };
+    }
+
+    private static Reward Soft(int amount) => new Reward { type = CurrencyType.Soft, amount = amount };
+
+    private static IapButtonUse Button(string productId, params Reward[] rewards)
+    {
+        return new IapButtonUse { path = "Assets/Shop.prefab", objectName = "Button", productId = productId, rewards = rewards.ToList() };
+    }
+
+    private static readonly List<IAPProduct> NoCatalog = new List<IAPProduct>();
+    private static readonly List<IAPPackDatas> NoPacks = new List<IAPPackDatas>();
+    private static readonly List<IapButtonUse> NoButtons = new List<IapButtonUse>();
+
+    [Test]
+    public void NoProducts_TheGameStillRunsOnItsOldCatalog()
+    {
+        Assert.IsFalse(settings.HasProducts);
+    }
+
+    [Test]
+    public void StoreProducts_AddRemoveAds_WhenTheListDoesNotHaveIt()
+    {
+        settings.products.Add(Product("com.game.coins"));
+
+        var store = settings.StoreProducts();
+
+        Assert.AreEqual(new[] { "com.game.coins", "com.game.remove.ads" }, store.Select(x => x.id).ToArray());
+        Assert.AreEqual(IAPProductType.NonConsumable, store[1].type);
+    }
+
+    [Test]
+    public void StoreProducts_KeepTheListedRemoveAds_Once()
+    {
+        settings.products.Add(Product("com.game.remove.ads", IAPProductType.NonConsumable));
+        settings.products.Add(Product("com.game.coins"));
+
+        Assert.AreEqual(2, settings.StoreProducts().Count);
+    }
+
+    [Test]
+    public void StoreProducts_SkipEmptyAndRepeatedIds()
+    {
+        settings.products.Add(Product(" com.game.coins "));
+        settings.products.Add(Product("com.game.coins", IAPProductType.NonConsumable));
+        settings.products.Add(Product(""));
+
+        var store = settings.StoreProducts();
+
+        Assert.AreEqual(2, store.Count);
+        Assert.AreEqual(IAPProductType.Consumable, store[0].type);   // the first row counts
+    }
+
+    [Test]
+    public void FindProduct_ByStoreId()
+    {
+        var coins = Product("com.game.coins");
+        settings.products.Add(coins);
+
+        Assert.AreSame(coins, settings.FindProduct("com.game.coins"));
+        Assert.IsNull(settings.FindProduct("com.game.gems"));
+        Assert.IsNull(settings.FindProduct(""));
+    }
+
+    [Test]
+    public void ProductType_HasUnityIapNumbers()
+    {
+        Assert.AreEqual(0, (int)IAPProductType.Consumable);
+        Assert.AreEqual(1, (int)IAPProductType.NonConsumable);
+        Assert.AreEqual(2, (int)IAPProductType.Subscription);
+    }
+
+    [Test]
+    public void Import_TakesIdAndPriceFromTheCatalog_AndRewardsFromTheButton()
+    {
+        var catalog = new List<IAPProduct> { new IAPProduct { name = "10000", productId = "com.game.pack.001", priceUsd = 0.99f } };
+        var buttons = new List<IapButtonUse> { Button("com.game.pack.001", Soft(10000)) };
+
+        int added = HubIap.Import(settings, catalog, NoPacks, buttons);
+
+        Assert.AreEqual(1, added);
+        var product = settings.FindProduct("com.game.pack.001");
+        Assert.AreEqual("10000", product.name);
+        Assert.AreEqual(0.99f, product.priceUsd);
+        Assert.AreEqual(10000, product.rewards.Single().amount);
+    }
+
+    [Test]
+    public void Import_AddsAProductOnlyAButtonSells()
+    {
+        HubIap.Import(settings, NoCatalog, NoPacks, new List<IapButtonUse> { Button("com.game.gems", Soft(50)) });
+
+        Assert.AreEqual(50, settings.FindProduct("com.game.gems").rewards.Single().amount);
+    }
+
+    [Test]
+    public void Import_NeverChangesWhatIsAlreadySet()
+    {
+        var coins = Product("com.game.coins");
+        coins.name = "Coins";
+        coins.priceUsd = 4.99f;
+        coins.rewards.Add(Soft(500));
+        settings.products.Add(coins);
+        var catalog = new List<IAPProduct> { new IAPProduct { name = "Old title", productId = "com.game.coins", priceUsd = 0.99f } };
+
+        int added = HubIap.Import(settings, catalog, NoPacks, new List<IapButtonUse> { Button("com.game.coins", Soft(9)) });
+
+        Assert.AreEqual(0, added);
+        Assert.AreEqual("Coins", coins.name);
+        Assert.AreEqual(4.99f, coins.priceUsd);
+        Assert.AreEqual(500, coins.rewards.Single().amount);
+    }
+
+    [Test]
+    public void Import_LeavesTheRewardsEmpty_WhenButtonsDisagree()
+    {
+        var buttons = new List<IapButtonUse> { Button("com.game.coins", Soft(5000)), Button("com.game.coins", Soft(24000)) };
+
+        HubIap.Import(settings, NoCatalog, NoPacks, buttons);
+
+        Assert.AreEqual(0, settings.FindProduct("com.game.coins").rewards.Count);
+        var takes = HubIap.Check(settings, buttons, NoCatalog).Where(x => x.fixLabel == "Take").ToList();
+        Assert.AreEqual(2, takes.Count);   // one choice per button
+        takes[1].fix();
+        Assert.AreEqual(24000, settings.FindProduct("com.game.coins").rewards.Single().amount);
+    }
+
+    [Test]
+    public void Import_MakesRemoveAdsNonConsumable_WithItsReward()
+    {
+        HubIap.Import(settings, new List<IAPProduct> { Product("com.game.remove.ads") }, NoPacks, NoButtons);
+
+        var removeAds = settings.FindProduct("com.game.remove.ads");
+        Assert.AreEqual(IAPProductType.NonConsumable, removeAds.productType);
+        Assert.AreEqual(CurrencyType.Ad, removeAds.rewards.Single().type);
+    }
+
+    [Test]
+    public void Check_AButtonWithAProductIAPSettingsLacks_IsAnError_AndAddFixesIt()
+    {
+        settings.products.Add(Product("com.game.coins"));
+        settings.products[0].rewards.Add(Soft(100));
+        var buttons = new List<IapButtonUse> { Button("com.game.coins"), Button("com.game.gems", Soft(50)) };
+
+        var issue = HubIap.Check(settings, buttons, NoCatalog).Single(x => x.fixLabel == "Add");
+
+        Assert.AreEqual(MessageType.Error, issue.type);
+        issue.fix();
+        Assert.AreEqual(50, settings.FindProduct("com.game.gems").rewards.Single().amount);
+        Assert.IsFalse(HubIap.Check(settings, buttons, NoCatalog).Any(x => x.type == MessageType.Error));
+    }
+
+    [Test]
+    public void Check_AProductThatGrantsNothing_IsAnError()
+    {
+        settings.products.Add(Product("com.game.coins"));
+
+        var errors = HubIap.Check(settings, new List<IapButtonUse> { Button("com.game.coins") }, NoCatalog)
+            .Where(x => x.type == MessageType.Error).ToList();
+
+        Assert.AreEqual(1, errors.Count);
+        StringAssert.Contains("grants nothing", errors[0].message);
+    }
+
+    [Test]
+    public void RemoveAds_IsTheRowWhoseIdEndsWithRemoveAds()
+    {
+        settings.removeAdsProductId = "";
+        settings.products.Add(Product("com.game.coins"));
+        Assert.AreEqual(Application.identifier + ".remove.ads", settings.RemoveAdsProductId);   // no row: the package default
+
+        settings.products.Add(Product("com.v02.remove.ads", IAPProductType.NonConsumable));
+
+        Assert.AreEqual("com.v02.remove.ads", settings.RemoveAdsProductId);
+        Assert.AreEqual(new[] { "com.game.coins", "com.v02.remove.ads" }, settings.StoreProducts().Select(x => x.id).ToArray());
+    }
+
+    [Test]
+    public void RemoveAds_TheRowWinsOverTheOldField_TheOldFieldOverTheDefault()
+    {
+        Assert.AreEqual("com.game.remove.ads", settings.RemoveAdsProductId);   // old field, no row
+
+        settings.products.Add(Product("com.v02.remove.ads", IAPProductType.NonConsumable));
+
+        Assert.AreEqual("com.v02.remove.ads", settings.RemoveAdsProductId);
+    }
+
+    [Test]
+    public void Check_RemoveAdsRow_WrongTypeOrNoRemoveAdsReward_AreErrorsWithAFix()
+    {
+        var removeAds = Product("com.game.remove.ads");
+        removeAds.rewards.Add(Soft(100));
+        settings.products.Add(removeAds);
+
+        var fixes = HubIap.Check(settings, NoButtons, NoCatalog).Where(x => x.fixLabel == "Fix").ToList();
+        Assert.AreEqual(2, fixes.Count);
+        foreach (var issue in fixes)
+            issue.fix();
+
+        Assert.AreEqual(IAPProductType.NonConsumable, removeAds.productType);
+        Assert.AreEqual(CurrencyType.Ad, removeAds.rewards[0].type);
+        Assert.IsFalse(HubIap.Check(settings, NoButtons, NoCatalog).Any(x => x.type == MessageType.Error));
+    }
+
+    [Test]
+    public void Check_TwoRemoveAdsRows_IsAnError()
+    {
+        settings.products.Add(Product("com.game.remove.ads", IAPProductType.NonConsumable));
+        settings.products.Add(Product("com.game.vip.remove.ads", IAPProductType.NonConsumable));
+
+        Assert.IsTrue(HubIap.Check(settings, NoButtons, NoCatalog).Any(x => x.type == MessageType.Error && x.message.Contains("2 rows")));
+    }
+
+    [Test]
+    public void Check_AnOldCatalogWithOtherIds_IsNotAnIssue()
+    {
+        settings.products.Add(Product("com.game.coins"));
+        settings.products[0].rewards.Add(Soft(100));
+        var catalog = new List<IAPProduct> { new IAPProduct { name = "Gems", productId = "com.game.gems", priceUsd = 1.99f } };
+
+        Assert.IsFalse(HubIap.Check(settings, new List<IapButtonUse> { Button("com.game.coins") }, catalog)
+            .Any(x => x.type == MessageType.Warning || x.type == MessageType.Error));
+    }
+}

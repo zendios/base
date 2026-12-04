@@ -222,33 +222,9 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: -100
       objectReference: {fileID: 0}
-    - target: {fileID: 2342507287925524248, guid: a1750d0cbf71e6640aa9e990fd2c9f61, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2342507287925524248, guid: a1750d0cbf71e6640aa9e990fd2c9f61, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2342507287925524248, guid: a1750d0cbf71e6640aa9e990fd2c9f61, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 2901235602665672026, guid: a1750d0cbf71e6640aa9e990fd2c9f61, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 0}
-    - target: {fileID: 3037796488955820983, guid: a1750d0cbf71e6640aa9e990fd2c9f61, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3037796488955820983, guid: a1750d0cbf71e6640aa9e990fd2c9f61, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 3037796488955820983, guid: a1750d0cbf71e6640aa9e990fd2c9f61, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3096950866074856998, guid: a1750d0cbf71e6640aa9e990fd2c9f61, type: 3}
       propertyPath: m_LocalPosition.x
@@ -378,18 +354,6 @@ PrefabInstance:
       propertyPath: m_text
       value: BRAKE BEFORE ENTERING CORNERS, THEN ACCELERATE SMOOTHLY TO MAXIMIZE EXIT SPEED AND GRIP.
       objectReference: {fileID: 0}
-    - target: {fileID: 4670140532744371006, guid: a1750d0cbf71e6640aa9e990fd2c9f61, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4670140532744371006, guid: a1750d0cbf71e6640aa9e990fd2c9f61, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4670140532744371006, guid: a1750d0cbf71e6640aa9e990fd2c9f61, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 4685976646239193901, guid: a1750d0cbf71e6640aa9e990fd2c9f61, type: 3}
       propertyPath: m_AnchorMax.y
       value: 1
@@ -456,18 +420,6 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5550548656368734419, guid: a1750d0cbf71e6640aa9e990fd2c9f61, type: 3}
       propertyPath: loadSceneGameIndex
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5952026091970952820, guid: a1750d0cbf71e6640aa9e990fd2c9f61, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5952026091970952820, guid: a1750d0cbf71e6640aa9e990fd2c9f61, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5952026091970952820, guid: a1750d0cbf71e6640aa9e990fd2c9f61, type: 3}
-      propertyPath: m_LocalScale.z
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6189420576179137546, guid: a1750d0cbf71e6640aa9e990fd2c9f61, type: 3}

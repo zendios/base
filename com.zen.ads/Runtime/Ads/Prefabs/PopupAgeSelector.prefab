@@ -583,6 +583,7 @@ Canvas:
   m_OverridePixelPerfect: 0
   m_SortingBucketNormalizedSize: 0
   m_VertexColorAlwaysGammaSpace: 1
+  m_UseReflectionProbes: 0
   m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
@@ -665,16 +666,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Please review our updated <b><u><link="linkTerm">Terms of Service</link></u></b>
-    and <b><u><link="linkPolicy">Privacy Policy</link></u></b>. We use third-party
-    technologies to personalize your experience and improve our services. You can
-    change your consent preferences anytime in the Game Settings.
+  m_text: Please review our updated <b><u><link="linkTerm">Terms of Service</link></u></b> and <b><u><link="linkPolicy">Privacy Policy</link></u></b>. We use third-party technologies to personalize your experience and improve our services. You can change your consent preferences anytime in the Game Settings.
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 886a1a20a3d37ed42a14a510c1fd5e70, type: 2}
   m_sharedMaterial: {fileID: 8668679614484362316, guid: 886a1a20a3d37ed42a14a510c1fd5e70, type: 2}
@@ -1423,8 +1421,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: By tapping <b>ACCEPT</b>, you agree to our Terms and acknowledge our Privacy
-    Policy.
+  m_text: By tapping <b>ACCEPT</b>, you agree to our Terms and acknowledge our Privacy Policy.
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 886a1a20a3d37ed42a14a510c1fd5e70, type: 2}
   m_sharedMaterial: {fileID: 8668679614484362316, guid: 886a1a20a3d37ed42a14a510c1fd5e70, type: 2}

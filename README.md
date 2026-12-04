@@ -28,7 +28,7 @@ By hand instead of the installer, `Packages/manifest.json`:
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": [ "com.google", "com.zen" ] }
   ],
   "dependencies": {
-    "com.zen.core": "1.6.0"
+    "com.zen.core": "1.7.0"
   }
 }
 ```
@@ -57,6 +57,19 @@ folder), every Base line in `Packages/manifest.json`:
 "com.zen.plugins.adzative": "file:D:/path/com.zen.plugins.adzative.tgz",
 "com.zen.core": "file:D:/path/com.zen.core.tgz",
 ```
+
+## Unity Pipeline (required to integrate or upgrade Base)
+
+Install the Unity Pipeline package in the game before integrating or upgrading Base: it lets the Unity CLI (and an AI
+agent) read and drive the open Editor, which is how an integration is checked (compile state, the RectTransform a
+prefab really has in the game's canvas, Play from Splash) instead of by screenshots.
+
+```
+unity pipeline install --project-path <game folder> --version 1.0.1
+```
+
+Click the Editor once so it resolves the package, then `unity status --project-path <game folder>` must say `ready`.
+It adds one line to `Packages/manifest.json` (`"com.unity.pipeline": "1.0.1"`) and is an editor-only package.
 
 ## Notes
 

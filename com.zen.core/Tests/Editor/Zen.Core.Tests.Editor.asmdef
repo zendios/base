@@ -5,6 +5,7 @@
         "Zen.Data",
         "Zen.Ads",
         "Zen.Core",
+        "Zen.Core.Editor",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

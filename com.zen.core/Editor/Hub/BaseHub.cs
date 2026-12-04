@@ -15,8 +15,8 @@ namespace Base.Setup
 
     /// <summary>
     /// Base > Hub, the only Base menu: Setup (packages, the game's missing settings, update / rollback), Ad Config
-    /// (changes from the defaults, presets, Remote Config export, Remove Ads product), Ad IDs (Android / iOS tabs,
-    /// paste from a sheet, checks), Build Check (what a release build must not ship with) and, in the zen-unity
+    /// (changes from the defaults, presets, Remote Config export), Ad IDs (Android / iOS tabs, paste from a sheet,
+    /// checks), IAP Config (the products of IAPSettings, Remove Ads, Google Play CSV), Build Check (what a release build must not ship with) and, in the zen-unity
     /// development project only, Release (CHANGELOG notes, version, tag).
     /// </summary>
     public class BaseHub : EditorWindow
@@ -43,7 +43,7 @@ namespace Base.Setup
 
         private void OnEnable()
         {
-            tabs = new List<IHubTab> { new HubSetup(), new HubAdConfig(), new HubAdIds(), new HubBuildCheck() };
+            tabs = new List<IHubTab> { new HubSetup(), new HubAdConfig(), new HubAdIds(), new HubIap(), new HubBuildCheck() };
             if (HubRelease.Available)
                 tabs.Add(new HubRelease());
             tab = Mathf.Clamp(tab, 0, tabs.Count - 1);
@@ -135,6 +135,17 @@ namespace Base.Setup
             int cut = new[] { ": ", ". ", " (" }.Select(s => message.IndexOf(s, System.StringComparison.Ordinal)).Where(i => i > 0).DefaultIfEmpty(message.Length).Min();
             string s = message.Substring(0, cut).Trim().TrimEnd('.');
             return s.Length > 80 ? s.Substring(0, 77) + "..." : s;
+        }
+
+        /// <summary>Where a tab's settings file is: its name, the asset (a click shows it in the Project window) and its path.</summary>
+        internal static void FileRow(string label, Object asset)
+        {
+            EditorGUILayout.BeginHorizontal();
+            GUILayout.Label(label, Body, GUILayout.Width(90));
+            EditorGUILayout.ObjectField(asset, asset.GetType(), false, GUILayout.Width(220));   // a pointer: a dropped object is ignored
+            GUILayout.Label(AssetDatabase.GetAssetPath(asset), Note);
+            GUILayout.FlexibleSpace();
+            EditorGUILayout.EndHorizontal();
         }
 
         internal static void Header(string text, string help = null)

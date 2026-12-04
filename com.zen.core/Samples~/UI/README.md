@@ -8,8 +8,8 @@ settings, shop, daily login, missions, achievements). Copy what you need, swap `
 
 1. Base > Hub > Setup: the Splash must be at Build Settings index 0 (**Create**), with this sample's datas on its
    DataManager (**Add**). Put `99_SampleScene` at index 1.
-2. Base > IAP > Sync Catalog from Packs: writes `Assets/Resources/IAPProductCatalog.json` from `Datas/IAPPackDatas`
-   (the sample never ships a catalog; set the product ids to your package name first).
+2. Base > Hub > IAP Config > Import into IAPSettings: collects the packs of `Datas/IAPPackDatas` and the shop's buttons into
+   `Assets/Resources/IAPSettings` (the sample ships no store settings; set the product ids to your package name).
 3. Open `99_SampleScene` and press Play: Base > Play From Splash starts at the Splash (ATT, data, UMP, Firebase, ads)
    and comes back here. The Game Flow panel (bottom, drag its title to move it) drives every state.
 

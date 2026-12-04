@@ -5,14 +5,22 @@ using UnityEngine;
 
 namespace Base
 {
+    /// <summary>Store product type. The numbers are Unity IAP's ProductType and are saved in IAPSettings: never change them.</summary>
+    public enum IAPProductType
+    {
+        Consumable = 0,
+        NonConsumable = 1,
+        Subscription = 2,
+    }
+
     /// <summary>
-    /// One IAP pack of the game: the store product and what it grants. ItemData gives id (the key of the pack)
-    /// and name (the title shown in the shop). An IAPButtonExtent uses the pack with its productId.
+    /// A pack of the old IAPPackDatas asset. New games list IAPProduct rows in IAPSettings.products instead
+    /// (Base > Hub > IAP Config > Import copies the packs there).
     /// </summary>
     [Serializable]
     public class IAPPackData : ItemData
     {
-        [Tooltip("Product id of the store catalog (Unity IAP).")]
+        [Tooltip("Product id in Google Play / App Store.")]
         public string productId;
         [Tooltip("Granted by IAPManager.TryGrant: Soft / Hard (CurrencyManager), Booster / Item (Rewards.Grant), Ad (Remove Ads), VIP.")]
         public List<Reward> rewards = new List<Reward>();
@@ -30,8 +38,8 @@ namespace Base
     }
 
     /// <summary>
-    /// The IAP packs of the game. Add the asset to DataManager.itemDatas; IAPManager.GetPack(id) reads it, an
-    /// IAPButtonExtent takes the rewards of the pack with its productId.
+    /// The old home of the IAP packs (an asset in DataManager.itemDatas). The products now live in IAPSettings.products
+    /// (Base > Hub > IAP Config > Import copies them); this asset is only read while IAPSettings has no product.
     /// </summary>
     [CreateAssetMenu(fileName = "IAPPackDatas", menuName = "Base/IAP Pack Datas")]
     public class IAPPackDatas : ItemDatas<IAPPackData>
