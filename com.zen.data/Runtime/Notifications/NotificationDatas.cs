@@ -15,7 +15,7 @@ namespace Base
     }
 
     /// <summary>
-    /// The reminder texts of the game. Add the asset to DataManager.itemDatas; NotificationManager reads it with
+    /// The reminder texts of the game. Add the asset to GameDatasConfig; NotificationManager reads it with
     /// DataManager.Get&lt;NotificationDatas&gt;(). A type without any text is not sent.
     /// </summary>
     [CreateAssetMenu(fileName = "NotificationDatas", menuName = "Base/Notification Datas")]

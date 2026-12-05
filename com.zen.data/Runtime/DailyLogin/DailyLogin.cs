@@ -8,7 +8,7 @@ namespace Base
     /// <summary>
     /// Daily login reward: one reward per calendar day (device time) along the days of DailyLoginDatas, starting again
     /// after the last day; moving the device clock back opens nothing. Progress is saved in the save file (section
-    /// "daily_login", registered by itself). Needs a DailyLoginDatas in DataManager.itemDatas; without it, or with Remote
+    /// "daily_login", registered by itself). Needs a DailyLoginDatas in GameDatasConfig; without it, or with Remote
     /// Config dailyLogin_enabled = false, IsAvailable is false. The UI is the Racing sample (UIPopupDailyLogin).
     ///   if (DailyLogin.CanClaim) UIPopupDailyLogin.Show();
     ///   DailyLogin.Claim(claimButton.transform);          // or ClaimDouble: after a rewarded ad
@@ -42,7 +42,7 @@ namespace Base
         /// <summary>A reward was granted: day index (0-based), the reward, doubled by an ad or not.</summary>
         public static event Action<int, DailyLoginData, bool> OnClaimed;
 
-        /// <summary>The DailyLoginDatas of DataManager.itemDatas, or null.</summary>
+        /// <summary>The DailyLoginDatas of GameDatasConfig, or null.</summary>
         public static DailyLoginDatas Datas => datasForTests != null ? datasForTests : DataManager.Get<DailyLoginDatas>();
 
         /// <summary>There is a calendar and Remote Config has not turned the feature off.</summary>

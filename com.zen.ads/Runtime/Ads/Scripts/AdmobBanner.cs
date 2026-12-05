@@ -120,14 +120,20 @@ namespace Base.Ads
             GameStateManager.OnGameStateChanged += OnGameStateChanged;
             UserDataBase.OnVIPChanged += OnRemoveAdChanged;
             UserDataBase.OnRemovedAdsChanged += OnRemoveAdChanged;
-            OnAppOpenStateChanged += OnAdStateChanged;
+            AppOpenOnScreen.OnChanged += OnAppOpenOnScreenChanged;
+            hiddenForAppOpen = AppOpenOnScreen.IsShowing;   // a change while disabled was not heard
             if (hiddenByDisable)
             {
                 hiddenByDisable = false;
                 if (hiddenForAppOpen)
+                {
                     showAfterAppOpen = true;
+                }
                 else
+                {
+                    showAfterAppOpen = false;
                     ShowAd(null);
+                }
             }
         }
 
@@ -136,7 +142,7 @@ namespace Base.Ads
             GameStateManager.OnGameStateChanged -= OnGameStateChanged;
             UserDataBase.OnVIPChanged -= OnRemoveAdChanged;
             UserDataBase.OnRemovedAdsChanged -= OnRemoveAdChanged;
-            OnAppOpenStateChanged -= OnAdStateChanged;
+            AppOpenOnScreen.OnChanged -= OnAppOpenOnScreenChanged;
             // The native view draws over every Unity UI: an MREC of a closed popup (or the AdMob banner replaced by the
             // native one) would stay on screen.
             // NotTime: hidden by the game (stays hidden), unless only for an app open.
@@ -182,29 +188,29 @@ namespace Base.Ads
                 adPlaceholder.gameObject.SetActive(!isVip);
         }
 
-        private void OnAdStateChanged(AdState state)
+        /// <summary>Hidden only while an app open is on screen, not while one loads (it blinked on every background load).</summary>
+        private void OnAppOpenOnScreenChanged(bool showing)
         {
             if (type == AdType.Banner || type == AdType.Mrec)
             {
-                if (state == AdState.LoadRequest || state == AdState.Show)
+                if (showing)
                 {
-                    // NotTime: hidden already (by the game, or by the LoadRequest of this app open).
-                    showAfterAppOpen |= hasLoadedAd && this.state != AdState.NotTime;
+                    // NotTime: hidden already by the game.
+                    showAfterAppOpen |= hasLoadedAd && state != AdState.NotTime;
                     hiddenForAppOpen = true;
-                    Log("App open showing -> Hide banner.");
+                    Log("App open on screen -> Hide banner.");
                     HideAd();
                 }
-                else if (hiddenForAppOpen && (state == AdState.ShowFailed || state == AdState.Close
-                    || state == AdState.LoadNotAvailable || state == AdState.LoadTimeOut || state == AdState.ShowNotAvailable))
+                else if (hiddenForAppOpen)
                 {
-                    // Also when the app open ad never showed (load failed / timed out). Only what was on screen comes
-                    // back: an MREC the game had not shown popped up after every app open; an empty banner loads.
+                    // Only what was on screen comes back: an MREC the game had not shown popped up after every app
+                    // open; an empty banner loads.
                     hiddenForAppOpen = false;
                     bool show = showAfterAppOpen || (type == AdType.Banner && !hasLoadedAd);
                     showAfterAppOpen = false;
                     if (show && !hiddenByDisable)
                     {
-                        Log("App open closed / not shown -> Show banner again.");
+                        Log("App open left the screen -> Show banner again.");
                         ShowAd(null);
                     }
                 }

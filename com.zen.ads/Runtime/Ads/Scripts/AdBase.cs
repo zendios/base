@@ -228,6 +228,15 @@ namespace Base.Ads
                     if (_state == AdState.ShowSuccess)
                         LogMilestone();
 
+                    if (type == AdType.AppOpen)
+                    {
+                        // On screen from Show until Close / ShowFailed / destroyed (None): banners follow this, not loads.
+                        if (_state == AdState.Show)
+                            AppOpenOnScreen.Begin(this);
+                        else if (_state == AdState.Close || _state == AdState.ShowFailed || _state == AdState.None)
+                            AppOpenOnScreen.End(this);
+                    }
+
                     AdsManager.lastStage = _state;
                     OnAnyStateChanged?.Invoke(this, _state);
                     if (_state == AdState.ShowSuccess && (type == AdType.Reward || type == AdType.RewardInter))
@@ -838,6 +847,7 @@ namespace Base.Ads
         {
             StopAllCoroutines();
             CancelInvoke();
+            AppOpenOnScreen.End(this);   // DestroyAd's state change is enqueued: it may never run for a destroyed object
             DestroyAd();
             LogWarning("OnDestroy");
         }

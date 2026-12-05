@@ -5,7 +5,7 @@ namespace Base
 {
     /// <summary>
     /// Grants a Reward and saves: daily login, missions and achievements use it, the game can too (chests, gifts...).
-    /// Boosters and items are looked up by id in DataManager.itemDatas.
+    /// Boosters and items are looked up by id in GameDatasConfig.
     ///   Rewards.Grant(reward, "chest", button.transform);
     /// </summary>
     public static class Rewards
@@ -119,7 +119,7 @@ namespace Base
                 if (item != null)
                     return item;
             }
-            Debug.LogError("[Rewards] no item \"" + id + "\" in DataManager.itemDatas.");
+            Debug.LogError("[Rewards] no item \"" + id + "\" in GameDatasConfig.");
             return null;
         }
     }

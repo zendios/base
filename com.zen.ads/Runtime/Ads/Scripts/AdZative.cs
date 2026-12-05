@@ -221,13 +221,13 @@ public class AdZative : AdmobBase
         GameStateManager.OnGameStateChanged += OnGameStateChanged;
         UserDataBase.OnVIPChanged += OnRemoveAdChanged;
         UserDataBase.OnRemovedAdsChanged += OnRemoveAdChanged;
-        OnAppOpenStateChanged += OnAppOpenStateChangedHandler;
+        AppOpenOnScreen.OnChanged += OnAppOpenOnScreenChanged;
         if (userData != null)
             ApplyRemoveAds(userData.isVIP || userData.isRemovedAds);
+        hiddenForAppOpen = AppOpenOnScreen.IsShowing;   // a change while disabled was not heard
         if (hiddenByDisable)
         {
             hiddenByDisable = false;
-            hiddenForAppOpen = false;   // its close was not heard while disabled
             ReleaseInline();
         }
         // Start runs once: an object disabled while it waited for the SDK (result screen closed, VIP off) lost its
@@ -241,7 +241,7 @@ public class AdZative : AdmobBase
         GameStateManager.OnGameStateChanged -= OnGameStateChanged;
         UserDataBase.OnVIPChanged -= OnRemoveAdChanged;
         UserDataBase.OnRemovedAdsChanged -= OnRemoveAdChanged;
-        OnAppOpenStateChanged -= OnAppOpenStateChangedHandler;
+        AppOpenOnScreen.OnChanged -= OnAppOpenOnScreenChanged;
         initRoutine = null;   // coroutines stop with the object; OnEnable starts the setup again if it did not finish
         // The native view draws over every Unity UI: an MREC of a closed popup would stay on screen.
         if (IsInline && IsSupportedPlatform)
@@ -305,33 +305,25 @@ public class AdZative : AdmobBase
         }
     }
 
-    private void OnAppOpenStateChangedHandler(AdState state)
+    /// <summary>
+    /// Hidden only while an app open is on screen, not while one loads (the banner blinked on every background load).
+    /// Hidden, not destroyed: a load in flight answers into the kept slot. An ad the game hid (Hide()) stays hidden:
+    /// ReleaseInline leaves it to Resume().
+    /// </summary>
+    private void OnAppOpenOnScreenChanged(bool showing)
     {
         if (type != AdType.Banner && type != AdType.Mrec)
             return;
 
-        // Hidden by the game (Hide(): a popup is open): keep the ad hidden through the app open cycle. Destroying it
-        // cleared the flag, and the reload afterwards popped the ad back up over the popup (native views draw above
-        // Unity UI). The game's Resume() / show brings it back.
-        if (inlineHidden)
+        if (showing)
         {
-            Log($"App open {state} -> ad hidden by the game: kept hidden.");
-            return;
-        }
-
-        // Hidden, not destroyed: an app open without fill used to cost the ad on screen, the cached one and a new request
-        // every time the player came back to the app; a load in flight now answers into the kept slot.
-        if (state == AdState.LoadRequest || state == AdState.Show)
-        {
-            Log("App open showing -> Hide banner.");
+            Log("App open on screen -> Hide banner.");
             hiddenForAppOpen = true;
             HoldInline();
         }
-        else if (hiddenForAppOpen && (state == AdState.ShowFailed || state == AdState.Close
-            || state == AdState.LoadNotAvailable || state == AdState.LoadTimeOut || state == AdState.ShowNotAvailable))
+        else if (hiddenForAppOpen)
         {
-            // Also when the app open ad never showed.
-            Log("App open closed / not shown -> Show banner again.");
+            Log("App open left the screen -> Show banner again.");
             hiddenForAppOpen = false;
             ReleaseInline();
         }

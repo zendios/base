@@ -265,6 +265,16 @@ namespace Base.Ads
             IsInitializing = false;
         }
 
+        /// <summary>
+        /// Starts the ads SDK init without waiting for it (mediation adapters can take 30 s): LoadAds and the placements
+        /// wait for it. Nothing happens when it is initialized or initializing.
+        /// </summary>
+        public static void StartInit()
+        {
+            if (instance != null && !IsInitialized && !IsInitializing)
+                instance.StartCoroutine(IEInit());
+        }
+
         public static void LoadAds()
         {
             pendingLoadAds = !IsInitialized;   // not ready yet: the init callback will call LoadAds again

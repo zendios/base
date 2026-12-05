@@ -65,8 +65,8 @@ and Base installs on the next reload (menu Base > Installer: check and install).
    and put `google-services.json` under `Assets`. The Remove ADs product id is `<package name>.remove.ads`
    (e.g. `com.zen.mygame.remove.ads`): create that product in the IAP catalog / stores, or set another id ending in
    `remove.ads` in `IAPSettings`.
-5. Splash: **Base > Hub > Setup > Create** (Build Settings index 0) and **Register** (the game's ItemDatas on its
-   DataManager). Base > Play From Splash starts every Play there. Samples (UI flow, Data): **Package Manager > Base > Samples**.
+5. Splash: **Base > Hub > Setup > Create** (Build Settings index 0) and **Set up** (`Assets/Resources/GameDatasConfig.asset`, the
+   game's static data, that its DataManager points to; a list of ItemDatas left on an old DataManager moves there). Base > Play From Splash starts every Play there. Samples (UI flow, Data): **Package Manager > Base > Samples**.
 
 ## Base > Hub
 
@@ -102,7 +102,7 @@ Values are taken from the highest layer that has them.
 - Remote Config keys of the game: `RemoteConfigManager.OnCollectDefaults += d => d["myKey"] = 3;` and read them in
   `RemoteConfigManager.OnFetched` with `RemoteConfigManager.GetInt("myKey", 3)`.
 - Analytics: `AnalyticsManager.LogEvent("my_event", new Dictionary<string, object> { { "level", 3 } })`.
-- Game items (skins, boosters...): `class SkinDatas : ItemDatas<SkinData>`, add the asset to `DataManager.itemDatas`;
+- Game items (skins, boosters...): `class SkinDatas : ItemDatas<SkinData>`, add the asset to `GameDatasConfig`;
   it is saved by asset name. `DataManager.Get<SkinDatas>()` returns it.
 - Player data: subclass `UserDataBase`.
 - The game's own save data (levels, cars, extra player fields): implement `ISaveSection` (key + JSON) and call
@@ -146,7 +146,7 @@ Full steps, including the save migration test: [Documentation~/UpgradeOldGame.md
    `LogResourceEarn` / `LogResourceSpend` -> `AnalyticsManager.*`,
    `FirebaseRemote` -> `RemoteConfigManager` (keys unchanged). Leave the `USE_*` symbols to Base: it sets them in Player Settings for every platform from the installed SDKs.
 4. `BoosterDatas` / `OutfitDatas` left Base: keep your own classes with those names and add their assets to
-   `DataManager.itemDatas`; existing saves move into them on the first load.
+   `GameDatasConfig`; existing saves move into them on the first load.
 5. Players' saves: a game released with an older Base saved with BinaryFormatter. The first launch of the new build
    converts that file (userData is copied by field name, the original stays as `<package>.gd.legacy`) and raises
    `DataManager.OnLegacySaveLoaded(json)`. Subscribe to it (BeforeSceneLoad) and copy the game's own data out of the

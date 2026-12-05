@@ -12,7 +12,7 @@ namespace Base
     {
         [Tooltip("Soft / Hard: CurrencyManager. Booster: adds amount to the item's count. Item: the player owns the item.")]
         public CurrencyType type = CurrencyType.Soft;
-        [Tooltip("Booster / Item: the item id in an ItemDatas of DataManager.itemDatas. Empty for Soft / Hard.")]
+        [Tooltip("Booster / Item: the item id in an ItemDatas of GameDatasConfig. Empty for Soft / Hard.")]
         public string id;
         [Min(1)]
         public int amount = 100;

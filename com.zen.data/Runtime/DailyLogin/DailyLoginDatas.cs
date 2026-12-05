@@ -15,7 +15,7 @@ namespace Base
     }
 
     /// <summary>
-    /// The daily login calendar of the game, one item per day in order. Add the asset to DataManager.itemDatas;
+    /// The daily login calendar of the game, one item per day in order. Add the asset to GameDatasConfig;
     /// DailyLogin reads it with DataManager.Get&lt;DailyLoginDatas&gt;().
     /// </summary>
     [CreateAssetMenu(fileName = "DailyLoginDatas", menuName = "Base/Daily Login Datas")]

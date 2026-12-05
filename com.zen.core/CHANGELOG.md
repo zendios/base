@@ -2,9 +2,29 @@
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-05
+- **One place for the game's static data: `Resources/GameDatasConfig`.** New `GameDatasConfigBase` (ScriptableObject,
+  `itemDatas` list); a game that needs more fields derives its own `GameDatasConfig` from it. The DataManager points to
+  it (`gameDatasConfig`, loaded from Resources when empty; `DataManager.Config`). The old `DataManager.itemDatas` list is
+  hidden and still read until moved: **Base > Hub > Setup > Set up** creates the asset, moves the list into it and
+  points the DataManager to it. Saves are by asset name: no save conversion. A game's own `Resources/GameDatasConfig`
+  not derived from `GameDatasConfigBase` is reported (derive it). Register adds new ItemDatas to the config.
+- **Splash order: ATT, Data, UMP, Firebase + Remote Config, AppsFlyer, ads.** Firebase now starts before AppsFlyer and
+  the ads SDK: events and user properties sent before it was ready were dropped (`is_Non_Organic` from the AppsFlyer
+  conversion data, `ad_manganger_init`). The user properties set while the save loads (`is_new`, versions, `session`)
+  are sent again once Firebase is ready (`UserDataBase.SendStartUserProperties`). AppsFlyer no longer holds the Splash
+  for its conversion data (up to 2.5 s); the ads SDK inits in the background (`AdsManager.StartInit`, was up to 6.8 s),
+  the FTUE interstitial still waits for it as before. Loading texts unchanged.
+- **Banner / MREC hidden only while an app open is on screen.** They followed the load cycle of every app open
+  placement: hidden on each background load of an app open (the banner blinked), and shown again over an AdZative app
+  open on screen when the AdMob app open answered no fill (V02D, Pixel 5, Base 1.8.0). New `AppOpenOnScreen`
+  (`IsShowing`, `OnChanged`): on from `Show` to `Close` / `ShowFailed` / destroyed, over all placements; `AdmobBanner`
+  and `AdZative` listen to it. An AdZative ad hidden by the game (`Hide()`) still waits for `Resume()`.
+  `AdBase.OnAppOpenStateChanged` is kept for games that listen to it. New edit mode tests `AppOpenOnScreenTests`.
+
 ## [1.8.1] - 2026-12-05
 - **No error when the player leaves during the Splash.** `DataManager` saved on pause / quit before the save was
-  loaded, and `Save` logged `DataManager IsLoaded: False` as an error (Crashlytics). It now saves on pause / quit only
+  loaded, and `Save` logged `DataManager IsLoaded: False` as an error. It now saves on pause / quit only
   once the save is loaded; a `Save` call from the game still logs the error (V02D, Base 1.8.0).
 
 ## [1.8.0] - 2026-12-05

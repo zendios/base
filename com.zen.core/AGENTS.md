@@ -59,9 +59,9 @@ native): `adRewardFlow` Both = native is the fallback, OnlyNative = native repla
 | Coins / gems | `CurrencyManager.AddSoft(v, "why", from)`, `.AddHard(...)` | §7 |
 | Analytics / remote config | `AnalyticsManager.LogEvent`, `RemoteConfigManager.GetInt` | §8 |
 | Sound / music / vibration | `SoundManager.Play`, `MusicManager.Play` (AudioManager in the Splash), `GameSettings.SoundOn` / `SoundVolume` / `Quality`, `HapticManager.PlayImpact`; settings popup in the UI sample | §11 |
-| Daily login reward | `DailyLogin.CanClaim`, `.Claim(from)`, `DailyLoginDatas` in `DataManager.itemDatas`; calendar popup in the UI sample | §11 |
-| Daily missions, achievements | `Missions.Report(key, n)`, `DailyMissions.Today` / `.Claim(id, from)`, `Achievements.Visible` / `.Claim`; `DailyMissionDatas`, `AchievementDatas` in `DataManager.itemDatas` | §11 |
-| Reminders (local push) | `NotificationManager.ShouldOffer`, `.IETurnOn(done)`, `.TakeRoute()`; `NotificationDatas` in `DataManager.itemDatas` | §11 |
+| Daily login reward | `DailyLogin.CanClaim`, `.Claim(from)`, `DailyLoginDatas` in `GameDatasConfig`; calendar popup in the UI sample | §11 |
+| Daily missions, achievements | `Missions.Report(key, n)`, `DailyMissions.Today` / `.Claim(id, from)`, `Achievements.Visible` / `.Claim`; `DailyMissionDatas`, `AchievementDatas` in `GameDatasConfig` | §11 |
+| Reminders (local push) | `NotificationManager.ShouldOffer`, `.IETurnOn(done)`, `.TakeRoute()`; `NotificationDatas` in `GameDatasConfig` | §11 |
 | Rewards (coins, gems, booster, item) | `Reward { type, id, amount }`, `Rewards.Grant(reward, "why", from)` | §11 |
 | Versions, SDKs, IDs | Base > Hub | README |
 

@@ -14,12 +14,46 @@ using UnityEditor;
 public class DataManager : DataManagerBase
 {
     [SerializeField]
-    [Tooltip("The game's ItemDatas assets (skins, boosters...): saved and loaded by asset name.")]
+    [Tooltip("The game's static data (Resources/GameDatasConfig): its ItemDatas are saved and loaded by asset name. " +
+             "Empty: loaded from Resources.")]
+    protected GameDatasConfigBase gameDatasConfig;
+
+    // Before com.zen.core 1.9.0 the ItemDatas were listed here. Still read, so a game not yet set up keeps its saved
+    // items; Base > Hub > Setup moves them into the GameDatasConfig.
+    [SerializeField, HideInInspector]
     protected List<ScriptableObject> itemDatas = new List<ScriptableObject>();
 
-    /// <summary>The game's ItemDatas assets registered on this DataManager.</summary>
-    public static IEnumerable<IItemDatas> ItemDatas =>
-        instance != null ? instance.itemDatas.OfType<IItemDatas>() : Enumerable.Empty<IItemDatas>();
+    private static GameDatasConfigBase loadedConfig;
+
+    /// <summary>
+    /// The game's GameDatasConfig: the one on the DataManager, else Resources/GameDatasConfig; null without a
+    /// DataManager (as the ItemDatas were before).
+    /// </summary>
+    public static GameDatasConfigBase Config
+    {
+        get
+        {
+            if (instance == null)
+                return null;
+            if (instance.gameDatasConfig != null)
+                return instance.gameDatasConfig;
+            if (loadedConfig == null)
+                loadedConfig = GameDatasConfigBase.Load();
+            return loadedConfig;
+        }
+    }
+
+    /// <summary>The game's ItemDatas assets: those of the GameDatasConfig, plus a list not yet moved there.</summary>
+    public static IEnumerable<IItemDatas> ItemDatas
+    {
+        get
+        {
+            var config = Config;
+            var fromConfig = config != null ? config.ItemDatas : Enumerable.Empty<IItemDatas>();
+            var legacy = instance != null ? instance.itemDatas.OfType<IItemDatas>() : Enumerable.Empty<IItemDatas>();
+            return fromConfig.Concat(legacy).Distinct();
+        }
+    }
 
     /// <summary>The registered ItemDatas asset of type T (e.g. DataManager.Get&lt;SkinDatas&gt;()), or null.</summary>
     public static T Get<T>() where T : ScriptableObject, IItemDatas => ItemDatas.OfType<T>().FirstOrDefault();
@@ -223,6 +257,11 @@ public class DataManager : DataManagerBase
             base.Awake();
             instance = this;
             DontDestroyOnLoad(gameObject);
+#if UNITY_EDITOR
+            if (itemDatas.Count > 0)
+                Debug.LogWarning("[DataManager] ItemDatas still listed on the DataManager: Base > Hub > Setup moves them " +
+                                 "into Resources/GameDatasConfig.");
+#endif
         }
         else
         {

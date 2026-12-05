@@ -90,20 +90,30 @@ public class AdSplash : MonoBehaviour
         yield return new WaitForEndOfFrame();
         yield return UMP.Instance.IECheck();
 
-        Log("Checking AppsFlyer...");
-        AdToast.SetUpdate("Checking AppsFlyer...", 0.25f, 5f);
-        yield return new WaitForEndOfFrame();
-        yield return AppsFlyerHelper.IEInit();
-
+        // Firebase before AppsFlyer and ads: an event or user property sent before Firebase is ready is dropped (no queue),
+        // and Remote Config decides the flow and the ads.
         Log("Firebase initialize...");
-        AdToast.SetUpdate("Firebase Manager initialize......", 0.30f, 5f);
+        AdToast.SetUpdate("Firebase Manager initialize......", 0.25f, 5f);
         yield return new WaitForEndOfFrame();
         yield return RemoteConfigManager.Init();
+        DataManager.UserData?.SendStartUserProperties();
 
         Log("Getting remote config...");
-        AdToast.SetUpdate("Firebase manager getting remote config...", 0.35f, 5f);
+        AdToast.SetUpdate("Firebase manager getting remote config...", 0.30f, 5f);
         yield return new WaitForEndOfFrame();
         yield return RemoteConfigManager.Fetch();
+
+        // AppsFlyer init and start now; its conversion data (only the is_Non_Organic user property, nothing here reads
+        // it) arrives in the background instead of holding the Splash up to 2.5 s. Ad revenue goes to AppsFlyer at the
+        // first impression, after start.
+        Log("Checking AppsFlyer...");
+        AdToast.SetUpdate("Checking AppsFlyer...", 0.35f, 5f);
+        StartCoroutine(AppsFlyerHelper.IEInit());
+
+        // Ads SDK in the background, after Firebase (its init events) and AppsFlyer (revenue): the Splash no longer
+        // waits up to 6.8 s for it; LoadAds and the placements wait for it.
+        if (UMP.CanRequestAds)
+            AdsManager.StartInit();
 
         var userData = DataManager.UserData;
         var gameConfig = DataManager.GameConfig;
@@ -125,15 +135,12 @@ public class AdSplash : MonoBehaviour
                 yield return InAppUpdate.Instance.DOShow(null, DataManager.IsForceUpdate);
         }
 
-        AdToast.SetUpdate("Ads manager init...", 0.50f, 10f);
-        yield return new WaitForEndOfFrame();
-        if (UMP.CanRequestAds)
-            yield return AdsManager.IEInit();
-
         if (!AdsManager.IsRemovedAds && isShowInterstitial)
         {
-            if (UMP.CanRequestAds)
-                yield return AdsManager.IEInit();
+            // FTUE interstitial unchanged: it waits for the SDK as before (up to the init timeout).
+            AdToast.SetUpdate("Ads manager init...", 0.50f, 10f);
+            while (AdsManager.IsInitializing)
+                yield return null;
 
             bool admobInter = adConfig.adInterFlow == AdFlow.OnlyDefault || adConfig.adInterFlow == AdFlow.Both;
             if (admobInter && !AdsManager.IsInitialized)

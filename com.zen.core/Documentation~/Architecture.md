@@ -123,7 +123,7 @@ public static bool InReview      { get; }           // GameConfig.bundleVersion 
 ```csharp
 [Serializable] public class SkinData : ItemData { public Sprite icon; }     // ItemData: id, name, price, currencyType,
 [CreateAssetMenu] public class SkinDatas : ItemDatas<SkinData> { }           // unlock, isUnlocked, isOwner, isSelected, count...
-// add the SkinDatas asset to DataManager.itemDatas (inspector); it is saved by asset name
+// add the SkinDatas asset to GameDatasConfig (inspector); it is saved by asset name
 var skins = DataManager.Get<SkinDatas>();
 skins.current = skins.GetById("skin_02"); skins.SetChanged(skins.current);   // raises ItemDatas<SkinData>.OnChanged
 ```
@@ -336,7 +336,7 @@ void OnDisable() { GameSettings.OnSoundChanged -= OnSound; GameSettings.OnMusicC
 void OnSound(bool on) => sfxSource.mute = !on;
 ```
 
-**Datas and rewards**: the static data of these features are `ItemDatas` assets added to `DataManager.itemDatas` (read
+**Datas and rewards**: the static data of these features are `ItemDatas` assets added to `GameDatasConfig` (read
 with `DataManager.Get<T>()`, like the game's skins): `DailyLoginDatas` (`DailyLoginData { reward, isSpecial, icon }`,
 one per day; `resetOnMiss`, `adDouble`, `showOnHome`), `DailyMissionDatas` (`MissionData`; `missionsPerDay`,
 `pickRandom`) and `AchievementDatas` (`MissionData` with `group` and `tier`). `MissionData { eventKey, target, reward,

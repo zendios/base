@@ -38,7 +38,7 @@ namespace Base
     }
 
     /// <summary>
-    /// The old home of the IAP packs (an asset in DataManager.itemDatas). The products now live in IAPSettings.products
+    /// The old home of the IAP packs (an asset in GameDatasConfig). The products now live in IAPSettings.products
     /// (Base > Hub > IAP Config > Import copies them); this asset is only read while IAPSettings has no product.
     /// </summary>
     [CreateAssetMenu(fileName = "IAPPackDatas", menuName = "Base/IAP Pack Datas")]

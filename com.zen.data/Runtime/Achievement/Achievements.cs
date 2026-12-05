@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Base
 {
     /// <summary>
-    /// Achievements: lifetime goals from the AchievementDatas of DataManager.itemDatas. Progress is one lifetime counter
+    /// Achievements: lifetime goals from the AchievementDatas of GameDatasConfig. Progress is one lifetime counter
     /// per event key (fed by Missions.Report), so an achievement added by an update counts what the player already did.
     /// Each group shows its lowest unclaimed tier. Counters and claims are saved in section "achievement" (registered by
     /// itself). Without the datas, or with Remote Config achievement_enabled = false, IsAvailable is false. The UI is the
@@ -49,7 +49,7 @@ namespace Base
         /// <summary>Progress moved on an achievement or a reward was claimed: refresh the list.</summary>
         public static event Action OnChanged;
 
-        /// <summary>The AchievementDatas of DataManager.itemDatas, or null.</summary>
+        /// <summary>The AchievementDatas of GameDatasConfig, or null.</summary>
         public static AchievementDatas Datas => datasForTests != null ? datasForTests : DataManager.Get<AchievementDatas>();
 
         /// <summary>There are achievements and Remote Config has not turned the feature off.</summary>

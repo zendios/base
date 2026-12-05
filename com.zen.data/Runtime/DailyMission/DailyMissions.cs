@@ -19,7 +19,7 @@ namespace Base
 
     /// <summary>
     /// Daily missions: each calendar day (device time) missionsPerDay missions from the DailyMissionDatas of
-    /// DataManager.itemDatas, progress and claims saved in section "daily_mission" (registered by itself) and reset on
+    /// GameDatasConfig, progress and claims saved in section "daily_mission" (registered by itself) and reset on
     /// the first read of a later day (moving the clock back keeps the list). Progress comes from Missions.Report. Without
     /// the datas, or with Remote Config dailyMission_enabled = false, IsAvailable is false. The UI is the Features
     /// sample (UIPopupDailyMission).
@@ -62,7 +62,7 @@ namespace Base
         /// first read after midnight (the sample popup re-reads on its countdown).</summary>
         public static event Action OnChanged;
 
-        /// <summary>The DailyMissionDatas of DataManager.itemDatas, or null.</summary>
+        /// <summary>The DailyMissionDatas of GameDatasConfig, or null.</summary>
         public static DailyMissionDatas Datas => datasForTests != null ? datasForTests : DataManager.Get<DailyMissionDatas>();
 
         /// <summary>There are missions and Remote Config has not turned the feature off.</summary>

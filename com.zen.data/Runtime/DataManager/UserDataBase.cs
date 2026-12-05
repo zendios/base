@@ -418,6 +418,19 @@ namespace Base
 
         // --- HELPERS ---
 
+        /// <summary>
+        /// Sends again the user properties set while the save loads (new player, versions, session): Firebase is not
+        /// ready then and drops them, and the setters send only on a change. AdSplash calls it once Firebase is ready.
+        /// </summary>
+        public void SendStartUserProperties()
+        {
+            SetUserProperty("is_new", _isNew);
+            SetUserProperty("version_install", _versionInstall);
+            SetUserProperty("version_current", _versionCurrent);
+            if (_session > 0)
+                SetUserProperty("session", _session);
+        }
+
         public void SetUserProperty(string title, object value)
         {
             try

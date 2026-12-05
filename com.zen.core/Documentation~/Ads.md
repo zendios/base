@@ -155,7 +155,7 @@ Remove ADs buttons of banners / MRECs sell it (no such row: `<package name>.remo
 with its `productId` (`IAPManager.GetProduct(productId)`); Booster / Item rewards with an id are then granted by
 `Rewards.Grant`. The rewards live in IAPSettings: a button's own `rewards` list is only granted while its product has none there, and the tab's checks offer to take it (or to add a button's product that is not listed). The products must exist in Google
 Play / App Store with the same id and type (the tab writes the Play Console CSV). An old game (`IAPProductCatalog.json`,
-`IAPPackDatas` in `DataManager.itemDatas`) keeps running on those files while `IAPSettings.products` is empty; the
+`IAPPackDatas` in `GameDatasConfig`) keeps running on those files while `IAPSettings.products` is empty; the
 tab's **Import into IAPSettings** collects the products from those files and from the purchase buttons (only adds and fills, never changes a prefab), after which the old catalog can be deleted in the tab. UI sample: `Datas/IAPPackDatas`, shop `UIPopupIAP` (it sets `CurrencyManager.OpenShop`), game-end interstitial in `GameEndAd`.
 
 So **any pack removes ads by having a reward line `Ad`** (the default `IAPButtonExtent` is 5000 Soft + `Ad`): a Starter

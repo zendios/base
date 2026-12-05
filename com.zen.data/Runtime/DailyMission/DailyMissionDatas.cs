@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Base
 {
     /// <summary>
-    /// The daily mission pool of the game. Add the asset to DataManager.itemDatas; DailyMissions reads it with
+    /// The daily mission pool of the game. Add the asset to GameDatasConfig; DailyMissions reads it with
     /// DataManager.Get&lt;DailyMissionDatas&gt;(). Order the pool easy, medium, hard, easy... with missionsPerDay = 3 and
     /// pickRandom off: each day then deals one mission of each difficulty.
     /// </summary>
