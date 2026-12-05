@@ -336,6 +336,7 @@ public class DataManager : DataManagerBase
             GameData.MoveLegacyItems(ItemDatas);
             foreach (var datas in ItemDatas)
                 datas.UpdateFromSaveData(GameData.GetItems(datas.name));
+            WarnUnregisteredItems();
             foreach (var section in _sections)
                 ApplySection(section);
         }
@@ -500,6 +501,21 @@ public class DataManager : DataManagerBase
                 AdToast.ShowNotice(ex.Message);
                 Debug.LogError("SaveJson IsLoaded: " + ex.Message);
             }, DebugMode.IsOn);
+        }
+    }
+
+    /// <summary>
+    /// Saved items whose ItemDatas is not registered (not in the GameDatasConfig, or the asset was renamed) are kept in
+    /// the save as they are, only not loaded: registering an asset of that name brings them back.
+    /// </summary>
+    private static void WarnUnregisteredItems()
+    {
+        var registered = new HashSet<string>(ItemDatas.Select(d => d.name));
+        foreach (var save in GameData.itemDatas)
+        {
+            if (save != null && !string.IsNullOrEmpty(save.key) && !registered.Contains(save.key))
+                Debug.LogWarning($"[DataManager] Saved items \"{save.key}\" have no ItemDatas in the GameDatasConfig: " +
+                                 $"kept in the save, not loaded. Register the ItemDatas asset named \"{save.key}\".");
         }
     }
 

@@ -28,7 +28,7 @@ By hand instead of the installer, `Packages/manifest.json`:
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": [ "com.google", "com.zen" ] }
   ],
   "dependencies": {
-    "com.zen.core": "1.9.0"
+    "com.zen.core": "1.9.1"
   }
 }
 ```

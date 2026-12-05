@@ -45,7 +45,7 @@ Base's `UserData`, `GameConfig`, `GameData` are in the package: the game does no
 | `DataManager.StageDatas / VehicleDatas...` | a static class of the game (e.g. `GameDatas`) holding copies of the catalogues; its `ISaveSection` saves their save lists |
 | game fields on `GameConfig` | the game's `GameDatasConfig : Base.GameDatasConfigBase` at `Resources/GameDatasConfig` (+ `RemoteConfigManager` for remote values, same keys) |
 | ItemDatas listed on `DataManager.itemDatas` (Base before 1.9.0) | the `itemDatas` list of `Resources/GameDatasConfig`: Base > Hub > Setup > **Set up** moves them (saves are by asset name: nothing to convert) |
-| a game's own `GameDatasConfig : ScriptableObject` (V02D) | derive it from `Base.GameDatasConfigBase`; remove its own `ResourcePath` (the base class has it) |
+| a game's own `GameDatasConfig : ScriptableObject` (V02D) | nothing to change (1.9.1): Set up puts Base's list in `Assets/Settings/BaseGameDatasConfig.asset`. Optional, for one asset: derive it from `Base.GameDatasConfigBase` and remove its own `ResourcePath` |
 | `GameMode` (game values) | the game's own enum with the **same numbers** (Base has a `GameMode` too: add `-nowarn:0436` to `Assets/csc.rsp`) |
 
 Make the section's JSON use **the old GameData field names** (`stageDatas`, `vehicleDatas`, `userData`...): then

@@ -12,8 +12,10 @@ namespace Base.Setup
     /// Base > Hub > Setup: the Splash every game needs at Build Settings index 0 (ATT, data, UMP, Firebase, ads, then the
     /// game's scene), and the game's static data in one asset, Resources/GameDatasConfig, that its DataManager points to
     /// (the data loads there, before any other scene). Games set up before 1.9.0 listed their ItemDatas on the
-    /// DataManager: the fix moves them into the GameDatasConfig (saves are by asset name, they keep their values). Create copies Core's template (Templates~, portrait or landscape from the Player Settings) to
-    /// Assets/Scenes; from then on the scene is the game's.
+    /// DataManager: the fix moves them into the GameDatasConfig (saves are by asset name, they keep their values). A game
+    /// with its own Resources/GameDatasConfig keeps it; Base's config then goes to Assets/Settings. Create copies Core's
+    /// template (Templates~, portrait or landscape from the Player Settings) to Assets/Scenes; from then on the scene is
+    /// the game's.
     /// </summary>
     internal class SplashSetupModule : ISetupModule
     {
@@ -51,16 +53,13 @@ namespace Base.Setup
 
             string foreign = ForeignConfigPath();
             if (foreign != null)
-            {
                 yield return new SetupIssue
                 {
-                    title = "GameDatasConfig is not a Base GameDatasConfigBase",
-                    message = $"{foreign} is the game's own class: derive it from Base.GameDatasConfigBase (its fields stay, " +
-                              "the ItemDatas list comes with the base class), then run Setup again.",
-                    type = MessageType.Error,
+                    title = "The game has its own GameDatasConfig",
+                    message = $"{foreign} is the game's own class, left as it is. Base keeps its ItemDatas list in " +
+                              $"{OwnConfigPath}. Optional: derive the game's class from Base.GameDatasConfigBase to have one asset.",
+                    type = MessageType.Info,
                 };
-                yield break;
-            }
 
             string config = ConfigPath();
             var splashDeps = AssetDatabase.GetDependencies(splash, true);
@@ -75,7 +74,7 @@ namespace Base.Setup
                 yield return new SetupIssue
                 {
                     title = config == null ? "No GameDatasConfig" : "DataManager not on the GameDatasConfig",
-                    message = $"The game's static data live in one asset, {DefaultConfigPath}, that the DataManager of " +
+                    message = $"The ItemDatas Base saves live in one asset, {NewConfigPath()}, that the DataManager of " +
                               $"{Path.GetFileName(splash)} points to.{moved}",
                     fixLabel = "Set up",
                     fix = () => SetUpConfig(splash),
@@ -86,14 +85,23 @@ namespace Base.Setup
             if (missing.Count > 0)
                 yield return new SetupIssue
                 {
-                    message = $"ItemDatas not in the GameDatasConfig: {string.Join(", ", missing.Select(Path.GetFileNameWithoutExtension))}. " +
-                              "The DataManager loads the save in the Splash, so their saved values (owned, counts) would be lost.",
+                    title = "ItemDatas no asset uses",
+                    message = $"{string.Join(", ", missing.Select(Path.GetFileNameWithoutExtension))}: not in the GameDatasConfig, " +
+                              "so Base does not load or save them. Register one only if the game reads it (DataManager.Get<T>()); " +
+                              "values saved before under the same asset name come back.",
+                    type = MessageType.Info,
                     fixLabel = "Register",
                     fix = () => AddToConfig(missing),
                 };
         }
 
         private const string DefaultConfigPath = "Assets/Resources/" + GameDatasConfigBase.ResourcePath + ".asset";
+
+        // Where Base creates its config when the game already has its own Resources/GameDatasConfig: outside Resources,
+        // the DataManager points to it.
+        private const string OwnConfigPath = "Assets/Settings/Base" + GameDatasConfigBase.ResourcePath + ".asset";
+
+        private static string NewConfigPath() => ConfigPath() ?? (ForeignConfigPath() != null ? OwnConfigPath : DefaultConfigPath);
 
         private static bool IsItemDatas(string path) => AssetDatabase.LoadMainAssetAtPath(path) is IItemDatas;
 
@@ -123,10 +131,11 @@ namespace Base.Setup
             if (path != null)
                 return AssetDatabase.LoadAssetAtPath<GameDatasConfigBase>(path);
 
-            Directory.CreateDirectory(Path.GetDirectoryName(DefaultConfigPath));
+            path = NewConfigPath();
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
             var config = ScriptableObject.CreateInstance<GameDatasConfigBase>();
-            AssetDatabase.CreateAsset(config, DefaultConfigPath);
-            Debug.Log($"[Base Setup] {DefaultConfigPath} created: the game's static data.");
+            AssetDatabase.CreateAsset(config, path);
+            Debug.Log($"[Base Setup] {path} created: the ItemDatas Base saves.");
             return config;
         }
 
@@ -156,8 +165,16 @@ namespace Base.Setup
         // Creates the config if needed, moves the DataManager's old itemDatas list into it and points the DataManager to it.
         private static void SetUpConfig(string splash)
         {
+            var open = EditorSceneManager.GetSceneByPath(splash);
+            if (open.isLoaded && open.isDirty)
+            {
+                EditorUtility.DisplayDialog("Base Setup",
+                    $"{Path.GetFileName(splash)} has unsaved changes. Save or discard them, then run Set up again.", "OK");
+                return;
+            }
+
             var config = LoadOrCreateConfig();
-            bool wasOpen = EditorSceneManager.GetSceneByPath(splash).isLoaded;
+            bool wasOpen = open.isLoaded;
             var scene = EditorSceneManager.OpenScene(splash, OpenSceneMode.Additive);
             var manager = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<DataManager>(true)).FirstOrDefault();
             if (manager != null)

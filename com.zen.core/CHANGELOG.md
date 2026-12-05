@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+## [1.9.1] - 2026-12-05
+- **Safer upgrade from 1.8.x: no step can lose a save or stop the game.**
+  - A game's own `Resources/GameDatasConfig` (not derived from `GameDatasConfigBase`) is no longer an error: it stays
+    as it is, and Set up creates Base's config in `Assets/Settings/BaseGameDatasConfig.asset`, which the DataManager
+    points to. Deriving is optional.
+  - Setup no longer says unregistered ItemDatas "would be lost": it is an Info. Saves are by asset name and Base keeps
+    the save entries of ItemDatas it does not know (they come back once registered).
+  - The DataManager warns at load when the save holds items of an ItemDatas no config lists
+    (`[DataManager] Saved items "<name>" ...`): the value is kept, not loaded.
+  - Set up does not run while the Splash is open with unsaved changes (it saved the scene, changes included).
+
+### Upgrade from 1.8.x
+1. Update the packages. The game runs as before: the old `DataManager.itemDatas` list is still read.
+2. Base > Hub > Setup > **Set up** (Splash closed or saved): moves the list into the GameDatasConfig, points the
+   DataManager to it. Saves are unchanged.
+3. Play from the Splash: no `[DataManager] Saved items` warning in the Console.
+
 ## [1.9.0] - 2026-12-05
 - **One place for the game's static data: `Resources/GameDatasConfig`.** New `GameDatasConfigBase` (ScriptableObject,
   `itemDatas` list); a game that needs more fields derives its own `GameDatasConfig` from it. The DataManager points to

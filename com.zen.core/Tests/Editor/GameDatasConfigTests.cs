@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Base;
 using NUnit.Framework;
@@ -47,5 +48,19 @@ public class GameDatasConfigTests
         {
             Object.DestroyImmediate(go);
         }
+    }
+
+    [Test]
+    public void Save_KeepsTheItemsOfAnItemDatasNoConfigLists()
+    {
+        var data = new GameData();
+        data.SetItems("OldSkins", new List<ItemData>());
+        data.SetItems("Boosters", new List<ItemData>());
+
+        var loaded = JsonUtility.FromJson<GameData>(JsonUtility.ToJson(data));
+        loaded.SetItems("Boosters", new List<ItemData>());   // what Save does for the registered ItemDatas only
+
+        Assert.IsNotNull(loaded.GetItems("OldSkins"), "unregistered entry kept: it comes back once registered");
+        Assert.AreEqual(2, loaded.itemDatas.Count);
     }
 }
