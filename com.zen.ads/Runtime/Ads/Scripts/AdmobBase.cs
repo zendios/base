@@ -88,6 +88,13 @@ namespace Base.Ads
                 action?.Invoke();
 
                 yield return IEWaitLoadAd(timeOut);
+
+                // The ad was destroyed while loading (e.g. a banner during an app open): no next ID for it.
+                if (state == AdState.None || state == AdState.Close)
+                {
+                    Log("Load cancelled: the ad was destroyed");
+                    yield break;
+                }
             }
 
             if (state != AdState.LoadAvailable && state != AdState.ShowSuccess)
@@ -113,7 +120,8 @@ namespace Base.Ads
                     PauseApp(true, $"IEShowAd {placement} {type} {item}");
                 }
 
-                yield return IEWaitShowAd();
+                if (!IsInlineType)
+                    yield return IEWaitShowAd();
             }
 
             yield return waitForSeconds;

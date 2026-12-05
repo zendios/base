@@ -31,8 +31,9 @@ public class AdZative : AdmobBase
 {
     #region Inspector
     [Header("Layout")]
-    [Tooltip("Built-in style of the format (interstitial / rewarded: 1 = media top, 2 = media center; banner, MREC, app open: 1), or Custom (customLayout).")]
-    [SerializeField] private AdZativeLayoutStyle layoutStyle = AdZativeLayoutStyle.Style1;
+    [Tooltip("A layout of AdZative.aar by its file name (one of another format shows Default), Default of the format " +
+             "(banner zen_banner, MREC zen_mrec, app open zen_appopen, interstitial / rewarded zen_inter_media_top) or Custom.")]
+    [SerializeField] private AdZativeLayoutStyle layoutStyle = AdZativeLayoutStyle.Default;
     [Tooltip("Layout name when Layout Style = Custom: Android xml / iOS xib (must contain ad_native_view, ad_headline, ad_attribution, ad_media for MREC / full-screen).")]
     [SerializeField] private string customLayout = "";
     [Tooltip("Auto: the plugin picks the built-in style that shows the most assets of each ad (layoutStyle = fallback).")]
@@ -94,8 +95,8 @@ public class AdZative : AdmobBase
     public AdZativeAdInfo NextAdInfo { get; private set; }
 
     public AdZativeLayoutStyle LayoutStyle => layoutStyle;
-    /// <summary>Built-in styles this placement's format has (interstitial / rewarded: 2, others: 1).</summary>
-    public int LayoutStyleCount => AdZativeSlotConfig.StyleCount(PluginFormat);
+    /// <summary>Layout file the plugin shows (customLayout, the picked one, or the Default of the format).</summary>
+    public string LayoutName => AdZativeSlotConfig.Layout(PluginFormat, layoutStyle, customLayout);
     public AdZativeLayoutMode LayoutMode => layoutMode;
     public AdZativeVideoMode VideoMode => EffectiveVideoMode;
 
@@ -108,11 +109,12 @@ public class AdZative : AdmobBase
     /// <summary>App open loads only when a show is requested (Base rule): no plugin preload.</summary>
     private bool Preloads => type != AdType.AppOpen;
     /// <summary>
-    /// Banner = Native Banner: zen_banner has no MediaView, so video ads are blocked; a Custom banner layout with a
-    /// MediaView (e.g. zen_banner_media) follows Video Mode.
+    /// A banner layout without a MediaView (zen_banner) cannot show a video ad: blocked. One with a MediaView
+    /// (zen_banner_media, a Custom layout) follows Video Mode.
     /// </summary>
     private AdZativeVideoMode EffectiveVideoMode =>
-        type == AdType.Banner && layoutStyle != AdZativeLayoutStyle.Custom ? AdZativeVideoMode.Block : videoMode;
+        type == AdType.Banner && !AdZativeSlotConfig.HasMedia(PluginFormat, layoutStyle, customLayout)
+            ? AdZativeVideoMode.Block : videoMode;
     #endregion
 
     #region Private Fields
@@ -122,6 +124,14 @@ public class AdZative : AdmobBase
     private bool inlineVisible;
     private bool swapPending;          // inline: an ad loaded while one is on screen (reload chain) -> swap on show
     private bool inlineHidden;         // Hide(): the ad is kept for Resume(); reloads must not pop it back up
+    private bool hiddenForAppOpen;     // an app open is on screen: the inline ad is kept, shown again when it closes
+    private bool hiddenByDisable;      // the object is disabled (popup closed): shown again on enable
+    private bool showOnRelease;        // the slot holds an ad to put on screen when no hide is left
+#if UNITY_ANDROID && !UNITY_EDITOR
+    private static float density;
+    private static int densityWidth, densityHeight;
+#endif
+    private readonly WaitForSecondsRealtime sdkPoll = new WaitForSecondsRealtime(0.5f);
     private string slotId;             // read on the Android callback thread (OnPaidRaw)
     private Rect lastRect;
     private int rectFrame;
@@ -156,7 +166,6 @@ public class AdZative : AdmobBase
         if (placeholder == null && transform.childCount > 0)
             placeholder = transform.GetChild(0).GetComponent<RectTransform>();
 
-        OnRemoveAdChanged(false);
         UpdateConfig();
     }
 
@@ -214,7 +223,13 @@ public class AdZative : AdmobBase
         UserDataBase.OnRemovedAdsChanged += OnRemoveAdChanged;
         OnAppOpenStateChanged += OnAppOpenStateChangedHandler;
         if (userData != null)
-            OnRemoveAdChanged(userData.isVIP || userData.isRemovedAds);
+            ApplyRemoveAds(userData.isVIP || userData.isRemovedAds);
+        if (hiddenByDisable)
+        {
+            hiddenByDisable = false;
+            hiddenForAppOpen = false;   // its close was not heard while disabled
+            ReleaseInline();
+        }
         // Start runs once: an object disabled while it waited for the SDK (result screen closed, VIP off) lost its
         // setup, so it never subscribed to the plugin events (no impression, no revenue, no load answer).
         if (started && !isInitialized && initRoutine == null && isActiveAndEnabled)
@@ -228,6 +243,12 @@ public class AdZative : AdmobBase
         UserDataBase.OnRemovedAdsChanged -= OnRemoveAdChanged;
         OnAppOpenStateChanged -= OnAppOpenStateChangedHandler;
         initRoutine = null;   // coroutines stop with the object; OnEnable starts the setup again if it did not finish
+        // The native view draws over every Unity UI: an MREC of a closed popup would stay on screen.
+        if (IsInline && IsSupportedPlatform)
+        {
+            hiddenByDisable = true;
+            HoldInline();
+        }
     }
 
     protected override void OnDestroy()
@@ -243,7 +264,10 @@ public class AdZative : AdmobBase
         base.OnDestroy();
     }
 
-    private void OnRemoveAdChanged(bool isVip)
+    /// <summary>VIP and Remove Ads both hide the ad: the value of one event says nothing about the other.</summary>
+    private void OnRemoveAdChanged(bool _) => ApplyRemoveAds(userData != null && (userData.isVIP || userData.isRemovedAds));
+
+    private void ApplyRemoveAds(bool isVip)
     {
         // Remove Ads / VIP keep rewarded ads (the player chooses them, as AdBase.isCanLoad allows): the native rewarded
         // is the fallback of adRewardFlow Both and the only rewarded of OnlyNative.
@@ -272,7 +296,7 @@ public class AdZative : AdmobBase
     private void OnGameStateChanged(GameState current, GameState last, object data = null)
     {
         item = current.ToString();
-        if (isInitialized && type == AdType.Banner && !isStillLoading && AdsRecovery.IsEmptyInlineState(state)
+        if (isInitialized && type == AdType.Banner && (!isStillLoading || IsLoadStale) && AdsRecovery.IsEmptyInlineState(state)
             && (current == GameState.Main || current == GameState.Play || current == GameState.Resume
             || current == GameState.Lose || current == GameState.Win))
         {
@@ -295,17 +319,21 @@ public class AdZative : AdmobBase
             return;
         }
 
+        // Hidden, not destroyed: an app open without fill used to cost the ad on screen, the cached one and a new request
+        // every time the player came back to the app; a load in flight now answers into the kept slot.
         if (state == AdState.LoadRequest || state == AdState.Show)
         {
-            Log("App open showing -> Destroy banner to save memory and avoid rendering conflicts.");
-            DestroyAd();
+            Log("App open showing -> Hide banner.");
+            hiddenForAppOpen = true;
+            HoldInline();
         }
-        else if (state == AdState.ShowFailed || state == AdState.Close
-            || state == AdState.LoadNotAvailable || state == AdState.LoadTimeOut || state == AdState.ShowNotAvailable)
+        else if (hiddenForAppOpen && (state == AdState.ShowFailed || state == AdState.Close
+            || state == AdState.LoadNotAvailable || state == AdState.LoadTimeOut || state == AdState.ShowNotAvailable))
         {
-            // Also when the app open ad never showed: the banner was destroyed on its LoadRequest.
-            Log("App open closed / not shown -> Request fresh banner load.");
-            ReloadAd();
+            // Also when the app open ad never showed.
+            Log("App open closed / not shown -> Show banner again.");
+            hiddenForAppOpen = false;
+            ReleaseInline();
         }
     }
 
@@ -367,6 +395,8 @@ public class AdZative : AdmobBase
     protected override void LoadAd()
     {
         base.LoadAd();
+        if (!LoadStarted)
+            return;
 
         if (!ADMOB.IsInitialized)
         {
@@ -503,6 +533,14 @@ public class AdZative : AdmobBase
             // Hidden by the game (popup): never pop the ad back up from a reload; Resume() shows the newer ad.
             swapPending = true;
         }
+        else if (hiddenForAppOpen || hiddenByDisable)
+        {
+            // Loaded while an app open is up / the object is disabled: shown on release (a newer ad swaps in).
+            if (showOnRelease)
+                swapPending = true;
+            else
+                showOnRelease = true;
+        }
         else if (inlineVisible)
         {
             // Reload chain: swap to the cached / just loaded ad without a blank frame. A second show of the SAME load
@@ -547,6 +585,7 @@ public class AdZative : AdmobBase
                 inlineVisible = false;
                 inlineHidden = false;
                 swapPending = false;
+                showOnRelease = false;
                 HandleAdClosed();
             });
 #endif
@@ -571,10 +610,69 @@ public class AdZative : AdmobBase
         inlineHidden = true;
     }
 
+    /// <summary>Takes an inline ad on screen off for a while (app open, object disabled); ReleaseInline shows it again.</summary>
+    private void HoldInline()
+    {
+        if (!inlineVisible)
+            return;
+        if (slotRegistered)
+            AdZativeSDK.Hide(placementName);
+        inlineVisible = false;
+        showOnRelease = true;
+    }
+
+    /// <summary>No hide left: the kept ad goes back on screen, an empty slot loads.</summary>
+    private void ReleaseInline()
+    {
+        if (inlineHidden || hiddenForAppOpen || hiddenByDisable || !isActiveAndEnabled || !isInitialized)
+            return;
+        if (showOnRelease && slotRegistered)
+        {
+            StartCoroutine(IEShowKeptInline());
+            return;
+        }
+        showOnRelease = false;
+        // Only the banner is always on screen: an MREC the game has not shown stays off (it popped up after every app open).
+        if (type == AdType.Banner && !isStillLoading && AdsRecovery.IsEmptyInlineState(state))
+            ReloadAd();
+    }
+
+    /// <summary>Puts the kept ad back on screen; the layout of a just enabled object may need a few frames.</summary>
+    private IEnumerator IEShowKeptInline()
+    {
+        const int maxFrames = 10;
+        for (int frame = 1; frame <= maxFrames; frame++)
+        {
+            if (!showOnRelease || inlineVisible || inlineHidden || hiddenForAppOpen || hiddenByDisable)
+                yield break;
+            if (TryGetNormalizedRect(out lastRect, frame == maxFrames))
+            {
+                showOnRelease = false;
+                AdZativeSDK.ShowInRect(placementName, lastRect);
+                inlineVisible = true;
+                if (swapPending)
+                {
+                    swapPending = false;
+                    AdZativeSDK.ReplaceAd(placementName, EffectiveVideoMode != AdZativeVideoMode.Block);
+                }
+                yield break;
+            }
+            yield return null;
+        }
+        // No rect: the ad stays kept for the next release / Resume.
+    }
+
     /// <summary>Shows a hidden inline ad again (after Hide); an ad loaded meanwhile replaces it at once.</summary>
     public void Resume()
     {
         if (!IsSupportedPlatform || !inlineHidden) return;
+        if (hiddenForAppOpen || hiddenByDisable)
+        {
+            // An app open is up / the object is disabled: shown when that ends.
+            inlineHidden = false;
+            showOnRelease |= slotRegistered;
+            return;
+        }
         if (!slotRegistered)
         {
             // Hidden before any ad was on screen: nothing to re-show; the next load shows normally.
@@ -595,7 +693,7 @@ public class AdZative : AdmobBase
         }
     }
 
-    /// <summary>Built-in style (see LayoutStyleCount) or Custom (customLayoutName). Applies to the next ad shown.</summary>
+    /// <summary>A layout of AdZative.aar, Default or Custom (customLayoutName). Applies to the next ad shown.</summary>
     public void SetLayout(AdZativeLayoutStyle style, string customLayoutName = null)
     {
         layoutStyle = style;
@@ -694,7 +792,7 @@ public class AdZative : AdmobBase
 
         // Base owns UMP + MobileAds.Initialize: start the plugin only after it.
         while (!ADMOB.IsInitialized)
-            yield return null;
+            yield return sdkPoll;
 
         if (!AdZativeSDK.IsInitialized)
         {
@@ -874,7 +972,8 @@ public class AdZative : AdmobBase
         _scaleFactor = 0.5f; // Simulate a scale factor for editor testing
 #endif
         float unit = targetPixels / _scaleFactor;
-        Log($"DpToCanvasUnits: dp: {dp} -> {targetPixels} physicalPixels: {physicDpi} -> scaleFactor: {_scaleFactor} -> canvasUnits: {unit}");
+        if (DebugMode.IsOn)
+            Log($"DpToCanvasUnits: dp: {dp} -> {targetPixels} physicalPixels: {physicDpi} -> scaleFactor: {_scaleFactor} -> canvasUnits: {unit}");
         return unit;
     }
 
@@ -888,11 +987,17 @@ public class AdZative : AdmobBase
         get
         {
 #if UNITY_ANDROID && !UNITY_EDITOR
+            // Read once per screen size (a Fold changes it with the screen), not 4 JNI objects per call.
+            if (Screen.width == densityWidth && Screen.height == densityHeight)
+                return density;
             using (var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
             using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
             using (var resources = activity.Call<AndroidJavaObject>("getResources"))
             using (var metrics = resources.Call<AndroidJavaObject>("getDisplayMetrics"))
-                return metrics.Get<float>("density");
+                density = metrics.Get<float>("density");
+            densityWidth = Screen.width;
+            densityHeight = Screen.height;
+            return density;
 #elif UNITY_IOS && !UNITY_EDITOR
             return AdZativeSDK.IosPointScale;
 #elif UNITY_EDITOR
@@ -927,7 +1032,7 @@ public class AdZative : AdmobBase
         NextAdInfo = info;
         // The plugin refilled this slot (network back: its pools retry on their own; a dropped video ad replaced): an
         // empty banner / MREC on screen takes it now instead of waiting for the next game state change.
-        if (IsInline && isInitialized && isActiveAndEnabled && !isStillLoading && !inlineHidden
+        if (IsInline && isInitialized && isActiveAndEnabled && !isStillLoading && !inlineHidden && !hiddenForAppOpen
             && AdsRecovery.IsEmptyInlineState(state))
         {
             Log($"Plugin ad ready --> load ({state})");

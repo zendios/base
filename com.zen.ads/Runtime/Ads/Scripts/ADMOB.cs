@@ -28,7 +28,7 @@ namespace Base.Ads
             if (!pauseStatus && !IsInitializing && !IsInitialized && LastInitializedTime == DateTime.MinValue)
             {
                 Debug.Log(TAG + "OnApplicationPause INIT ADMOB" + " IsInitialized " + IsInitialized.ToString().ToUpper() + "LastInitializedTime " + LastInitializedTime.ToString());
-                StartCoroutine(IEInit(null));
+                StartCoroutine(AdsManager.IEInit());
             }
         }
 

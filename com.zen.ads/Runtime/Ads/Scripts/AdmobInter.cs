@@ -23,12 +23,9 @@ namespace Base.Ads
         {
             get
             {
+                // A check only: no state change (it logged ad_*_exception on every poll of the show paths).
                 if (!ADMOB.IsInitialized)
-                {
-                    state = AdState.Exception;
-                    LogWarning($"MobileAds.initialize must be called before using the Google Mobile Ads SDK --> RETURN");
                     return false;
-                }
 
                 // Check only: dequeue right before Show() (Google: "Avoid calling DequeueAd until you're ready to show an ad").
                 if (ad != null)
@@ -61,6 +58,8 @@ namespace Base.Ads
         protected override void LoadAd()
         {
             base.LoadAd();
+            if (!LoadStarted)
+                return;
 #if USE_ADMOB
             if (bufferSize == 0)
             {
@@ -205,10 +204,5 @@ namespace Base.Ads
             base.DestroyAd();
         }
 
-        protected override void OnDestroy()
-        {
-            DestroyAd();
-            base.OnDestroy();
-        }
     }
 }

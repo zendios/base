@@ -4,6 +4,7 @@
     "references": [
         "Zen.Data",
         "Zen.Ads",
+        "AdZative",
         "Zen.Core",
         "Zen.Core.Editor",
         "UnityEngine.TestRunner",

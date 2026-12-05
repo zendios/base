@@ -15,7 +15,7 @@ namespace Base.Ads
     /// AdZativeSDK.Initialize();
     /// // Canvas: add AdZativeSlot to a RectTransform (easiest), or from code:
     /// AdZativeSDK.RegisterSlot(new AdZativeSlotConfig { slotId = "shop_mrec", format = AdZativeFormat.MREC,
-    ///     adUnitIds = { "ca-app-pub-x/high_floor", "ca-app-pub-x/default" }, layoutStyle = AdZativeLayoutStyle.Style2 });
+    ///     adUnitIds = { "ca-app-pub-x/high_floor", "ca-app-pub-x/default" }, layoutStyle = AdZativeLayoutStyle.ZenMrec });
     /// AdZativeSDK.ShowInRect("shop_mrec", myRectTransform);
     /// AdZativeSDK.ShowRewarded("revive", ok => { if (ok) Revive(); });
     /// </code>

@@ -62,7 +62,7 @@ namespace Base.Ads
 
                 if (Time.timeScale <= 0)
                 {
-                    Debug.LogWarning(TAG + "Time is paused, skipping ad display.");
+                    LogWarning("Time is paused, skipping ad display.");
                     return false;
                 }
 
@@ -208,7 +208,12 @@ namespace Base.Ads
                 LastTimeShowAd = DateTime.Now;
                 Placements.Clear();
                 foreach (AdBase ad in list)
-                    Placements.Add(ad.placement, ad);
+                {
+                    // A duplicate used to throw here and skip IEWatchNetwork (no recovery for the session).
+                    if (Placements.ContainsKey(ad.placement))
+                        Debug.LogError($"{TAG}Two placements {ad.placement}: {Placements[ad.placement].name} and {ad.name}; the last one is used.", ad);
+                    Placements[ad.placement] = ad;
+                }
 
                 if (DebugMode.IsOn)
                     IsDebug = true;
@@ -483,10 +488,15 @@ namespace Base.Ads
                 yield break;
             }
 
+            // forceShow skips the time gap for this check only: kept shifted, a failed load let the next normal
+            // interstitial skip the gap too.
+            DateTime lastShow = LastTimeShowAd;
             if (forceShow)
                 LastTimeShowAd = LastTimeShowAd.AddHours(-1);
+            bool isTime = IsTimeToShowAds;
+            LastTimeShowAd = lastShow;
 
-            if (!IsTimeToShowAds)
+            if (!isTime)
             {
                 callback?.Invoke(AdType.Inter, AdState.NotTime);
                 Log($"Not time to show ads yet. Skipping interstitial. Trigger: {itemName} forceShow: {forceShow}");

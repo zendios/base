@@ -34,8 +34,22 @@ public class AdsRecoveryTests
         var watch = new AdsNetworkWatch(online: true);
         Assert.AreEqual(AdsNetworkWatch.Action.None, watch.Tick(false, 1, false));
         Assert.AreEqual(AdsNetworkWatch.Action.NetworkBack, watch.Tick(true, 2, false));
+        Assert.AreEqual(AdsNetworkWatch.Action.None, watch.Tick(false, 20, false));
+        Assert.AreEqual(AdsNetworkWatch.Action.NetworkBack, watch.Tick(true, 21, false));
+    }
+
+    [Test]
+    public void FlappingNetwork_RecoversAtMostEvery10s()
+    {
+        // Each recovery gives every placement its retry budget back: a network back every 2 s made it endless.
+        var watch = new AdsNetworkWatch(online: true);
+        watch.Tick(false, 1, false);
+        Assert.AreEqual(AdsNetworkWatch.Action.NetworkBack, watch.Tick(true, 2, false));
         Assert.AreEqual(AdsNetworkWatch.Action.None, watch.Tick(false, 3, false));
-        Assert.AreEqual(AdsNetworkWatch.Action.NetworkBack, watch.Tick(true, 4, false));
+        Assert.AreEqual(AdsNetworkWatch.Action.None, watch.Tick(true, 4, false), "back again 2 s later: waits");
+        Assert.AreEqual(AdsNetworkWatch.Action.None, watch.Tick(true, 11, false));
+        Assert.AreEqual(AdsNetworkWatch.Action.NetworkBack, watch.Tick(true, 12, false), "the return is not lost");
+        Assert.AreEqual(AdsNetworkWatch.Action.None, watch.Tick(true, 13, false));
     }
 
     [Test]
@@ -155,6 +169,46 @@ public class AdsRecoveryTests
         ad.OnAdsRecovered();
         Assert.IsFalse(ad.isStillLoading);
         Assert.AreEqual(1, ad.reloads, "a load that never answered no longer blocks the recovery");
+    }
+
+    [Test]
+    public void DestroyedWhileLoading_LoadsAgainAfterwards()
+    {
+        // V02D, Pixel 5: the app open destroyed the banner while it loaded; the load stayed "in flight" and every reload
+        // after the app open was skipped: the banner stayed empty until the app restarted.
+        var ad = MakeAd(AdType.Banner, AdState.LoadRequest);
+        ad.Loading(secondsAgo: 0.3);
+        RunOnDispatcher(ad.DestroyAd);
+        Assert.IsFalse(ad.isStillLoading, "the destroyed ad's load is over");
+        Assert.AreEqual(AdState.None, ad.state);
+    }
+
+    /// <summary>Runs code that queues its work on UnityMainThreadDispatcher (not alive in edit mode), then runs the queue.</summary>
+    private static void RunOnDispatcher(System.Action action)
+    {
+        var flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
+        var type = typeof(UnityMainThreadDispatcher);
+        var exists = type.GetField("_exists", flags);
+        var mainThread = type.GetField("_mainThreadId", flags);
+        var instance = type.GetField("instance", flags);
+        var host = new GameObject(nameof(UnityMainThreadDispatcher));
+        var dispatcher = host.AddComponent<UnityMainThreadDispatcher>();
+        object oldExists = exists.GetValue(null), oldThread = mainThread.GetValue(null), oldInstance = instance.GetValue(null);
+        try
+        {
+            exists.SetValue(null, true);
+            mainThread.SetValue(null, System.Threading.Thread.CurrentThread.ManagedThreadId);
+            instance.SetValue(null, dispatcher);
+            action();
+            dispatcher.Update();
+        }
+        finally
+        {
+            exists.SetValue(null, oldExists);
+            mainThread.SetValue(null, oldThread);
+            instance.SetValue(null, oldInstance);
+            Object.DestroyImmediate(host);
+        }
     }
 
     [Test]

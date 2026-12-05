@@ -333,8 +333,13 @@ namespace Base.Ads
         protected bool adBreakNoticeShown;
 
         protected DateTime lastTimeLoad = DateTime.Now;
+        /// <summary>The last <see cref="LoadAd"/> started a request: an override sends it only then.</summary>
+        protected bool LoadStarted { get; private set; }
+
+        /// <summary>Starts one load; an override calls it first and sends its request only when <see cref="LoadStarted"/>.</summary>
         protected virtual void LoadAd()
         {
+            LoadStarted = false;
             if (isStillLoading)
             {
                 Log($"Ad {type} is still loading...");
@@ -351,6 +356,7 @@ namespace Base.Ads
                 OnAdLoadError(error, null);
                 return;
             }
+            LoadStarted = true;
         }
 
         public virtual IEnumerator IELoadShowAd(Action<AdType, AdState> result, string item, float timeOut = 6.8f, ShowLoadingMode showLoadingMode = ShowLoadingMode.None)
@@ -618,6 +624,9 @@ namespace Base.Ads
             UnityMainThreadDispatcher.Enqueue(() =>
             {
                 isCanShow = false;
+                // A load in flight belongs to the destroyed ad and never answers: left set, every reload after it was
+                // skipped (banner destroyed for an app open while loading stayed empty: V02D, Pixel 5).
+                isStillLoading = false;
 
                 state = AdState.None;
 

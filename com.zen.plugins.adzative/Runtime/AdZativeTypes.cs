@@ -18,13 +18,6 @@ namespace Base.Ads
     public enum AdZativeSourcePolicy { Priority, Fallback, RoundRobin }
 
     /// <summary>
-    /// Built-in layout of the format, or a custom layout name (Android xml / iOS xib). Built-ins: banner zen_banner (portrait +
-    /// landscape), MREC zen_mrec, app open zen_appopen (one style each); interstitial and rewarded:
-    /// Style1 = zen_inter_media_top, Style2 = zen_inter_media_center. A style the format doesn't have = Style1.
-    /// </summary>
-    public enum AdZativeLayoutStyle { Style1 = 1, Style2 = 2, Custom = 0 }
-
-    /// <summary>
     /// Manual: always the configured layout. Auto: per ad, the built-in style of the format that shows the
     /// most of that ad's assets (icon, rating, store, price, advertiser, body, media); ties keep the configured one.
     /// Both modes report "layout_selected" with the assets the chosen layout could not show.
@@ -95,7 +88,7 @@ namespace Base.Ads
         public AdZativeFormat format = AdZativeFormat.MREC;
         public List<string> adUnitIds = new List<string> { AdZativeTestIds.NativeVideo };
         public AdZativeSourcePolicy sourcePolicy = AdZativeSourcePolicy.Fallback;
-        public AdZativeLayoutStyle layoutStyle = AdZativeLayoutStyle.Style1;
+        public AdZativeLayoutStyle layoutStyle = AdZativeLayoutStyle.Default;
         public string customLayout = "";            // layout name when layoutStyle == Custom (Android xml / iOS xib)
 
         public int cacheSize = 1;                   // ads kept ready per ID (1..3)
@@ -130,30 +123,38 @@ namespace Base.Ads
         /// <summary>Inline: top margin (dp) of the layout's ad_container view (e.g. Base adBannerOffset); &lt; 0 keeps the layout's own.</summary>
         public int containerMarginTopDp = -1;
 
-        /// <summary>Built-in layouts of a format (style 1..n), same list as AdFormat on the Android side.</summary>
-        public static string[] BuiltInLayouts(AdZativeFormat f)
+        /// <summary>Layout of <see cref="AdZativeLayoutStyle.Default"/>: the first one of AdFormat on the Android side.</summary>
+        public static string DefaultLayout(AdZativeFormat f)
         {
             switch (f)
             {
-                case AdZativeFormat.BANNER: return new[] { "zen_banner" };
-                case AdZativeFormat.MREC: return new[] { "zen_mrec" };
-                case AdZativeFormat.APP_OPEN: return new[] { "zen_appopen" };
-                default: return new[] { "zen_inter_media_top", "zen_inter_media_center" };   // interstitial + rewarded
+                case AdZativeFormat.BANNER: return "zen_banner";
+                case AdZativeFormat.MREC: return "zen_mrec";
+                case AdZativeFormat.APP_OPEN: return "zen_appopen";
+                default: return "zen_inter_media_top";   // interstitial + rewarded
             }
         }
 
-        public static int StyleCount(AdZativeFormat f) => BuiltInLayouts(f).Length;
+        public string LayoutName => Layout(format, layoutStyle, customLayout);
 
-        public string LayoutName
+        /// <summary>
+        /// The layout file: customLayout, the built-in one picked, or Default when the picked one belongs to another format
+        /// (its name does not start with zen_banner / zen_mrec / zen_appopen / zen_inter) or left the AAR.
+        /// </summary>
+        public static string Layout(AdZativeFormat f, AdZativeLayoutStyle style, string customLayout)
         {
-            get
-            {
-                if (layoutStyle == AdZativeLayoutStyle.Custom && !string.IsNullOrEmpty(customLayout)) return customLayout;
-                var list = BuiltInLayouts(format);
-                int n = (int)layoutStyle;
-                return n >= 1 && n <= list.Length ? list[n - 1] : list[0];
-            }
+            if (style == AdZativeLayoutStyle.Custom && !string.IsNullOrEmpty(customLayout)) return customLayout;
+            string name = AdZativeLayouts.Name(style);
+            return name != null && name.StartsWith(FormatPrefix(f)) ? name : DefaultLayout(f);
         }
+
+        /// <summary>The layout has a MediaView (can show video). A custom layout is not known here: true.</summary>
+        public static bool HasMedia(AdZativeFormat f, AdZativeLayoutStyle style, string customLayout) =>
+            style == AdZativeLayoutStyle.Custom && !string.IsNullOrEmpty(customLayout)
+            || Array.IndexOf(AdZativeLayouts.WithMedia, Layout(f, style, customLayout)) >= 0;
+
+        private static string FormatPrefix(AdZativeFormat f) =>
+            f == AdZativeFormat.INTERSTITIAL || f == AdZativeFormat.REWARDED ? "zen_inter" : DefaultLayout(f);
 
         public bool IsFullscreen => format == AdZativeFormat.INTERSTITIAL || format == AdZativeFormat.APP_OPEN || format == AdZativeFormat.REWARDED;
 

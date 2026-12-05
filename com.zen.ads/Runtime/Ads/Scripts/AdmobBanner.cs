@@ -52,6 +52,17 @@ namespace Base.Ads
         }
 
         protected BannerView ad = null;
+        /// <summary>The BannerView holds a loaded ad (it may be hidden for an app open or a disabled object).</summary>
+        private bool hasLoadedAd;
+        private bool hiddenByDisable;
+        private bool hiddenForAppOpen;
+        /// <summary>The ad was on screen (or loaded to be shown) when the app open came: shown again when it ends.</summary>
+        private bool showAfterAppOpen;
+#if USE_ADMOB
+        /// <summary>Ad unit and width of the BannerView: a reload with the same ones refreshes it in place.</summary>
+        private string viewId;
+        private int viewWidth;
+#endif
 
 #if !USE_ADMOB
         protected class BannerView : FakeAd { }
@@ -66,7 +77,7 @@ namespace Base.Ads
             base.Start();
 
             if (userData != null)
-                OnRemoveAdChanged(userData.isVIP || userData.isRemovedAds);
+                ApplyRemoveAds(userData.isVIP || userData.isRemovedAds);
 
             if (loadOnStart && type == AdType.Banner)
                 ReloadAd();
@@ -110,6 +121,14 @@ namespace Base.Ads
             UserDataBase.OnVIPChanged += OnRemoveAdChanged;
             UserDataBase.OnRemovedAdsChanged += OnRemoveAdChanged;
             OnAppOpenStateChanged += OnAdStateChanged;
+            if (hiddenByDisable)
+            {
+                hiddenByDisable = false;
+                if (hiddenForAppOpen)
+                    showAfterAppOpen = true;
+                else
+                    ShowAd(null);
+            }
         }
 
         private void OnDisable()
@@ -118,12 +137,14 @@ namespace Base.Ads
             UserDataBase.OnVIPChanged -= OnRemoveAdChanged;
             UserDataBase.OnRemovedAdsChanged -= OnRemoveAdChanged;
             OnAppOpenStateChanged -= OnAdStateChanged;
-        }
-
-        protected override void OnDestroy()
-        {
-            DestroyAd();
-            base.OnDestroy();
+            // The native view draws over every Unity UI: an MREC of a closed popup (or the AdMob banner replaced by the
+            // native one) would stay on screen.
+            // NotTime: hidden by the game (stays hidden), unless only for an app open.
+            if (hasLoadedAd && (state != AdState.NotTime || showAfterAppOpen))
+            {
+                hiddenByDisable = true;
+                HideAd();
+            }
         }
 
         private void OnApplicationPause(bool pause)
@@ -136,7 +157,7 @@ namespace Base.Ads
 
         private void OnGameStateChanged(GameState current, GameState last, object data = null)
         {
-            if (isInitialized && type == AdType.Banner && !isStillLoading && AdsRecovery.IsEmptyInlineState(state)
+            if (isInitialized && type == AdType.Banner && (!isStillLoading || IsLoadStale) && AdsRecovery.IsEmptyInlineState(state)
                 && (current == GameState.Main || current == GameState.Play || current == GameState.Resume
                 || current == GameState.Lose || current == GameState.Win))
             {
@@ -145,7 +166,10 @@ namespace Base.Ads
             }
         }
 
-        private void OnRemoveAdChanged(bool isVip)
+        /// <summary>VIP and Remove Ads both hide the ad: the value of one event says nothing about the other.</summary>
+        private void OnRemoveAdChanged(bool _) => ApplyRemoveAds(userData != null && (userData.isVIP || userData.isRemovedAds));
+
+        private void ApplyRemoveAds(bool isVip)
         {
             if (isVip)
             {
@@ -164,16 +188,25 @@ namespace Base.Ads
             {
                 if (state == AdState.LoadRequest || state == AdState.Show)
                 {
-                    Log("App open showing -> Destroy banner to save memory and avoid rendering conflicts.");
+                    // NotTime: hidden already (by the game, or by the LoadRequest of this app open).
+                    showAfterAppOpen |= hasLoadedAd && this.state != AdState.NotTime;
+                    hiddenForAppOpen = true;
+                    Log("App open showing -> Hide banner.");
                     HideAd();
                 }
-                else if (state == AdState.ShowFailed || state == AdState.Close
-                    || state == AdState.LoadNotAvailable || state == AdState.LoadTimeOut || state == AdState.ShowNotAvailable)
+                else if (hiddenForAppOpen && (state == AdState.ShowFailed || state == AdState.Close
+                    || state == AdState.LoadNotAvailable || state == AdState.LoadTimeOut || state == AdState.ShowNotAvailable))
                 {
-                    // Also when the app open ad never showed (load failed / timed out): the banner was hidden on its
-                    // LoadRequest and would otherwise stay hidden (state NotTime) for the rest of the session.
-                    Log("App open closed / not shown -> Show banner again.");
-                    ShowAd(null);
+                    // Also when the app open ad never showed (load failed / timed out). Only what was on screen comes
+                    // back: an MREC the game had not shown popped up after every app open; an empty banner loads.
+                    hiddenForAppOpen = false;
+                    bool show = showAfterAppOpen || (type == AdType.Banner && !hasLoadedAd);
+                    showAfterAppOpen = false;
+                    if (show && !hiddenByDisable)
+                    {
+                        Log("App open closed / not shown -> Show banner again.");
+                        ShowAd(null);
+                    }
                 }
             }
         }
@@ -208,7 +241,18 @@ namespace Base.Ads
         protected override void LoadAd()
         {
             base.LoadAd();
+            if (!LoadStarted)
+                return;
 #if USE_ADMOB
+            int adWidth = type == AdType.Mrec ? 0 : BannerWidth();
+            // Same ad unit and width: the BannerView loads its next ad in place (the refresh of the Google SDK); the
+            // current ad stays on screen meanwhile instead of an empty strip until the new one arrives.
+            if (ad != null && !ad.IsDestroyed && viewId == id && viewWidth == adWidth)
+            {
+                ad.LoadAd(new AdRequest());
+                return;
+            }
+
             if (ad != null && !ad.IsDestroyed)
             {
                 ad.OnBannerAdLoaded -= OnAdLoaded;
@@ -218,6 +262,9 @@ namespace Base.Ads
                 ad.OnAdClicked -= OnAdClicked;
                 ad.Destroy();
             }
+            hasLoadedAd = false;
+            viewId = id;
+            viewWidth = adWidth;
 
             if (type == AdType.Mrec)
             {
@@ -228,17 +275,6 @@ namespace Base.Ads
             }
             else
             {
-                int adWidth = AdSize.FullWidth;
-                if (adWidth < 0)
-                {
-                    float deviceScale = MobileAds.Utils.GetDeviceScale();
-                    if (deviceScale <= 0f)
-                        deviceScale = 1f;
-                    int safeWidth = Mathf.RoundToInt(Screen.safeArea.width / deviceScale);
-                    if (safeWidth > 0)
-                        adWidth = safeWidth;
-                }
-
                 AdSize adaptiveSize = AdSize.GetCurrentOrientationAnchoredAdaptiveBannerAdSizeWithWidth(adWidth);
                 // Clear the banner's height before it loads (dp -> px -> canvas units); OnAdLoaded corrects it, a
                 // failed load keeps it so the UI does not jump between reloads.
@@ -250,7 +286,7 @@ namespace Base.Ads
                     ad = new BannerView(id, adaptiveSize, AdPosition.Bottom);
             }
 
-            if (!showOnLoaded)
+            if (!showOnLoaded || hiddenByDisable || hiddenForAppOpen)
                 ad.Hide();
             ad.OnBannerAdLoaded += OnAdLoaded;
             ad.OnBannerAdLoadFailed += OnAdLoadError;
@@ -261,6 +297,38 @@ namespace Base.Ads
             AdRequest request = new AdRequest();
             ad.LoadAd(request);
 #endif
+        }
+
+#if USE_ADMOB
+        /// <summary>Full-width adaptive banner width (dp) of the safe area.</summary>
+        private static int BannerWidth()
+        {
+            int adWidth = AdSize.FullWidth;
+            if (adWidth < 0)
+            {
+                float deviceScale = MobileAds.Utils.GetDeviceScale();
+                if (deviceScale <= 0f)
+                    deviceScale = 1f;
+                int safeWidth = Mathf.RoundToInt(Screen.safeArea.width / deviceScale);
+                if (safeWidth > 0)
+                    adWidth = safeWidth;
+            }
+            return adWidth;
+        }
+#endif
+
+        /// <summary>
+        /// Seconds to the next ad after an impression: banner Remote Config adBannerReload (as AdZative), else the
+        /// prefab timeAutoReload; at least 30 s (the minimum refresh rate of AdMob). 0 = off.
+        /// </summary>
+        private int ReloadSeconds
+        {
+            get
+            {
+                int seconds = type == AdType.Banner && config != null && config.adBannerReload > 0
+                    ? config.adBannerReload : timeAutoReload;
+                return seconds > 0 ? Mathf.Max(AdZative.MinInlineReloadSec, seconds) : 0;
+            }
         }
 
         protected override void OnAdPaid(AdValue adValue)
@@ -276,8 +344,9 @@ namespace Base.Ads
             }
             UnityMainThreadDispatcher.Enqueue(() =>
             {
-                if (timeAutoReload > 0)
-                    ReloadAd(timeAutoReload);
+                int seconds = ReloadSeconds;
+                if (seconds > 0)
+                    ReloadAd(seconds);
             });
         }
 
@@ -295,12 +364,30 @@ namespace Base.Ads
 #if USE_ADMOB
             UnityMainThreadDispatcher.Enqueue(() =>
             {
-                if (ad != null)
-                    GetSourceInfo(ad.GetResponseInfo());
+                if (ad == null || ad.IsDestroyed)
+                    return;
+                hasLoadedAd = true;
+                if (state != AdState.LoadRequest)
+                {
+                    // Late fill after its step timed out: the strip is empty, so take it and drop the retry in flight.
+                    // Hidden (app open / disabled object): kept for ShowAd.
+                    if (!AdsRecovery.IsEmptyInlineState(state))
+                        return;
+                    Log($"Late fill kept ({state})");
+                    if (reloadCoroutine != null)
+                    {
+                        StopCoroutine(reloadCoroutine);
+                        reloadCoroutine = null;
+                    }
+                    isStillLoading = false;
+                }
+                GetSourceInfo(ad.GetResponseInfo());
                 state = AdState.LoadAvailable;
                 SetAdCustomPosition();
 
-                if (showOnLoaded)
+                if (showOnLoaded && hiddenForAppOpen)
+                    showAfterAppOpen = true;
+                else if (showOnLoaded && !hiddenByDisable)
                     ad.Show();
             });
 #endif
@@ -311,6 +398,9 @@ namespace Base.Ads
 #if USE_ADMOB
             UnityMainThreadDispatcher.Enqueue(() =>
             {
+                // An answer after its step timed out was already counted as a failure (and retried).
+                if (state != AdState.LoadRequest)
+                    return;
                 base.OnAdLoadError(error, () =>
                 {
                     if (zative != null)
@@ -331,17 +421,20 @@ namespace Base.Ads
             state = AdState.NotTime;
         }
 
+        /// <summary>Shows the loaded ad again (after HideAd); with none loaded, loads one.</summary>
         public void ShowAd(Action<AdType, AdState> result)
         {
             this.result = result;
-            if (isCanShow)
+            if (hasLoadedAd && ad != null)
             {
                 state = AdState.Show;
-                ad?.Show();
+                ad.Show();
             }
             else
             {
                 state = AdState.ShowNotAvailable;
+                if (isActiveAndEnabled && !AdsManager.IsRemovedAds)
+                    ReloadAd();
             }
         }
 
@@ -358,6 +451,8 @@ namespace Base.Ads
                 ad.Destroy();
                 Log($"DestroyAd {placement} SUCCESS");
             }
+            hasLoadedAd = false;
+            viewId = null;
 #endif
             base.DestroyAd();
         }

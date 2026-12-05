@@ -27,7 +27,7 @@ namespace Base.Ads
         public List<string> adUnitIds = new List<string> { AdZativeTestIds.NativeVideo, AdZativeTestIds.Native };
 
         public AdZativeSourcePolicy sourcePolicy = AdZativeSourcePolicy.Fallback;
-        public AdZativeLayoutStyle layoutStyle = AdZativeLayoutStyle.Style1;
+        public AdZativeLayoutStyle layoutStyle = AdZativeLayoutStyle.Default;
         [Tooltip("Layout name when Layout Style = Custom: Android res/layout/<name>.xml, iOS <name>.xib in the app bundle.")]
         public string customLayout = "";
 

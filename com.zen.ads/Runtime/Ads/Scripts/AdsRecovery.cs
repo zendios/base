@@ -12,10 +12,16 @@ namespace Base.Ads
         public enum Action { None, NetworkBack, InitRetry }
 
         public const float DefaultInitRetrySeconds = 20f;
+        /// <summary>
+        /// A connection back within this time of the last action waits for it: a flapping network (polled every
+        /// second) ran a recovery on every return, and each one gave every placement its retry budget back.
+        /// </summary>
+        public const float MinNetworkBackSeconds = 10f;
 
         public float InitRetrySeconds { get; }
 
         private bool wasOnline;
+        private bool networkBackPending;
         private float lastAttempt = float.NegativeInfinity;
 
         public AdsNetworkWatch(bool online, float initRetrySeconds = DefaultInitRetrySeconds)
@@ -32,7 +38,12 @@ namespace Base.Ads
         {
             var action = Action.None;
             if (online && !wasOnline)
+                networkBackPending = true;
+            if (online && networkBackPending && now - lastAttempt >= MinNetworkBackSeconds)
+            {
+                networkBackPending = false;
                 action = Action.NetworkBack;
+            }
             else if (online && needsInit && now - lastAttempt >= InitRetrySeconds)
                 action = Action.InitRetry;
 

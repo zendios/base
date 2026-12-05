@@ -96,6 +96,7 @@ namespace Base.Ads
                 if (ATTHelper.Status == ATTStatus.NOT_DETERMINED)
                 {
                     content.SetActive(true);
+                    continueButton.onClick.RemoveAllListeners();
                     continueButton.onClick.AddListener(() =>
                     {
                         ATTHelper.Status = ATTStatus.AUTHORIZED;
@@ -245,7 +246,7 @@ namespace Base.Ads
                 Debug.Log(TAG + "Showing privacy options form...");
                 AnalyticsManager.LogEvent("ump_option_show");
                 IsFormShowing = true;
-                ConsentForm.ShowPrivacyOptionsForm((FormError error) =>
+                ConsentForm.ShowPrivacyOptionsForm((FormError error) => UnityMainThreadDispatcher.Enqueue(() =>
                 {
                     IsFormShowing = false;
                     if (error != null)
@@ -259,7 +260,7 @@ namespace Base.Ads
                         Debug.Log(TAG + "Showing privacy options form - SUCCESS");
                         AnalyticsManager.LogEvent("ump_option_show_success");
                     }
-                });
+                }));
             });
         }
 

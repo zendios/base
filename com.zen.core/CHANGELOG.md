@@ -2,6 +2,44 @@
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-05
+- **A banner destroyed while it loads (app open) loads again afterwards.** The app open destroys the banner; a load in
+  flight then never answered and stayed "in flight": every reload after the app open was skipped ("Reload skipped: a
+  load is still in flight (None)") and a new screen did not help either: the banner stayed empty until the app restarted
+  (V02D, Pixel 5). `DestroyAd` now ends the load, the waterfall stops at a destroyed ad instead of asking the next ID,
+  and a new screen also reloads over a load older than 60 s.
+- **AdZative layouts by their file name.** `AdZativeLayoutStyle` is generated from the `res/layout/zen_*.xml` of
+  `AdZative.aar` (`./gradlew :plugins:generateUnityLayouts`, run by `exportToUnity`): `Default` (the layout of the
+  format), `Custom`, and one entry per layout, shown with its file name (`zen_banner`, `zen_banner_media`, `zen_mrec`,
+  `zen_appopen`, `zen_inter_media_top`, `zen_inter_media_center`). A layout keeps its number; a layout added to the AAR
+  takes the next one, a removed one leaves the enum and its number is never given again (a slot that kept it shows
+  `Default`, as does a layout of another format). Saved values keep their meaning (1 = old Style1, 2 = old Style2).
+  - A banner on a layout with a MediaView (`zen_banner_media`) follows Video Mode; `zen_banner` still blocks video.
+  - **Renamed / removed:** `Style1` → `Default`, `Style2` → `ZenInterMediaCenter`; `AdZativeSlotConfig.BuiltInLayouts`,
+    `StyleCount` and `AdZative.LayoutStyleCount` (no caller) gave way to `AdZativeSlotConfig.Layout`, `HasMedia`,
+    `DefaultLayout` and `AdZative.LayoutName`. New edit mode tests `AdZativeLayoutTests`.
+- **Base.Ads review (`BASE_ADS_AUDIT_2026_12.md`, 23 items).**
+  - **Banner / MREC (AdMob):** shown again after an app open (it stayed hidden until the next reload); a reload with the
+    same ad unit and width refreshes the `BannerView` in place (no empty strip while it loads); a fill after its step
+    timed out is kept and a late error no longer spends a second retry; reload after an impression follows Remote Config
+    `adBannerReload`, at least 30 s.
+  - **AdZative banner / MREC:** an app open hides the ad and shows it again on close (it destroyed the ad and its cache
+    and asked a new one every time the player came back); a disabled object hides its native view (an MREC of a closed
+    popup stayed on screen) and shows it again on enable; `OnValidate` no longer activates the object; screen density
+    read once per screen size; the SDK wait polls twice a second.
+  - **After an app open (AdMob and AdZative):** only an ad that was on screen (or loaded to be shown meanwhile) comes
+    back, an empty banner loads; an MREC the game had not shown no longer pops up after every app open (Pixel 5), and
+    nothing loaded during the app open shows over it.
+  - **Offline:** `LoadAd` stops at the internet check (`AdBase.LoadStarted`): no request sent by the subclasses. A
+    flapping network recovers at most every 10 s (`AdsRecovery.MinNetworkBackSeconds`).
+  - **Init / consent:** resume after an offline start inits through `AdsManager` (preload and pending `LoadAds` run);
+    the splash runs its second init only with consent; the privacy-form callback runs on the main thread; the UMP
+    continue button keeps one listener.
+  - **Smaller:** `isCanShow` of inter / reward / app open only checks (it set `Exception` and logged `ad_*_exception`);
+    `forceShow` no longer shifts `LastTimeShowAd` for the next interstitial; VIP and Remove Ads are read together; a
+    duplicate placement logs an error instead of stopping the network watch; `DestroyAd` runs once on destroy; an inline
+    `LoadShow` does not wait for the next reload; the Ads Test panel lifts only an open dropdown.
+
 ## [1.7.1] - 2026-12-04
 - **AdZative app open (Android): a slimmer top bar.** `zen_appopen` (portrait and landscape): padding 8 / 2 / 2 / 2 dp
   instead of 12 / 4 / 12 / 4 dp, its two text lines 12 sp instead of 16 / 14 sp. `AdZative.aar` rebuilt.

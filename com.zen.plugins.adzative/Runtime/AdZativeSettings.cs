@@ -35,13 +35,13 @@ namespace Base.Ads
         [Header("Code-driven slots")]
         public List<AdZativeSlotConfig> slots = new List<AdZativeSlotConfig>
         {
-            new AdZativeSlotConfig { slotId = "home_banner", format = AdZativeFormat.BANNER, layoutStyle = AdZativeLayoutStyle.Style1,
+            new AdZativeSlotConfig { slotId = "home_banner", format = AdZativeFormat.BANNER, layoutStyle = AdZativeLayoutStyle.Default,
                 adUnitIds = new List<string> { AdZativeTestIds.Native }, refreshSec = 60 },
-            new AdZativeSlotConfig { slotId = "level_end_inter", format = AdZativeFormat.INTERSTITIAL, layoutStyle = AdZativeLayoutStyle.Style1,
+            new AdZativeSlotConfig { slotId = "level_end_inter", format = AdZativeFormat.INTERSTITIAL, layoutStyle = AdZativeLayoutStyle.Default,
                 adUnitIds = new List<string> { AdZativeTestIds.NativeVideo, AdZativeTestIds.Native }, sourcePolicy = AdZativeSourcePolicy.Fallback },
-            new AdZativeSlotConfig { slotId = "app_open", format = AdZativeFormat.APP_OPEN, layoutStyle = AdZativeLayoutStyle.Style1,
+            new AdZativeSlotConfig { slotId = "app_open", format = AdZativeFormat.APP_OPEN, layoutStyle = AdZativeLayoutStyle.Default,
                 adUnitIds = new List<string> { AdZativeTestIds.Native }, timing = new AdZativeTiming { closeAfterSec = 0 }, autoShowOnForeground = true, minIntervalSec = 60 },
-            new AdZativeSlotConfig { slotId = "revive_rewarded", format = AdZativeFormat.REWARDED, layoutStyle = AdZativeLayoutStyle.Style2,
+            new AdZativeSlotConfig { slotId = "revive_rewarded", format = AdZativeFormat.REWARDED, layoutStyle = AdZativeLayoutStyle.ZenInterMediaCenter,
                 adUnitIds = new List<string> { AdZativeTestIds.NativeVideo, AdZativeTestIds.Native }, sourcePolicy = AdZativeSourcePolicy.Priority,
                 startMuted = false, timing = new AdZativeTiming { imageFirstSec = 15, imageNextSec = 7 } },
         };

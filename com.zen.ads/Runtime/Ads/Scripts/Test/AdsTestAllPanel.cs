@@ -48,6 +48,7 @@ public class AdsTestAllPanel : MonoBehaviour
     private int placementIndex;
     private float nextRefresh;
     private bool relayoutNextFrame;
+    private readonly List<TMP_Dropdown> dropdowns = new List<TMP_Dropdown>();
     private static Sprite rounded;
 
     private static AdConfig Config => AdConfig.Instance;
@@ -84,15 +85,18 @@ public class AdsTestAllPanel : MonoBehaviour
     /// <summary>An open dropdown list (and its click-outside blocker) must draw above the popup, not at TMP's 30000.</summary>
     private void LiftDropdownLists()
     {
+        TMP_Dropdown open = null;
+        for (int i = 0; i < dropdowns.Count && open == null; i++)
+            if (dropdowns[i] != null && dropdowns[i].IsExpanded)
+                open = dropdowns[i];
+        if (open == null)
+            return;
         foreach (Transform child in canvasGo.transform)
             if (child.name == "Blocker" && child.TryGetComponent<Canvas>(out var blocker))
                 blocker.sortingOrder = SortingOrder + 1;
-        foreach (var dropdown in panel.GetComponentsInChildren<TMP_Dropdown>())
-        {
-            var list = dropdown.transform.Find("Dropdown List");
-            if (list != null && list.TryGetComponent<Canvas>(out var canvas))
-                canvas.sortingOrder = SortingOrder + 2;
-        }
+        var list = open.transform.Find("Dropdown List");
+        if (list != null && list.TryGetComponent<Canvas>(out var canvas))
+            canvas.sortingOrder = SortingOrder + 2;
     }
 
     private void Update()
@@ -335,6 +339,7 @@ public class AdsTestAllPanel : MonoBehaviour
         content.DetachChildren();
         grid = null;
         refreshers.Clear();
+        dropdowns.Clear();
         title.text = "Ads Debug";
 
         InfoCard(StatusText);
@@ -469,6 +474,7 @@ public class AdsTestAllPanel : MonoBehaviour
     private TMP_Dropdown AddDropdown(List<string> options, Func<int> get, Action<int> set)
     {
         var dropdown = Instantiate(dropdownPrefab, Grid(), false).GetComponent<TMP_Dropdown>();
+        dropdowns.Add(dropdown);
         Fit(dropdown.captionText);
         Fit(dropdown.itemText);
         dropdown.onValueChanged.RemoveAllListeners();

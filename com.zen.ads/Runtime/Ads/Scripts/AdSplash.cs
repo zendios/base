@@ -132,7 +132,8 @@ public class AdSplash : MonoBehaviour
 
         if (!AdsManager.IsRemovedAds && isShowInterstitial)
         {
-            yield return AdsManager.IEInit();
+            if (UMP.CanRequestAds)
+                yield return AdsManager.IEInit();
 
             bool admobInter = adConfig.adInterFlow == AdFlow.OnlyDefault || adConfig.adInterFlow == AdFlow.Both;
             if (admobInter && !AdsManager.IsInitialized)
