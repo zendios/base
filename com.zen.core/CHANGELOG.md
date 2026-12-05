@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-05
+- **No error when the player leaves during the Splash.** `DataManager` saved on pause / quit before the save was
+  loaded, and `Save` logged `DataManager IsLoaded: False` as an error (Crashlytics). It now saves on pause / quit only
+  once the save is loaded; a `Save` call from the game still logs the error (V02D, Base 1.8.0).
+
 ## [1.8.0] - 2026-12-05
 - **A banner destroyed while it loads (app open) loads again afterwards.** The app open destroys the banner; a load in
   flight then never answered and stayed "in flight": every reload after the app open was skipped ("Reload skipped: a

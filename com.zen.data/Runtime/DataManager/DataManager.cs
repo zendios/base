@@ -242,14 +242,16 @@ public class DataManager : DataManagerBase
 
     private void OnApplicationPause(bool pause)
     {
-        if (pause && saveOnPause)
+        // Before the save is loaded there is nothing to keep: the player left during the Splash (Save would log an error).
+        if (pause && saveOnPause && IsLoaded)
             Save(true);
     }
 
 #if UNITY_EDITOR
     private void OnApplicationQuit()
     {
-        Save(false);
+        if (IsLoaded)
+            Save(false);
     }
 #endif
 

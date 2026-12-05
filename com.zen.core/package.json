@@ -1,6 +1,6 @@
 {
     "name": "com.zen.core",
-    "version": "1.8.0",
+    "version": "1.8.1",
     "displayName": "Base",
     "license": "MIT",
     "unity": "6000.6",
@@ -12,11 +12,11 @@
         "url": "https://zendios.net"
     },
     "dependencies": {
-        "com.zen.data": "1.8.0",
+        "com.zen.data": "1.8.1",
         "com.unity.ugui": "2.6.0",
         "com.unity.inputsystem": "1.20.1",
-        "com.zen.ads": "1.8.0",
-        "com.zen.plugins.adzative": "1.8.0",
+        "com.zen.ads": "1.8.1",
+        "com.zen.plugins.adzative": "1.8.1",
         "com.google.ads.mobile": "11.7.0"
     },
     "documentationUrl": "https://github.com/zendios/base/blob/main/com.zen.core/README.md",
