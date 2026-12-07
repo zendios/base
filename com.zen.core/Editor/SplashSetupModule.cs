@@ -15,7 +15,7 @@ namespace Base.Setup
     /// DataManager: the fix moves them into the GameDatasConfig (saves are by asset name, they keep their values). A game
     /// with its own Resources/GameDatasConfig keeps it; Base's config then goes to Assets/Settings. Create copies Core's
     /// template (Templates~, portrait or landscape from the Player Settings) to Assets/Scenes; from then on the scene is
-    /// the game's. A Splash whose ads prefab does not match the orientation is an error; Replace swaps the template in.
+    /// the game's. A Splash whose ads prefab does not match the orientation is a warning; Replace swaps the template in.
     /// </summary>
     internal class SplashSetupModule : ISetupModule
     {
@@ -61,13 +61,13 @@ namespace Base.Setup
                     title = $"The Splash is {(splashPortrait.Value ? "portrait" : "landscape")}, the game is {want}",
                     message = $"{Path.GetFileName(splash)} holds the {(splashPortrait.Value ? "ADsManager_Portrait" : "ADsManager")} prefab; " +
                               $"the Player Settings allow only {want} orientations. Replace puts Base's {want} template " +
-                              $"({TemplateName(portrait)}) at Build Settings index 0 with the same build code; the old scene " +
-                              "is kept, out of the Build Settings.",
-                    type = MessageType.Error,
+                              $"({TemplateName(portrait)}) at Build Settings index 0 and carries over the DataManager's " +
+                              "GameDatasConfig, ItemDatas and build code. Other changes made on the old Splash are not " +
+                              "copied: the old scene stays on disk, out of the Build Settings, to compare.",
+                    type = MessageType.Warning,
                     fixLabel = "Replace",
                     fix = () => ReplaceSplash(splash),
                 };
-                yield break;
             }
 
             string foreign = ForeignConfigPath();
@@ -184,16 +184,11 @@ namespace Base.Setup
         // Creates the config if needed, moves the DataManager's old itemDatas list into it and points the DataManager to it.
         private static void SetUpConfig(string splash)
         {
-            var open = EditorSceneManager.GetSceneByPath(splash);
-            if (open.isLoaded && open.isDirty)
-            {
-                EditorUtility.DisplayDialog("Base Setup",
-                    $"{Path.GetFileName(splash)} has unsaved changes. Save or discard them, then run Set up again.", "OK");
+            if (HasUnsavedChanges(splash))
                 return;
-            }
 
             var config = LoadOrCreateConfig();
-            bool wasOpen = open.isLoaded;
+            bool wasOpen = EditorSceneManager.GetSceneByPath(splash).isLoaded;
             var scene = EditorSceneManager.OpenScene(splash, OpenSceneMode.Additive);
             var manager = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<DataManager>(true)).FirstOrDefault();
             if (manager != null)
@@ -269,33 +264,72 @@ namespace Base.Setup
             return null;
         }
 
-        // Swaps a Splash of the wrong orientation for Base's template; the DataManager keeps the game's build code
-        // (Player Settings, which the DataManager keeps in step). The old scene stays on disk, out of the Build Settings.
+        // The DataManager fields a game sets on its Splash: Replace carries them to the new template.
+        private static readonly string[] DataManagerFields = { "gameDatasConfig", "itemDatas", "bundleVersion" };
+
+        // Swaps a Splash of the wrong orientation for Base's template. The DataManager keeps the game's GameDatasConfig,
+        // old ItemDatas list and build code; the old scene stays on disk, out of the Build Settings.
         internal static void ReplaceSplash(string oldSplash)
         {
-            string target = CopyTemplate(IsPortraitGame());
+            string target = $"{ScenesFolder}/{TemplateName(IsPortraitGame())}";
+            if (HasUnsavedChanges(oldSplash) || HasUnsavedChanges(target))
+                return;
+
+            var old = OpenForEdit(oldSplash, out bool oldWasOpen);
+            var from = DataManagerIn(old);
+            var source = from != null ? new SerializedObject(from) : null;
+
+            CopyTemplate(IsPortraitGame());
             var scenes = EditorBuildSettings.scenes.Where(s => s.path != target && s.path != oldSplash).ToList();
             scenes.Insert(0, new EditorBuildSettingsScene(target, true));
             EditorBuildSettings.scenes = scenes.ToArray();
 
-            var scene = EditorSceneManager.OpenScene(target, OpenSceneMode.Additive);
+            var scene = OpenForEdit(target, out bool targetWasOpen);
             try
             {
-                foreach (var root in scene.GetRootGameObjects())
-                    foreach (var dm in root.GetComponentsInChildren<DataManager>(true))
-                    {
-                        var so = new SerializedObject(dm);
+                var to = DataManagerIn(scene);
+                if (to != null)
+                {
+                    var so = new SerializedObject(to);
+                    if (source != null)
+                        foreach (var field in DataManagerFields)
+                            so.CopyFromSerializedProperty(source.FindProperty(field));
+                    if (so.FindProperty("bundleVersion").intValue <= 0)
                         so.FindProperty("bundleVersion").intValue = PlayerSettings.Android.bundleVersionCode;
-                        so.ApplyModifiedPropertiesWithoutUndo();
-                    }
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                }
                 EditorSceneManager.SaveScene(scene);
             }
             finally
             {
-                EditorSceneManager.CloseScene(scene, true);
+                if (!targetWasOpen)
+                    EditorSceneManager.CloseScene(scene, true);
+                if (!oldWasOpen)
+                    EditorSceneManager.CloseScene(old, true);
             }
-            Debug.Log($"[Base Setup] Splash replaced: {target} at Build Settings index 0 (build code {PlayerSettings.Android.bundleVersionCode}); " +
-                      $"{oldSplash} kept, out of the Build Settings: delete it once checked.");
+            Debug.Log($"[Base Setup] Splash replaced: {target} at Build Settings index 0, with the DataManager settings of " +
+                      $"{oldSplash}. The old scene is kept, out of the Build Settings: compare, then delete it.");
+        }
+
+        private static UnityEngine.SceneManagement.Scene OpenForEdit(string path, out bool wasOpen)
+        {
+            var scene = EditorSceneManager.GetSceneByPath(path);
+            wasOpen = scene.isLoaded;
+            return wasOpen ? scene : EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+        }
+
+        private static DataManager DataManagerIn(UnityEngine.SceneManagement.Scene scene) =>
+            scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<DataManager>(true)).FirstOrDefault();
+
+        // A Setup fix saves the scene it changes: it does not run on a scene with unsaved changes of the user's.
+        private static bool HasUnsavedChanges(string scenePath)
+        {
+            var scene = EditorSceneManager.GetSceneByPath(scenePath);
+            if (!scene.isLoaded || !scene.isDirty)
+                return false;
+            EditorUtility.DisplayDialog("Base Setup",
+                $"{Path.GetFileName(scenePath)} has unsaved changes. Save or discard them, then run the fix again.", "OK");
+            return true;
         }
 
         private static string CopyTemplate(bool portrait)

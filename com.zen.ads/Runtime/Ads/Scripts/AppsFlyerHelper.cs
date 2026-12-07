@@ -145,7 +145,47 @@ public class AppsFlyerHelper : MonoBehaviour, IAppsFlyerConversionData
             {
                 DataManager.UserData.isNonOrganic = true;
             }
+            SaveInstallSource(conversionDataDictionary);
         }
+    }
+
+    // AppsFlyer caches the conversion data of the install and returns the same data on every launch
+    // (dev.appsflyer.com/hc/docs/conversion-data-android). The ua_* user properties show the campaign in Firebase; the
+    // ua_attribution event, sent once, keeps the full names (event values up to 100 characters, user properties 36).
+    private static void SaveInstallSource(Dictionary<string, object> data)
+    {
+        var user = DataManager.UserData;
+        if (data == null || user == null || !Base.AnalyticsManager.IsReady)
+            return;   // Firebase would drop the properties: try again on the next launch
+
+        bool firstTime = string.IsNullOrEmpty(user.ua_network);
+        bool organic = Text(data, "af_status") == "Organic";
+        user.ua_network = organic ? "organic" : Text(data, "media_source");
+        if (!organic)
+        {
+            user.ua_campaign = Text(data, "campaign");
+            user.ua_adgroup = Text(data, "af_adset");
+            user.ua_creative = Text(data, "af_ad");
+        }
+        if (!firstTime || string.IsNullOrEmpty(user.ua_network))
+            return;
+
+        var parameters = new Dictionary<string, object> { { "ua_network", user.ua_network } };
+        AddIfSet(parameters, "ua_campaign", Text(data, "campaign"));
+        AddIfSet(parameters, "ua_campaign_id", Text(data, "campaign_id"));
+        AddIfSet(parameters, "ua_adgroup", Text(data, "af_adset"));
+        AddIfSet(parameters, "ua_creative", Text(data, "af_ad"));
+        AddIfSet(parameters, "ua_channel", Text(data, "af_channel"));
+        Base.AnalyticsManager.LogEvent("ua_attribution", parameters);
+    }
+
+    private static string Text(Dictionary<string, object> data, string key) =>
+        data.TryGetValue(key, out var value) && value != null ? value.ToString() : null;
+
+    private static void AddIfSet(Dictionary<string, object> parameters, string key, string value)
+    {
+        if (!string.IsNullOrEmpty(value))
+            parameters[key] = value;
     }
 
     public void onConversionDataFail(string error)

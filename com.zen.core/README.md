@@ -160,5 +160,6 @@ zen-unity uses it as an embedded package (`zen-unity/Packages/com.zen.core`), so
 samples / templates, sets the version, commits and tags `zen/<version>`.
 **Base > Hub > Release** does it from the editor: the version's notes go into CHANGELOG.md (prefilled from
 [Unreleased]), then the script runs.
-**Publish** runs `tools/base-publish.sh <version>`: pushes zen and tag zen/<version>, then mirrors both packages into the
-public github.com/zendios/base (README / LICENSE from tools/base-public) with tag <version>, which OpenUPM builds.
+**Publish** runs `tools/base-publish.sh <version>`: pushes zen and tag zen/<version>, then mirrors the four packages
+into the public github.com/zendios/base (README / LICENSE from tools/base-public) with tag <version>, which OpenUPM
+builds.

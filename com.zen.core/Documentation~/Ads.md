@@ -117,7 +117,7 @@ In order; the first `false` stops:
 | `loginDay` | `UserData.Init` (once per calendar day) | analytics |
 | `totalPlay`, `totalWin`, `totalLose`, `winStreak` / `loseStreak` | `GameCounters` from `GameStateManager` (`Play` not after Pause / Revive, `Win`, `Lose`); off with `GameCounters.IsEnabled = false` for a game that counts itself | `adInterOnPlay` (`totalPlay`), `InAppReview` (`totalWin`), analytics |
 
-Every setter sends a user property (`total_play`, `ad_total`, `is_removed_ads`...). Changes are saved with the save file
+Most setters send a user property (`total_play`, `ad_rewarded`, `is_removed_ads`...; see Analytics.md for the list). Changes are saved with the save file
 (`DataManager.Save`). Read UserData only after `DataManager.IsLoaded` / `OnLoaded`.
 
 ## 6. IAP: rewards, Remove Ads, VIP

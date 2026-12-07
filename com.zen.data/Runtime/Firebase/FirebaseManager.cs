@@ -690,11 +690,11 @@ namespace Base
         /// <param name="value">Số lượng tài nguyên nhận được</param>
         /// <param name="currencyName">Tên loại tài nguyên</param>
         /// <param name="currencyType">Loại tài nguyên SortCurrency, Booster</param>
-        /// <param name="placement">Vị trí sử dụng tài nguyên màn hình nào. Ví dụ: ScreenType.HomeScreen, InGameScreen, PopupIAP</param>
-        /// <param name="reason">Lý do user nhận được từ tài nguyên nào, hành động gì = "from__by". Ví dụ: video_rewarded__suggesst_booster, daily_login__claim</param>
-        /// <param name="level">Màn chơi thứ mấy.   Nếu là endless, classic thì truyền vào level của user</param>
+        /// <param name="placement">Optional. Màn hình: home_screen, shop_popup, end_game, in_game. Không truyền thì không gửi</param>
+        /// <param name="reason">Optional, gửi thành item_name = "source__action". Ví dụ: video_rewarded__x2_gold, daily_login__claim. Không truyền thì không gửi</param>
+        /// <param name="level">Optional. Màn chơi thứ mấy (endless, classic: level của user). 0 thì không gửi</param>
         public static void LogResourceEarn(int value, string currencyName, CurrencyType currencyType,
-            string placement, string reason = "video_rewarded__suggesst_booster", int level = 0)
+            string placement = null, string reason = null, int level = 0)
         {
 #if USE_FIREBASE
             if (instance == null || AnalyticStatus != FirebaseStatus.Initialized)
@@ -721,11 +721,11 @@ namespace Base
         /// <param name="value">Số lượng tài nguyên đã sử dụng</param>
         /// <param name="currencyName">Tên loại tài nguyên</param>
         /// <param name="currencyType">Loại tài nguyên SortCurrency, Booster</param>
-        /// <param name="placement">Vị trí sử dụng tài nguyên màn hình nào. Ví dụ: ScreenType.HomeScreen, InGameScreen, PopupIAP</param>
-        /// <param name="reason">Vì sao tài nguyên được sử dụng hành động gì = "from__by". Ví dụ: hint__fail_5_times, upgrade_speed__suggesst_upgrade, add_more_time__turorial</param>
-        /// <param name="level">Màn chơi thứ mấy. Nếu là endless, classic thì truyền vào level của user</param>
+        /// <param name="placement">Optional. Màn hình: home_screen, shop_popup, end_game, in_game. Không truyền thì không gửi</param>
+        /// <param name="reason">Optional, gửi thành item_name = "action__reason". Ví dụ: hint__fail_5_times, revive__time_out. Không truyền thì không gửi</param>
+        /// <param name="level">Optional. Màn chơi thứ mấy (endless, classic: level của user). 0 thì không gửi</param>
         public static void LogResourceSpend(int value, string currencyName, CurrencyType currencyType,
-            string placement, string reason = "", int level = 0)
+            string placement = null, string reason = null, int level = 0)
         {
 #if USE_FIREBASE
             if (instance == null || AnalyticStatus != FirebaseStatus.Initialized)
@@ -748,18 +748,24 @@ namespace Base
 
 
 #if USE_FIREBASE
+        // placement, item_name and level are optional: sent only when the game passes them.
         public static Parameter[] virtualCurrencyParameters(int value, string currencyName, CurrencyType currencyType, string placement, string reason, int level)
         {
-            var temp = new Parameter[] {
-                    new Parameter(FirebaseAnalytics.ParameterValue, value),
-                    new Parameter(FirebaseAnalytics.ParameterVirtualCurrencyName, currencyName.RegexToId()),
-                    new Parameter("currency_type", StringExtend.RegexToId(currencyType.ToString())),
-                    new Parameter("placement", placement.RegexToId()),
-                    new Parameter(FirebaseAnalytics.ParameterItemName, reason.RegexToId()),
-                    new Parameter("session", session ),
-                    new Parameter("login_day", userData.loginDay ),
-                    new Parameter(FirebaseAnalytics.ParameterLevel, level) };
-            return temp;
+            var temp = new List<Parameter>
+            {
+                new Parameter(FirebaseAnalytics.ParameterValue, value),
+                new Parameter(FirebaseAnalytics.ParameterVirtualCurrencyName, currencyName.RegexToId()),
+                new Parameter("currency_type", StringExtend.RegexToId(currencyType.ToString())),
+                new Parameter("session", session),
+                new Parameter("login_day", userData.loginDay),
+            };
+            if (!string.IsNullOrEmpty(placement))
+                temp.Add(new Parameter("placement", placement.RegexToId()));
+            if (!string.IsNullOrEmpty(reason))
+                temp.Add(new Parameter(FirebaseAnalytics.ParameterItemName, reason.RegexToId()));
+            if (level > 0)
+                temp.Add(new Parameter(FirebaseAnalytics.ParameterLevel, level));
+            return temp.ToArray();
         }
 #endif
 
@@ -799,7 +805,7 @@ namespace Base
         /// <param name="total_play">User chơi level này lần thứ mấy</param>
         /// <param name="total_lose">User đã thua level này mấy lần (trước khi bắt đầu lần chơi này)</param>
         /// <param name="duration_total">Thời gian cho phép chơi ban đầu của level (nếu game play không cho phép tăng thời gian chơi thì chỉ cần tên là total_duration)</param>
-        /// <param name="duration_play">Thời gian user chơi level, tính từ lúc trigger level_play đến khi trigger level_end</param>
+        /// <param name="duration_play">Thời gian user chơi level, tính từ lúc trigger level_start đến khi trigger level_end</param>
         /// <param name="item_total">Tổng số item cần xử lý trong level</param>
         /// <param name="item_cleared">Số item mà user đã xử lý được</param>
         /// <param name="player_rank">Hạng của người chơi như số sao 0,1,2,3</param>
@@ -829,6 +835,8 @@ namespace Base
                                         string lose_by = null,
                                         string action_seq = null)
         {
+            if (state == GameState.Win)
+                LogAppsFlyerLevelWin(levelIndex);
 #if USE_FIREBASE
             var parameter = levelParameter(levelIndex, levelId, mode, play_type, total_play, total_lose, duration_total, item_total);
             if (state != GameState.None)
@@ -855,7 +863,36 @@ namespace Base
             if (state == GameState.Play && userData != null && levelIndex > 0)
                 userData.currentLevel = levelIndex;
 
-            LogEvent("level_" + state.RegexToId(), parameter);
+            LogEvent(LevelEventName(state), parameter);
+#endif
+        }
+
+        /// <summary>
+        /// Firebase event name of a level state, as in the event sheet: Play is level_start, Quit is level_exit, the
+        /// other states are level_ + the state (level_win, level_lose, level_restart).
+        /// </summary>
+        public static string LevelEventName(GameState state)
+        {
+            switch (state)
+            {
+                case GameState.Play: return "level_start";
+                case GameState.Quit: return "level_exit";
+                default: return "level_" + state.RegexToId();
+            }
+        }
+
+        // AppsFlyer level_win_10, level_win_20 … level_win_990 (value = level) for UA campaigns that optimise on progress.
+        private static void LogAppsFlyerLevelWin(int level)
+        {
+#if USE_APPSFLYER
+            if (level < 10 || level > 990 || level % 10 != 0)
+                return;
+            try
+            {
+                AppsFlyerSDK.AppsFlyer.logEvent("level_win_" + level,
+                    new Dictionary<string, string> { { "value", level.ToString() } });
+            }
+            catch (Exception ex) { Debug.LogException(ex); }
 #endif
         }
 

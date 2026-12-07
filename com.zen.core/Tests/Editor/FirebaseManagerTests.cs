@@ -95,4 +95,14 @@ public class FirebaseManagerTests
         Assert.AreEqual(FirebaseManager.MaxNameLength, name.Length);
         Assert.IsTrue(Regex.IsMatch(name, "^[a-z0-9_]+$"), name);
     }
+
+    [TestCase(GameState.Play, "level_start")]
+    [TestCase(GameState.Quit, "level_exit")]
+    [TestCase(GameState.Win, "level_win")]
+    [TestCase(GameState.Lose, "level_lose")]
+    [TestCase(GameState.Restart, "level_restart")]
+    public void LevelEventName_FollowsTheEventSheet(GameState state, string expected)
+    {
+        Assert.AreEqual(expected, FirebaseManager.LevelEventName(state));
+    }
 }

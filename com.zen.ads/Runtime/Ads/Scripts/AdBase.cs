@@ -226,7 +226,10 @@ namespace Base.Ads
                         LogState();
 
                     if (_state == AdState.ShowSuccess)
+                    {
                         LogMilestone();
+                        LogAppsFlyerAdCount();
+                    }
 
                     if (type == AdType.AppOpen)
                     {
@@ -717,6 +720,24 @@ namespace Base.Ads
                 AnalyticsManager.LogEventExact($"ad_success_{userData.adTotal}_times".RegexToId(32), AdParameter());
         }
 
+        // AppsFlyer in-app events of the event sheet (ad_interstitial, ad_rewarded): value = shown so far, for UA
+        // campaigns that optimise on ad views. Independent of Firebase being ready.
+        private void LogAppsFlyerAdCount()
+        {
+#if USE_APPSFLYER
+            string eventName = type == AdType.Inter ? "ad_interstitial"
+                : type == AdType.Reward || type == AdType.RewardInter ? "ad_rewarded" : null;
+            if (eventName == null || userData == null)
+                return;
+            int count = eventName == "ad_interstitial" ? userData.adInterstitial : userData.adRewarded;
+            try
+            {
+                AppsFlyer.logEvent(eventName, new Dictionary<string, string> { { "value", count.ToString() } });
+            }
+            catch (Exception ex) { Debug.LogException(ex); }
+#endif
+        }
+
         protected long valueMicros = 0;
         protected double revenue = 0;
         protected string currency = "USD";
@@ -794,6 +815,8 @@ namespace Base.Ads
                 {
                     { "value", rev },
                     { "currency", cur },
+                    { "ad_format", type.RegexToId() },
+                    { "ad_source", sourceName.RegexToId() },
                     { "life_time_value", (userData != null ? userData.lifeTimeValue : 0d) + rev },
                 });
 

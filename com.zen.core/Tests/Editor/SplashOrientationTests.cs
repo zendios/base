@@ -1,14 +1,19 @@
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using Base;
 using Base.Setup;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
 
 /// <summary>
 /// Base > Setup picks the Splash template from the orientation the Player Settings allow. Before 1.9.2 a game on
 /// Auto Rotation with only portrait allowed (V98, Z02, Z03) got the landscape Splash. A Splash whose ads prefab does
-/// not match is now an error, and Replace puts the right template at Build Settings index 0 with the same build code.
+/// not match is a warning, and Replace puts the right template at Build Settings index 0 with the DataManager settings of
+/// the old Splash. The tests leave the project as they found it: Player Settings, Build Settings and the template copy
+/// in Assets/Scenes (zen-unity has one) are put back.
 /// </summary>
 public class SplashOrientationTests
 {
@@ -18,6 +23,10 @@ public class SplashOrientationTests
     private UIOrientation defaultOrientation;
     private bool portrait, portraitUpsideDown, landscapeLeft, landscapeRight;
     private EditorBuildSettingsScene[] scenes;
+    private int androidBuild;
+    private string iosBuild;
+    private string target;
+    private byte[] targetBytes;
 
     [SetUp]
     public void SetUp()
@@ -28,19 +37,34 @@ public class SplashOrientationTests
         landscapeLeft = PlayerSettings.allowedAutorotateToLandscapeLeft;
         landscapeRight = PlayerSettings.allowedAutorotateToLandscapeRight;
         scenes = EditorBuildSettings.scenes;
+        androidBuild = PlayerSettings.Android.bundleVersionCode;   // a Splash's DataManager writes its build code here
+        iosBuild = PlayerSettings.iOS.buildNumber;
+        target = "Assets/Scenes/" + Call("TemplateName", true);
+        targetBytes = File.Exists(target) ? File.ReadAllBytes(target) : null;
     }
 
     [TearDown]
     public void TearDown()
     {
-        PlayerSettings.defaultInterfaceOrientation = defaultOrientation;
-        PlayerSettings.allowedAutorotateToPortrait = portrait;
-        PlayerSettings.allowedAutorotateToPortraitUpsideDown = portraitUpsideDown;
-        PlayerSettings.allowedAutorotateToLandscapeLeft = landscapeLeft;
-        PlayerSettings.allowedAutorotateToLandscapeRight = landscapeRight;
+        Orientation(defaultOrientation, portrait, portraitUpsideDown, landscapeLeft, landscapeRight);
+        PlayerSettings.Android.bundleVersionCode = androidBuild;
+        PlayerSettings.iOS.buildNumber = iosBuild;
         EditorBuildSettings.scenes = scenes;
+        var open = EditorSceneManager.GetSceneByPath(target);
+        if (open.isLoaded)
+            EditorSceneManager.CloseScene(open, true);
+        if (targetBytes != null)
+        {
+            File.WriteAllBytes(target, targetBytes);
+            AssetDatabase.ImportAsset(target);
+        }
+        else if (File.Exists(target))
+        {
+            AssetDatabase.DeleteAsset(target);
+        }
         if (AssetDatabase.IsValidFolder(TestFolder))
             AssetDatabase.DeleteAsset(TestFolder);
+        AssetDatabase.SaveAssets();   // writes the restored Player Settings back to ProjectSettings.asset
     }
 
     private static object Call(string method, params object[] args) =>
@@ -48,7 +72,9 @@ public class SplashOrientationTests
 
     private static void Orientation(UIOrientation def, bool p, bool pud, bool ll, bool lr)
     {
-        // Unity turns Portrait back on when every auto-rotation flag is off: switch the wanted ones on first.
+        // Unity turns Portrait back on when every auto-rotation flag is off: switch the wanted ones on first. The flags
+        // are set under Auto Rotation, then the default orientation.
+        PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
         if (p) PlayerSettings.allowedAutorotateToPortrait = true;
         if (pud) PlayerSettings.allowedAutorotateToPortraitUpsideDown = true;
         if (ll) PlayerSettings.allowedAutorotateToLandscapeLeft = true;
@@ -86,27 +112,56 @@ public class SplashOrientationTests
     }
 
     [Test]
-    public void LandscapeSplashInPortraitGame_IsAnError_ReplacePutsThePortraitTemplateFirst()
+    public void LandscapeSplashInPortraitGame_IsAWarning_ReplaceKeepsTheDataManagerSettings()
     {
         Orientation(UIOrientation.AutoRotation, true, false, false, false);
         Directory.CreateDirectory(TestFolder);
         string wrong = TestFolder + "/Splash_Landscape.unity";
         File.Copy(Template(false), wrong);
         AssetDatabase.ImportAsset(wrong);
+        var config = ScriptableObject.CreateInstance<GameDatasConfigBase>();
+        AssetDatabase.CreateAsset(config, TestFolder + "/TestGameDatasConfig.asset");
+        EditDataManager(wrong, so =>
+        {
+            so.FindProperty("gameDatasConfig").objectReferenceValue = config;
+            so.FindProperty("bundleVersion").intValue = 123456;
+        });
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(wrong, true) }
             .Concat(scenes.Where(s => s.path != wrong)).ToArray();
 
-        var issue = new SplashSetupModule().Check().FirstOrDefault(i => i.fixLabel == "Replace");
+        var issues = new SplashSetupModule().Check().ToList();
+        var issue = issues.FirstOrDefault(i => i.fixLabel == "Replace");
         Assert.IsNotNull(issue, "a landscape Splash in a portrait game is reported");
-        Assert.AreEqual(MessageType.Error, issue.type);
+        Assert.AreEqual(MessageType.Warning, issue.type, "the game still runs: not an error");
 
         issue.fix();
 
-        string first = EditorBuildSettings.scenes[0].path;
-        Assert.AreEqual("Assets/Scenes/" + Call("TemplateName", true), first);
+        Assert.AreEqual(target, EditorBuildSettings.scenes[0].path);
         Assert.IsFalse(EditorBuildSettings.scenes.Any(s => s.path == wrong), "the old Splash leaves the Build Settings");
         Assert.IsTrue(File.Exists(wrong), "the old Splash is kept on disk");
-        StringAssert.Contains("value: " + PlayerSettings.Android.bundleVersionCode, File.ReadAllText(first), "same build code");
+        EditDataManager(target, so =>
+        {
+            Assert.AreEqual(config, so.FindProperty("gameDatasConfig").objectReferenceValue, "same GameDatasConfig");
+            Assert.AreEqual(123456, so.FindProperty("bundleVersion").intValue, "same build code");
+        });
         Assert.IsFalse(new SplashSetupModule().Check().Any(i => i.fixLabel == "Replace"), "nothing left to replace");
+    }
+
+    // Opens the scene, runs the edit on its DataManager, saves and closes it.
+    private static void EditDataManager(string path, System.Action<SerializedObject> edit)
+    {
+        var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+        try
+        {
+            var manager = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<DataManager>(true)).First();
+            var so = new SerializedObject(manager);
+            edit(so);
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorSceneManager.SaveScene(scene);
+        }
+        finally
+        {
+            EditorSceneManager.CloseScene(scene, true);
+        }
     }
 }

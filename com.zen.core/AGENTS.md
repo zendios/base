@@ -40,7 +40,10 @@ native): `adRewardFlow` Both = native is the fallback, OnlyNative = native repla
 - **Every game scene needs** `UIManager` and `UI_Camera`. The **Splash** (build index 0) holds everything that lives
   for the whole game: `ADsManager`, `DataManager`, `GameStateManager`, `AudioManager`, `Event_System` (+ `FirebaseManager`,
   `IAPManager` when those SDKs are used). A game scene has no EventSystem of its own (the UI sample's scene 99 has none).
-  Base > Hub > Setup > Splash: **Create** makes it, **Add** puts the game's ItemDatas on its DataManager.
+  Base > Hub > Setup > Splash: **Create** makes it, **Set up** / **Register** put the game's ItemDatas in its
+  GameDatasConfig.
+- **Analytics events**: read `Documentation~/Analytics.md` before logging anything. Base already logs ads, revenue,
+  IAP and user properties; the game logs levels (`FirebaseManager.LogLevel`), level up and non-currency resources.
 - **Settings go in the game**: `Resources/AdConfig`, `AdIds`, `IAPSettings`, prefab variants of the package
   prefabs. Base > Hub > Setup > Fix all creates the missing ones.
 - **Base > Hub** is the only Base menu: Setup (SDKs, settings checks, update / rollback), Ad Config, Ad IDs,

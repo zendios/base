@@ -55,10 +55,14 @@ namespace Base
         public static void LogIAP(string screen, string productId, IAPStatus status, string localizedPrice, string isoCurrencyCode) =>
             FirebaseManager.LogIAP(screen, productId, status, localizedPrice, isoCurrencyCode);
 
-        public static void LogResourceEarn(int value, string currencyName, CurrencyType currencyType, string placement) =>
-            FirebaseManager.LogResourceEarn(value, currencyName, currencyType, placement);
+        /// <summary>resource_earn. placement, reason (sent as item_name) and level are optional: sent only when given.</summary>
+        public static void LogResourceEarn(int value, string currencyName, CurrencyType currencyType,
+            string placement = null, string reason = null, int level = 0) =>
+            FirebaseManager.LogResourceEarn(value, currencyName, currencyType, placement, reason, level);
 
-        public static void LogResourceSpend(int value, string currencyName, CurrencyType currencyType, string placement) =>
-            FirebaseManager.LogResourceSpend(value, currencyName, currencyType, placement);
+        /// <summary>resource_spend, value positive. placement, reason (sent as item_name) and level are optional.</summary>
+        public static void LogResourceSpend(int value, string currencyName, CurrencyType currencyType,
+            string placement = null, string reason = null, int level = 0) =>
+            FirebaseManager.LogResourceSpend(value, currencyName, currencyType, placement, reason, level);
     }
 }

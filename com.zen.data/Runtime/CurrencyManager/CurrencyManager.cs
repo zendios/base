@@ -300,16 +300,27 @@ public class CurrencyManager : MonoBehaviour
         else if (currency == CurrencyType.Soft)
         {
             DataManager.UserData.totalSoftCurrency += value;
-            if (AnalyticsManager.IsReady)
-                AnalyticsManager.LogResourceEarn(value, "Soft", CurrencyType.Soft, itemName);
+            LogChange(value, "Soft", CurrencyType.Soft, itemName);
         }
         else
         {
             DataManager.UserData.totalHardCurrency += value;
-            if (AnalyticsManager.IsReady)
-                AnalyticsManager.LogResourceEarn(value, HardName, CurrencyType.Hard, itemName);
+            LogChange(value, HardName, CurrencyType.Hard, itemName);
         }
         return true;
+    }
+
+    // Every change is logged: resource_earn for a gain, resource_spend (positive value) for a cost. itemName goes to
+    // item_name, the level being played to level.
+    private static void LogChange(int value, string currencyName, CurrencyType currency, string itemName)
+    {
+        if (value == 0 || !AnalyticsManager.IsReady)
+            return;
+        int level = DataManager.UserData != null ? DataManager.UserData.currentLevel : 0;
+        if (value > 0)
+            AnalyticsManager.LogResourceEarn(value, currencyName, currency, reason: itemName, level: level);
+        else
+            AnalyticsManager.LogResourceSpend(-value, currencyName, currency, reason: itemName, level: level);
     }
 
     public static void Add(int value, string itemName, CurrencyType currency, Transform start, Transform end = null, bool showFx = true)
@@ -318,13 +329,7 @@ public class CurrencyManager : MonoBehaviour
         {
             if (currency == CurrencyType.Soft)
             {
-                if (AnalyticsManager.IsReady)
-                {
-                    if (value > 100)
-                        AnalyticsManager.LogResourceEarn(value, instance.softName, CurrencyType.Soft, itemName);
-                    else if (value < -100)
-                        AnalyticsManager.LogResourceSpend(value, instance.softName, CurrencyType.Soft, itemName);
-                }
+                LogChange(value, instance.softName, CurrencyType.Soft, itemName);
 
                 SoftChanged = value;
 
@@ -348,13 +353,7 @@ public class CurrencyManager : MonoBehaviour
             }
             else
             {
-                if (AnalyticsManager.IsReady)
-                {
-                    if (value > 10)
-                        AnalyticsManager.LogResourceEarn(value, instance.hardName, CurrencyType.Hard, itemName);
-                    else if (value < -10)
-                        AnalyticsManager.LogResourceSpend(value, instance.hardName, CurrencyType.Hard, itemName);
-                }
+                LogChange(value, instance.hardName, CurrencyType.Hard, itemName);
 
                 HardChanged = value;
 

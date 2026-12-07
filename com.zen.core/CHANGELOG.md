@@ -2,6 +2,41 @@
 
 ## [Unreleased]
 
+## [1.9.4] - 2026-12-07
+- **Splash of the wrong orientation: a warning, and Replace keeps the game's settings.** 1.9.2 reported it as an error
+  that hid the other Splash checks, and Replace put a fresh template in with only the build code: the DataManager lost
+  its `GameDatasConfig` and old ItemDatas list. Replace now carries the DataManager's `gameDatasConfig`, `itemDatas`
+  and build code to the new Splash, does not run on a scene with unsaved changes, and leaves open scenes open. Other
+  changes made on the old Splash are not copied: it stays on disk, out of the Build Settings, to compare.
+- **`SplashOrientationTests` leave the project as they found it.** They wrote the test orientation and build code into
+  `ProjectSettings.asset` and saved over `Assets/Scenes/00_SplashScreen_Portrait.unity` (zen-unity has one); two of
+  them failed in zen-unity. Player Settings, Build Settings and that scene are now put back.
+- **`Documentation~/Analytics.md`:** what Base logs by itself, what the game must log (levels, level up, resources)
+  and how to check it in DebugView, for developers and AI agents.
+- **Level events take the names of the event sheet: `level_play` is now `level_start`, `level_quit` is now
+  `level_exit`.** No game code changes (`FirebaseManager.LogLevel` picks the name, `LevelEventName` returns it). In
+  Firebase the old and new names are two events: dashboards and funnels that span the upgrade read both.
+- **AppsFlyer in-app events from the sheet:** `ad_interstitial` and `ad_rewarded` (`value` = ads shown so far) on every
+  show success, and `level_win_10`, `level_win_20` … `level_win_990` (`value` = level) on `LogLevel(GameState.Win)`.
+  Only with `USE_APPSFLYER`; they do not wait for Firebase.
+- **`ad_impression_revenue` carries `ad_format` and `ad_source`,** as the ad state events do.
+- **`resource_earn` / `resource_spend` from `CurrencyManager` are right and complete.** They sent the item name as
+  `placement`, the fixed `item_name` `video_rewarded__suggesst_booster` on every earn, `level` 0, a negative `value`
+  for spends, and only amounts above 100 Soft / 10 Hard. Now every change is sent, `item_name` = the `itemName`
+  passed, `level` = the level being played, `value` positive. More `resource_*` events than before, and their
+  `item_name` is not comparable with older data.
+- **`LogResourceEarn` / `LogResourceSpend`: `placement`, `reason` and `level` are optional** (`FirebaseManager` and
+  `AnalyticsManager`); a parameter not passed is not sent. The earn default was the example text above.
+- **Install source from AppsFlyer.** `ua_network` (`media_source`, `organic` for organic installs), `ua_campaign`,
+  `ua_adgroup` and `ua_creative` are now filled from AppsFlyer's conversion data (Base never filled them), and the event
+  `ua_attribution` is sent once per install with the full names and `ua_campaign_id`, `ua_channel`. Register them as
+  custom dimensions in GA to see them in reports.
+- **Fewer user properties: Firebase records at most 25 per project.** `ad_total` (= `ad_interstitial` + `ad_rewarded`),
+  `totalLose` (≈ `total_play` - `total_win`) and `ua_tracker_name` (AppsFlyer has none) are no longer sent; the fields
+  stay in the save. Base sends 24. Values are cut at 36 characters, Firebase's limit (was 40, so longer values were
+  dropped).
+- Hub > Release and the README name all four packages (Export test package said three, the README "both").
+
 ## [1.9.3] - 2026-12-07
 - **1.9.2 released again, through the release tools.** Same code as 1.9.2: 1.9.2 was tagged by hand, so it has no
   GitHub Release or Base Installer, and OpenUPM's build of `com.zen.core` 1.9.2 timed out (the other three packages

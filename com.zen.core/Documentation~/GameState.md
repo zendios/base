@@ -93,7 +93,7 @@ input stops at `WaitLose` / `WaitWin`.
 | `AdmobBanner`, `AdZative` banners | `Main`, `Play`, `Resume`, `Lose`, `Win` (and back from background) | reload a banner that failed or never loaded |
 | `WeatherFX` | `Play`, `Resume` | random weather effect |
 | `AdBase`, `AdmobAppOpen`, `FirebaseManager` (IAP log) | `CurrentState` read, not the event | the state name is the ad / purchase placement when the call gives none |
-| `FirebaseManager.LogLevel(state, ...)` | the game passes a state | logs `level_<state>` (`level_play`, `level_win`...); `Play` also sets `UserData.currentLevel` |
+| `FirebaseManager.LogLevel(state, ...)` | the game passes a state | logs `level_start`, `level_win`, `level_lose`, `level_restart`, `level_exit` (`FirebaseManager.LevelEventName`); `Play` also sets `UserData.currentLevel` |
 
 **Not listening in com.zen.core code**: `UIManager`, `UIScreen`, `UIPopupBase<T>`, `AdsManager`, `DataManager`,
 `DailyLogin`, `NotificationManager`. The game's UI is what maps states to screens (6): in a game, `Main()` means "show the

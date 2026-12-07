@@ -263,11 +263,9 @@ namespace Base
             get => _totalLose;
             set
             {
+                // Not a Firebase user property (total_play - total_win): Firebase records at most 25.
                 if (_totalLose != value && value > 0)
-                {
                     _totalLose = value;
-                    SetUserProperty("totalLose", _totalLose);
-                }
             }
         }
 
@@ -321,8 +319,7 @@ namespace Base
                 {
                     _adInterstitial = value;
                     SetUserProperty("ad_interstitial", _adInterstitial);
-                    SetUserProperty("ad_total", adTotal);
-                    // Legacy logic moved to AdRevenueTracker
+                    // ad_total is not sent (ad_interstitial + ad_rewarded): Firebase records at most 25 user properties.
                 }
             }
         }
@@ -337,8 +334,7 @@ namespace Base
                 {
                     _adRewarded = value;
                     SetUserProperty("ad_rewarded", _adRewarded);
-                    SetUserProperty("ad_total", adTotal);
-                    // Legacy logic moved to AdRevenueTracker
+                    // ad_total is not sent (ad_interstitial + ad_rewarded): Firebase records at most 25 user properties.
                 }
             }
         }
@@ -365,6 +361,8 @@ namespace Base
             set { if (!string.IsNullOrEmpty(value) && _abTesting != value) { _abTesting = value; SetUserProperty("ab_testing", value); } }
         }
 
+        // Install source from AppsFlyer conversion data (AppsFlyerHelper): media_source ("organic" for organic installs),
+        // campaign, af_adset, af_ad.
         [SerializeField] protected string _ua_network;
         public string ua_network { get => _ua_network; set { if (!string.IsNullOrEmpty(value) && _ua_network != value) { _ua_network = value; SetUserProperty("ua_network", value); } } }
 
@@ -377,8 +375,9 @@ namespace Base
         [SerializeField] protected string _ua_creative;
         public string ua_creative { get => _ua_creative; set { if (!string.IsNullOrEmpty(value) && _ua_creative != value) { _ua_creative = value; SetUserProperty("ua_creative", value); } } }
 
+        // Kept in the save only: AppsFlyer has no tracker name, and Firebase records at most 25 user properties.
         [SerializeField] protected string _ua_tracker_name;
-        public string ua_tracker_name { get => _ua_tracker_name; set { if (!string.IsNullOrEmpty(value) && _ua_tracker_name != value) { _ua_tracker_name = value; SetUserProperty("ua_tracker_name", value); } } }
+        public string ua_tracker_name { get => _ua_tracker_name; set { if (!string.IsNullOrEmpty(value) && _ua_tracker_name != value) _ua_tracker_name = value; } }
 
         // --- STREAKS ---
 
@@ -437,7 +436,7 @@ namespace Base
             {
 #if USE_FIREBASE
                 // Optimus Note: Ensure RegexToId() is optimized or cached if possible.
-                AnalyticsManager.SetUser(title.RegexToId(32), value.RegexToId());
+                AnalyticsManager.SetUser(title.RegexToId(24), value.RegexToId(36));   // Firebase: name 24, value 36 chars
 #endif
             }
             catch (Exception ex)
