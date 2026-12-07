@@ -25,7 +25,18 @@ namespace Base.Tools
     {
         private const string Root = "Assets/Production";
         private const string ReportFolder = "Logs/Zpas";
-        private static readonly string[] FixedRoots = { "Assets/Resources/", "Assets/Plugins/", "Assets/Editor/", Root + "/", "Assets/Settings/" };
+        private static readonly string[] FixedRoots = { "Assets/Resources/", "Assets/Plugins/", "Assets/Editor/", Root + "/", "Assets/Settings/",
+            "Assets/StreamingAssets/", "Assets/TextMesh Pro/", "Assets/Editor Default Resources/", "Assets/Gizmos/" };
+
+        /// <summary>
+        /// Paths the reorganize never moves: the fixed roots, any Resources/ or Editor/ folder (loaded by name or editor only),
+        /// files directly under Assets/ (keystore, GoogleService-Info.plist, google-services.json, input actions...) and
+        /// Base's Splash templates (Setup looks for them in Assets/Scenes/).
+        /// </summary>
+        internal static bool StaysInPlace(string path) =>
+            FixedRoots.Any(path.StartsWith) || path.Contains("/Editor/") || path.Contains("/Resources/")
+            || path.Contains("/StreamingAssets/") || Path.GetDirectoryName(path).Replace('\\', '/') == "Assets"
+            || Regex.IsMatch(path, @"^Assets/Scenes/00_SplashScreen[^/]*\.unity$");
 
         public static void Run()
         {
@@ -74,7 +85,7 @@ namespace Base.Tools
             var plan = new List<(string, string, string)>();
             foreach (var path in AssetDatabase.GetAllAssetPaths().Where(p => p.StartsWith("Assets/")).OrderBy(p => p))
             {
-                if (AssetDatabase.IsValidFolder(path) || FixedRoots.Any(path.StartsWith) || path.Contains("/Editor/"))
+                if (AssetDatabase.IsValidFolder(path) || StaysInPlace(path))
                     continue;
                 owners.TryGetValue(path, out var set);
                 var to = Destination(path, set, uiGuids);
@@ -113,6 +124,11 @@ namespace Base.Tools
             var ui = uiGuids.Contains(AssetDatabase.AssetPathToGUID(path)) || (ext == ".controller"
                 && AssetDatabase.GetDependencies(path, false).Any(d => uiGuids.Contains(AssetDatabase.AssetPathToGUID(d))));
             var isUiKind = type == typeof(Texture2D) || type == typeof(Sprite) || type == typeof(AnimationClip) || ext == ".controller";
+            // anything else (data files, SDK configs, shaders, assets of other kinds) stays where it is
+            var isArtKind = isUiKind || type == typeof(Material) || type == typeof(Mesh) || type == typeof(GameObject)
+                            || ext == ".overrideController";
+            if (!isArtKind)
+                return null;
             return $"{Root}/{(ui && isUiKind ? "UI" : "Art")}/{feature}/{file}";
         }
 

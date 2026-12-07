@@ -10,8 +10,10 @@ and the game's own code mixed in one folder, BinaryFormatter saves, global `Game
 
 1. Close the project in Unity. Work on a new branch.
 2. **Make a save fixture with the released code**: an editor method that builds a mid-game `GameData` (currency, Remove
-   Ads, owned / selected items, upgrades, level progress) and writes it with `BinaryFormatter` to
-   `Docs/fixtures/legacy-save.gd`. Keep a real device save too (`/Android/data/<package>/files/<package>.gd`).
+   Ads, owned / selected items, upgrades, level progress) and writes it the way the released build does
+   (`FileData.Save` = BinaryFormatter, `SaveJson` = readable AES JSON) to `Docs/fixtures/legacy-save.gd`. Keep a real
+   device save too (`/Android/data/<package>/files/<package>.gd`, iOS: `Documents/<bundle id>.gd` via
+   `xcrun devicectl device copy from --domain-type appDataContainer`).
 3. List the game's types that live in `Assets/Base`: compare each `.meta` GUID with the package's. Same GUID = the
    package replaces it; other GUID = the game's (data catalogues, UI, sounds, VFX) or an old Base file.
 4. Read the old `DataManager`, `UserData`, `GameConfig`, `GameEnum`: they usually hold game fields and enums.
@@ -49,8 +51,10 @@ Base's `UserData`, `GameConfig`, `GameData` are in the package: the game does no
 | `GameMode` (game values) | the game's own enum with the **same numbers** (Base has a `GameMode` too: add `-nowarn:0436` to `Assets/csc.rsp`) |
 
 Make the section's JSON use **the old GameData field names** (`stageDatas`, `vehicleDatas`, `userData`...): then
-`DataManager.OnLegacySaveLoaded += section.FromJson` converts the old save with no extra code. Base itself copies
-`userData` (currency, VIP, Remove Ads, counters) and keeps the old file as `<package>.gd.legacy`.
+`DataManager.OnLegacySaveLoaded += section.FromJson` converts the old save with no extra code, whichever way the old
+Base wrote it: a BinaryFormatter file, or a readable JSON file (no top-level `sections`; since 1.9.2, before that the
+game fields of such a save were dropped). Base itself copies `userData` (currency, VIP, Remove Ads, counters), keeps
+the old file as `<package>.gd.legacy` and rewrites the save in its own format at once, so the handler runs once.
 Fields that were `protected` without `[SerializeField]` were saved by BinaryFormatter but not by JsonUtility: add
 `[SerializeField]`. Register the section and the handler from
 `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]`.

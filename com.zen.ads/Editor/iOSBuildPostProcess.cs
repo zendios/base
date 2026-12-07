@@ -11,6 +11,8 @@ using UnityEngine;
 /// <summary>
 /// Optimus Pro: Ultimate Lean Architecture for Unity 6.4+
 /// Resolves ITMS-90208, ITMS-90428, and missing dSYMs without over-engineering.
+/// The shipped binary is stripped: the dSYM is made from the unstripped binary first, so crash symbolication still
+/// works (measured on V98 CandyLine 2026-12-05: UnityFramework 138 MB unstripped, 73 MB stripped).
 /// </summary>
 public static class iOSBuildPostProcess
 {
@@ -94,7 +96,7 @@ public static class iOSBuildPostProcess
         }
 
         PBXProject pbxProject = new PBXProject();
-        pbxProject.ReadFromString(File.ReadAllText(projectPath));
+        pbxProject.ReadFromString(RemoveOldStripLock(File.ReadAllText(projectPath)));
 
         // Unity 6.x specific architecture: Targeting all split assemblies.
         string mainTargetGuid = pbxProject.GetUnityMainTargetGuid();
@@ -116,18 +118,52 @@ public static class iOSBuildPostProcess
             // Fix ITMS-90208: Enforce deployment target synchronization across all sub-targets.
             pbxProject.SetBuildProperty(targetGuid, "IPHONEOS_DEPLOYMENT_TARGET", targetOSVersion);
 
-            // Fix Symbol Uploads: Force dSYM generation for crash analysis and prevent stripping.
+            // Symbol uploads: the dSYM is generated from the unstripped binary before stripping,
+            // so crash symbolication keeps working while the shipped binary is stripped.
             pbxProject.SetBuildProperty(targetGuid, "DEBUG_INFORMATION_FORMAT", "dwarf-with-dsym");
             pbxProject.SetBuildProperty(targetGuid, "GCC_GENERATE_DEBUGGING_SYMBOLS", "YES");
 
-            // Complete lockdown on stripping phases to guarantee dSYM preservation
-            pbxProject.SetBuildProperty(targetGuid, "STRIP_INSTALLED_PRODUCT", "NO");
-            pbxProject.SetBuildProperty(targetGuid, "COPY_PHASE_STRIP", "NO");
-            pbxProject.SetBuildProperty(targetGuid, "DEPLOYMENT_POSTPROCESSING", "NO");
+            // Strip the shipped binary on archive (Xcode turns DEPLOYMENT_POSTPROCESSING on for 'archive').
+            pbxProject.SetBuildProperty(targetGuid, "STRIP_INSTALLED_PRODUCT", "YES");
         }
 
+        MoveResourceBundlesToMainTarget(pbxProject, buildPath, mainTargetGuid, frameworkTargetGuid);
+
         pbxProject.WriteToFile(projectPath);
-        Debug.Log("[iOSBuildPostProcess] PBXProject updated: Synced UnityRuntime & GameAssembly, Anti-Stripping applied.");
+        Debug.Log("[iOSBuildPostProcess] PBXProject updated: Synced UnityRuntime & GameAssembly, binary stripped on archive.");
+    }
+
+    /// <summary>
+    /// Base 1.6.0 - 1.9.1 wrote DEPLOYMENT_POSTPROCESSING = NO into every target, which stops 'archive' from
+    /// stripping (UnityFramework shipped at about twice its size). An 'Append' build keeps it, so it is taken out
+    /// here, with any STRIP_INSTALLED_PRODUCT = NO; Unity's template sets neither (COPY_PHASE_STRIP is left as the template has it).
+    /// </summary>
+    internal static string RemoveOldStripLock(string pbxproj)
+    {
+        return Regex.Replace(pbxproj, @"^[ \t]*(DEPLOYMENT_POSTPROCESSING|STRIP_INSTALLED_PRODUCT) = NO;\r?\n", "", RegexOptions.Multiline);
+    }
+
+    // Unity adds plugin .bundle files to UnityFramework's Copy Bundle Resources, so they end up inside
+    // UnityFramework.framework. Static SDKs (e.g. the old ZativeAd) look them up with [NSBundle mainBundle]
+    // and fail at runtime ("Could not find '<name>.bundle'"). Moves every plugin bundle to the app target.
+    private static void MoveResourceBundlesToMainTarget(PBXProject pbxProject, string buildPath, string mainTargetGuid, string frameworkTargetGuid)
+    {
+        string frameworksDir = Path.Combine(buildPath, "Frameworks");
+        if (string.IsNullOrEmpty(mainTargetGuid) || !Directory.Exists(frameworksDir)) return;
+
+        foreach (string bundleDir in Directory.GetDirectories(frameworksDir, "*.bundle", SearchOption.AllDirectories))
+        {
+            string projectRelPath = bundleDir.Substring(buildPath.TrimEnd('/').Length + 1).Replace('\\', '/');
+            if (projectRelPath.Contains(".framework/") || projectRelPath.Contains(".bundle/")) continue; // nested, owned by its container
+
+            string fileGuid = pbxProject.FindFileGuidByProjectPath(projectRelPath);
+            if (string.IsNullOrEmpty(fileGuid)) continue; // not referenced by the Xcode project
+
+            if (!string.IsNullOrEmpty(frameworkTargetGuid)) pbxProject.RemoveFileFromBuild(frameworkTargetGuid, fileGuid);
+            pbxProject.RemoveFileFromBuild(mainTargetGuid, fileGuid); // idempotent for 'Append' builds
+            pbxProject.AddFileToBuild(mainTargetGuid, fileGuid);
+            Debug.Log($"[iOSBuildPostProcess] Resource bundle moved to app target: {projectRelPath}");
+        }
     }
 
     private static void EnforcePodfile(string buildPath, string targetOSVersion)
@@ -139,26 +175,23 @@ public static class iOSBuildPostProcess
             return;
         }
 
-        string podfileContent = File.ReadAllText(podfilePath);
+        string podfileContent = RemoveOldPodStripLock(File.ReadAllText(podfilePath));
 
         // Idempotency check: bypass if the hook is already present to protect 'Append Build' integrity.
         if (podfileContent.Contains(OptimusHookMark))
         {
+            File.WriteAllText(podfilePath, podfileContent);
             Debug.Log("[iOSBuildPostProcess] Optimus hook already exists in Podfile. Skipping injection.");
             return;
         }
 
-        // Ruby payload: Enforce OS Version, generate dSYM, and STRICTLY prevent Xcode from stripping pre-compiled frameworks.
+        // Ruby payload: Enforce OS Version and generate dSYM. Stripping is left to Xcode's defaults.
         string hookPayload = $@"
   {OptimusHookMark} Auto-enforced configurations for App Store compliance
   installer.pods_project.targets.each do |target|
     target.build_configurations.each do |config|
       config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '{targetOSVersion}'
       config.build_settings['DEBUG_INFORMATION_FORMAT'] = 'dwarf-with-dsym'
-      config.build_settings['STRIP_INSTALLED_PRODUCT'] = 'NO'
-      config.build_settings['STRIP_STYLE'] = 'debugging'
-      config.build_settings['COPY_PHASE_STRIP'] = 'NO'
-      config.build_settings['DEPLOYMENT_POSTPROCESSING'] = 'NO'
     end
   end
 ";
@@ -180,6 +213,14 @@ public static class iOSBuildPostProcess
         }
 
         File.WriteAllText(podfilePath, podfileContent);
+    }
+
+    /// <summary>The strip lock lines Base 1.6.0 - 1.9.1 put in the Podfile hook (kept by 'Append' builds).</summary>
+    internal static string RemoveOldPodStripLock(string podfile)
+    {
+        return Regex.Replace(podfile,
+            @"^[ \t]*config\.build_settings\['(STRIP_INSTALLED_PRODUCT|STRIP_STYLE|COPY_PHASE_STRIP|DEPLOYMENT_POSTPROCESSING)'\] = '[a-z A-Z]*'\r?\n",
+            "", RegexOptions.Multiline);
     }
 
     // Lowers the MinimumOSVersion of embedded frameworks that ask for more than the app (ITMS-90208)

@@ -1,6 +1,48 @@
 # Changelog (com.zen.core)
 
-## [Unreleased]
+## [1.9.2] - 2026-12-07
+- **Old JSON saves keep the game's data.** A game whose old `Assets/Base` saved readable JSON (`SaveJson`, e.g. V98,
+  V13) loaded into the new `GameData` without error, and every field the new `GameData` lacks (`playerProfile`,
+  `statistics`, `achievements`...) was dropped at the next save. A save without the top-level `sections` key (written
+  by every Base since 1.5.0) is now an older Base's: the DataManager raises `OnLegacySaveLoaded` with its JSON, as for
+  a BinaryFormatter save, keeps the file as `.gd.legacy` and saves in the new format at once. The game needs no code
+  of its own to read the old file. `save_legacy_migrated` gets a `source` parameter (`binary` / `json`).
+  Tests: `SaveLoadTests` (no save, this Base's save, old JSON save, old binary save, damaged file, key detection).
+- **The save of the previous build is kept.** On the first load of a new build (`versionCurrent` changes) the
+  DataManager copies the save file to `<file>.gd.v<previous build code>` before anything is saved, and keeps the
+  `DataManager.VersionBackups` (2) newest. If a build ships a bug that loses data, a fix can read it back from there.
+  Tests: `SaveLoadTests.NewBuild_*`, `OldJsonSave_AlsoBackedUpByVersion`.
+- **iOS archive strips the binary again.** Base 1.6.0 - 1.9.1 set `STRIP_INSTALLED_PRODUCT`, `COPY_PHASE_STRIP` and
+  `DEPLOYMENT_POSTPROCESSING` to `NO` in every target and in the Podfile hook: UnityFramework shipped unstripped
+  (V98: 138 MB instead of 73 MB). `iOSBuildPostProcess` now sets `STRIP_INSTALLED_PRODUCT = YES`, keeps the dSYM
+  (`dwarf-with-dsym`, made before stripping, so crash reports still symbolicate) and, for an 'Append' build, removes the
+  old `NO` lines from the project and the Podfile hook. `COPY_PHASE_STRIP` stays as Unity's template has it.
+  Resource bundles of pods are moved to the app target (iOS 27 SDK crash with Unity 2022, from V98).
+  Tests: `iOSBuildPostProcessTests`.
+- **The Splash matches the game's orientation.** Setup took every `AutoRotation` game for landscape, so a portrait-only
+  game (V98, Z02, Z03) got the landscape Splash. A game is portrait when its default orientation is Portrait /
+  PortraitUpsideDown, or when it auto-rotates to portrait only. A Splash of the wrong orientation is an Error with
+  **Replace**: the right template is put first in the Build Settings with the same build code, the old scene leaves the
+  list and stays on disk. Tests: `SplashOrientationTests`.
+- **ZpasReorganize keeps SDK, build and by-name files in place.** On a project with hand-made folders (V98) its plan
+  moved the keystore, `GoogleService-Info.plist`, `google-services.json`, StreamingAssets and the TextMesh Pro shaders
+  into `Art/Commons`. It now leaves alone every `Resources/`, `Editor/` and `StreamingAssets/` folder, TextMesh Pro,
+  files directly under `Assets/`, Base's Splash templates, and assets that are not art (textures, sprites, clips,
+  controllers, materials, meshes, prefabs, audio, fonts, scenes). Tests: `ZpasReorganizeTests`.
+
+Checked on V98 (Unity 6000.6.7f1, iPhone 13 Pro Max, build 261205103): an old JSON save (build 261205101) and a 1.9.1
+save (build 261205102) load with every field (level, board, VIP, boosters); `.gd.legacy` and `.gd.v<build>` are
+byte-identical to the original files; a second launch converts nothing. EditMode tests: 249/249.
+
+### Upgrade from 1.9.1
+1. Update the packages (all four `com.zen.*` to 1.9.2). Nothing to change in the game's code: a game that reads its
+   old data in `DataManager.OnLegacySaveLoaded` now gets it for old JSON saves too. Subscribe before the DataManager
+   loads (`[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]`).
+2. Base > Hub > Setup: a Splash of the wrong orientation shows **Replace** (portrait-only games: V98, Z02, Z03).
+3. iOS: the next export (Replace or Append) strips UnityFramework on archive; no Xcode setting to change. Check the
+   archive size: about half of a 1.9.1 build.
+4. New files next to the save, in `persistentDataPath`: `<file>.gd.legacy` (an old save, once) and up to two
+   `<file>.gd.v<build>`. Do not delete them in a "clear data" step that should keep the player's progress.
 
 ## [1.9.1] - 2026-12-05
 - **Safer upgrade from 1.8.x: no step can lose a save or stop the game.**

@@ -15,7 +15,7 @@ namespace Base.Setup
     /// DataManager: the fix moves them into the GameDatasConfig (saves are by asset name, they keep their values). A game
     /// with its own Resources/GameDatasConfig keeps it; Base's config then goes to Assets/Settings. Create copies Core's
     /// template (Templates~, portrait or landscape from the Player Settings) to Assets/Scenes; from then on the scene is
-    /// the game's.
+    /// the game's. A Splash whose ads prefab does not match the orientation is an error; Replace swaps the template in.
     /// </summary>
     internal class SplashSetupModule : ISetupModule
     {
@@ -47,6 +47,25 @@ namespace Base.Setup
                     type = MessageType.Error,
                     fixLabel = "Create",
                     fix = CreateSplash,
+                };
+                yield break;
+            }
+
+            bool portrait = IsPortraitGame();
+            bool? splashPortrait = SplashIsPortrait(splash);
+            if (splashPortrait.HasValue && splashPortrait.Value != portrait)
+            {
+                string want = portrait ? "portrait" : "landscape";
+                yield return new SetupIssue
+                {
+                    title = $"The Splash is {(splashPortrait.Value ? "portrait" : "landscape")}, the game is {want}",
+                    message = $"{Path.GetFileName(splash)} holds the {(splashPortrait.Value ? "ADsManager_Portrait" : "ADsManager")} prefab; " +
+                              $"the Player Settings allow only {want} orientations. Replace puts Base's {want} template " +
+                              $"({TemplateName(portrait)}) at Build Settings index 0 with the same build code; the old scene " +
+                              "is kept, out of the Build Settings.",
+                    type = MessageType.Error,
+                    fixLabel = "Replace",
+                    fix = () => ReplaceSplash(splash),
                 };
                 yield break;
             }
@@ -214,18 +233,86 @@ namespace Base.Setup
             return hasAds ? scenes[0].path : null;
         }
 
-        private static void CreateSplash()
+        /// <summary>
+        /// Portrait when the default orientation is portrait, or when it is Auto Rotation with only portrait
+        /// orientations allowed (V98, Z02, Z03: AutoRotation + Portrait only were read as landscape before 1.9.2).
+        /// </summary>
+        internal static bool IsPortraitGame()
         {
-            var orientation = PlayerSettings.defaultInterfaceOrientation;
-            bool portrait = orientation == UIOrientation.Portrait || orientation == UIOrientation.PortraitUpsideDown;
-            string name = portrait ? "00_SplashScreen_Portrait.unity" : "00_SplashScreen.unity";
-            string target = $"{ScenesFolder}/{name}";
+            switch (PlayerSettings.defaultInterfaceOrientation)
+            {
+                case UIOrientation.Portrait:
+                case UIOrientation.PortraitUpsideDown:
+                    return true;
+                case UIOrientation.AutoRotation:
+                    bool anyPortrait = PlayerSettings.allowedAutorotateToPortrait || PlayerSettings.allowedAutorotateToPortraitUpsideDown;
+                    bool anyLandscape = PlayerSettings.allowedAutorotateToLandscapeLeft || PlayerSettings.allowedAutorotateToLandscapeRight;
+                    return anyPortrait && !anyLandscape;
+                default:
+                    return false;
+            }
+        }
+
+        internal static string TemplateName(bool portrait) => portrait ? "00_SplashScreen_Portrait.unity" : "00_SplashScreen.unity";
+
+        /// <summary>True / false from the ads prefab the Splash holds (ADsManager_Portrait / ADsManager); null if neither.</summary>
+        internal static bool? SplashIsPortrait(string scenePath)
+        {
+            string text = File.ReadAllText(scenePath);
+            bool Has(string prefab)
+            {
+                string guid = AssetDatabase.AssetPathToGUID($"Packages/com.zen.ads/Runtime/Ads/Prefabs/{prefab}.prefab");
+                return !string.IsNullOrEmpty(guid) && text.Contains(guid);
+            }
+            if (Has("ADsManager_Portrait")) return true;
+            if (Has("ADsManager")) return false;
+            return null;
+        }
+
+        // Swaps a Splash of the wrong orientation for Base's template; the DataManager keeps the game's build code
+        // (Player Settings, which the DataManager keeps in step). The old scene stays on disk, out of the Build Settings.
+        internal static void ReplaceSplash(string oldSplash)
+        {
+            string target = CopyTemplate(IsPortraitGame());
+            var scenes = EditorBuildSettings.scenes.Where(s => s.path != target && s.path != oldSplash).ToList();
+            scenes.Insert(0, new EditorBuildSettingsScene(target, true));
+            EditorBuildSettings.scenes = scenes.ToArray();
+
+            var scene = EditorSceneManager.OpenScene(target, OpenSceneMode.Additive);
+            try
+            {
+                foreach (var root in scene.GetRootGameObjects())
+                    foreach (var dm in root.GetComponentsInChildren<DataManager>(true))
+                    {
+                        var so = new SerializedObject(dm);
+                        so.FindProperty("bundleVersion").intValue = PlayerSettings.Android.bundleVersionCode;
+                        so.ApplyModifiedPropertiesWithoutUndo();
+                    }
+                EditorSceneManager.SaveScene(scene);
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+            Debug.Log($"[Base Setup] Splash replaced: {target} at Build Settings index 0 (build code {PlayerSettings.Android.bundleVersionCode}); " +
+                      $"{oldSplash} kept, out of the Build Settings: delete it once checked.");
+        }
+
+        private static string CopyTemplate(bool portrait)
+        {
+            string target = $"{ScenesFolder}/{TemplateName(portrait)}";
             if (!File.Exists(target))
             {
                 Directory.CreateDirectory(ScenesFolder);
-                File.Copy(Path.Combine(TemplatesFolder, name), target);   // no .meta: the scene gets the game's own GUID
+                File.Copy(Path.Combine(TemplatesFolder, TemplateName(portrait)), target);   // no .meta: the scene gets the game's own GUID
                 AssetDatabase.ImportAsset(target);
             }
+            return target;
+        }
+
+        private static void CreateSplash()
+        {
+            string target = CopyTemplate(IsPortraitGame());
             var scenes = EditorBuildSettings.scenes.Where(s => s.path != target).ToList();
             scenes.Insert(0, new EditorBuildSettingsScene(target, true));
             EditorBuildSettings.scenes = scenes.ToArray();

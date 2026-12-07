@@ -174,14 +174,17 @@ public class DataManager : DataManagerBase
     private static readonly List<ISaveSection> _sections = new List<ISaveSection>();
 
     /// <summary>
-    /// Raised once, during load, when the save file was written by an older Base with BinaryFormatter.
-    /// The argument is that save as JSON with the old field names (LegacySaveReader). Base has already copied
-    /// userData and the old file is kept next to it as .gd.legacy; fill the game's own data from the JSON here
-    /// (GameData.SetItems, GameData.SetSection or the registered sections directly).
+    /// Raised once, during load, when the save file was written by an older Base: a BinaryFormatter file
+    /// (turned into JSON by LegacySaveReader) or the readable JSON of a game's old Assets/Base copy, which has no
+    /// "sections" and keeps the game's own fields (playerProfile, statistics...) at the top level. The argument
+    /// is that save as JSON with the old field names. Base has already copied userData and the old file is kept
+    /// next to it as .gd.legacy; fill the game's own data from the JSON here (GameData.SetItems,
+    /// GameData.SetSection or the registered sections directly). The save is rewritten in this Base's format at
+    /// once, so the event is not raised again.
     /// </summary>
     public static event Action<string> OnLegacySaveLoaded;
 
-    /// <summary>True when this session's data came from an older BinaryFormatter save.</summary>
+    /// <summary>True when this session's data came from an older Base's save (OnLegacySaveLoaded was raised).</summary>
     public static bool IsLegacySaveMigrated { get; private set; }
 
     public delegate void LoadedDelegate();
@@ -317,8 +320,17 @@ public class DataManager : DataManagerBase
 
         var data = LoadJson<GameData>(DebugMode.IsOn);
         string legacyJson = null;
+        string legacySource = null;
         if (data == null && SaveFileExists())
+        {
             data = LoadUnreadableSave(out legacyJson);
+            legacySource = "binary";
+        }
+        else if (data != null)
+        {
+            legacyJson = ReadOldBaseJson();
+            legacySource = "json";
+        }
 
         if (data is GameData saveData)
         {
@@ -331,7 +343,7 @@ public class DataManager : DataManagerBase
                 GameData.userData = UserData;
 
             if (legacyJson != null)
-                RaiseLegacySaveLoaded(legacyJson);
+                RaiseLegacySaveLoaded(legacyJson, legacySource);
 
             GameData.MoveLegacyItems(ItemDatas);
             foreach (var datas in ItemDatas)
@@ -348,6 +360,7 @@ public class DataManager : DataManagerBase
         }
         else if (UserData.versionCurrent != bundleVersion)
         {
+            BackupVersionSave(UserData.versionCurrent);
             UserData.isNew = false;
             UserData.versionCurrent = bundleVersion;
         }
@@ -421,7 +434,101 @@ public class DataManager : DataManagerBase
         return data;
     }
 
-    private static void RaiseLegacySaveLoaded(string json)
+    /// <summary>
+    /// The readable JSON save of a game's old Assets/Base copy loads into GameData without error, but every
+    /// field this GameData lacks (the game's own data) is dropped. Since com.zen.core 1.5.0 the save always has a
+    /// top-level "sections" key, so a save without it is an older Base's: returns its JSON for OnLegacySaveLoaded,
+    /// after keeping the file as .gd.legacy. Null for this Base's saves, or when the file cannot be read again.
+    /// </summary>
+    private static string ReadOldBaseJson()
+    {
+        var path = SaveFilePath;
+        if (!System.IO.File.Exists(path))
+            path += ".tmp";
+        try
+        {
+            var bytes = System.IO.File.ReadAllBytes(path);
+            string json;
+            using (var aes = System.Security.Cryptography.Aes.Create())
+            using (var decryptor = aes.CreateDecryptor(FileData.GetKey(), FileData.GetIV()))
+                json = System.Text.Encoding.UTF8.GetString(decryptor.TransformFinalBlock(bytes, 0, bytes.Length));
+
+            if (HasTopLevelKey(json, "sections"))
+                return null;
+
+            BackupSaveFile(path, ".legacy");
+            IsLegacySaveMigrated = true;
+            Debug.Log("DataManager: older Base's JSON save (no sections) converted");
+            return json;
+        }
+        catch (Exception ex)
+        {
+            Debug.LogException(ex);
+            return null;
+        }
+    }
+
+    /// <summary>How many saves of earlier builds are kept (<file>.gd.v<build code>).</summary>
+    public const int VersionBackups = 2;
+
+    /// <summary>
+    /// First load of a new build: copies the save the previous build wrote to <file>.gd.v<its build code>, before
+    /// this build saves anything, and keeps only the VersionBackups newest. If a build ships a bug that loses
+    /// data, a fix can read the player's data back from there.
+    /// </summary>
+    private static void BackupVersionSave(int previousBuild)
+    {
+        try
+        {
+            var path = SaveFilePath;
+            if (!System.IO.File.Exists(path))
+                path += ".tmp";
+            if (!System.IO.File.Exists(path))
+                return;
+            System.IO.File.Copy(path, SaveFilePath + ".v" + previousBuild, true);
+
+            var prefix = System.IO.Path.GetFileName(SaveFilePath) + ".v";
+            var old = System.IO.Directory.GetFiles(System.IO.Path.GetDirectoryName(SaveFilePath), prefix + "*")
+                .Select(f => (file: f, build: int.TryParse(System.IO.Path.GetFileName(f).Substring(prefix.Length), out var b) ? b : -1))
+                .Where(x => x.build >= 0)
+                .OrderByDescending(x => x.build)
+                .Skip(VersionBackups);
+            foreach (var x in old)
+                System.IO.File.Delete(x.file);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogException(ex);
+        }
+    }
+
+    /// <summary>True when the JSON object has this key at its first level (not inside a string or a nested object).</summary>
+    internal static bool HasTopLevelKey(string json, string key)
+    {
+        var quoted = "\"" + key + "\"";
+        int depth = 0;
+        for (int i = 0; i < json.Length; i++)
+        {
+            char c = json[i];
+            if (c == '"')
+            {
+                int start = i;
+                for (i++; i < json.Length && json[i] != '"'; i++)
+                    if (json[i] == '\\') i++;
+                if (depth != 1 || string.CompareOrdinal(json, start, quoted, 0, quoted.Length) != 0 || i - start + 1 != quoted.Length)
+                    continue;
+                int j = i + 1;
+                while (j < json.Length && char.IsWhiteSpace(json[j])) j++;
+                if (j < json.Length && json[j] == ':')
+                    return true;
+            }
+            else if (c == '{' || c == '[') depth++;
+            else if (c == '}' || c == ']') depth--;
+        }
+        return false;
+    }
+
+    private static void RaiseLegacySaveLoaded(string json, string source)
     {
         var result = "ok";
         try
@@ -433,7 +540,7 @@ public class DataManager : DataManagerBase
             Debug.LogException(ex);
             result = ex.GetType().Name;
         }
-        AnalyticsManager.LogEvent("save_legacy_migrated", new Dictionary<string, object> { { "result", result } });
+        AnalyticsManager.LogEvent("save_legacy_migrated", new Dictionary<string, object> { { "result", result }, { "source", source } });
     }
 
     // Copies the file to <file><suffix>; an earlier backup with that name is never overwritten.
