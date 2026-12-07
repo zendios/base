@@ -1,5 +1,16 @@
 # Changelog (com.zen.core)
 
+## [Unreleased]
+
+## [1.9.3] - 2026-12-07
+- **1.9.2 released again, through the release tools.** Same code as 1.9.2: 1.9.2 was tagged by hand, so it has no
+  GitHub Release or Base Installer, and OpenUPM's build of `com.zen.core` 1.9.2 timed out (the other three packages
+  built). Use 1.9.3; the notes of 1.9.2 below apply.
+- The 1.9.2 note on ZpasReorganize listed the wrong asset kinds; corrected below.
+
+### Upgrade from 1.9.1
+Same as 1.9.2 (below), with all four `com.zen.*` at 1.9.3.
+
 ## [1.9.2] - 2026-12-07
 - **Old JSON saves keep the game's data.** A game whose old `Assets/Base` saved readable JSON (`SaveJson`, e.g. V98,
   V13) loaded into the new `GameData` without error, and every field the new `GameData` lacks (`playerProfile`,
@@ -27,8 +38,10 @@
 - **ZpasReorganize keeps SDK, build and by-name files in place.** On a project with hand-made folders (V98) its plan
   moved the keystore, `GoogleService-Info.plist`, `google-services.json`, StreamingAssets and the TextMesh Pro shaders
   into `Art/Commons`. It now leaves alone every `Resources/`, `Editor/` and `StreamingAssets/` folder, TextMesh Pro,
-  files directly under `Assets/`, Base's Splash templates, and assets that are not art (textures, sprites, clips,
-  controllers, materials, meshes, prefabs, audio, fonts, scenes). Tests: `ZpasReorganizeTests`.
+  files directly under `Assets/`, Base's Splash templates, and every asset of a kind it does not sort (data,
+  ScriptableObjects, SDK configs, shaders). It still sorts scenes, scripts under `Assets/Scripts`, audio, fonts,
+  sprite atlases and art (textures, sprites, clips, controllers, override controllers, materials, meshes, prefabs).
+  Tests: `ZpasReorganizeTests`.
 
 Checked on V98 (Unity 6000.6.7f1, iPhone 13 Pro Max, build 261205103): an old JSON save (build 261205101) and a 1.9.1
 save (build 261205102) load with every field (level, board, VIP, boosters); `.gd.legacy` and `.gd.v<build>` are
