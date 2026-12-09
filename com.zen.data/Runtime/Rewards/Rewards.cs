@@ -105,6 +105,21 @@ namespace Base
         }
 
         /// <summary>False for a Booster / Item whose id is in no registered ItemDatas: Grant would give nothing.</summary>
+        /// <summary>The player already has it for good: Remove Ads (or VIP), VIP, an owned item. Currencies and boosters never.</summary>
+        public static bool IsOwned(Reward reward)
+        {
+            var user = DataManager.IsLoaded ? DataManager.UserData : null;
+            if (reward == null || user == null)
+                return false;
+            switch (reward.type)
+            {
+                case CurrencyType.Ad: return user.isRemovedAds || user.isVIP;
+                case CurrencyType.VIP: return user.isVIP;
+                case CurrencyType.Item: return Find(reward.id)?.isOwner == true;
+                default: return false;
+            }
+        }
+
         internal static bool CanGrant(Reward reward)
         {
             bool isItem = reward.type == CurrencyType.Booster || reward.type == CurrencyType.Item;

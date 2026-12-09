@@ -493,6 +493,9 @@ namespace Base
                         break;
                 }
             }
+            foreach (var other in buttons.ToArray())
+                if (other != null && other.productId == productId)
+                    other.HideIfNotForSale();   // a Non-Consumable just bought: nothing left to buy
         }
 
         /// <summary>The product's rewards (IAPSettings), else the button's own list (ids empty; empty by default: nothing is granted).</summary>
@@ -502,8 +505,8 @@ namespace Base
         private static List<Reward> RewardsOf(string productId, IAPButtonExtent button)
         {
             var pack = GetProduct(productId);
-            if (pack != null && pack.rewards != null && pack.rewards.Count > 0)
-                return pack.rewards;
+            if (pack != null && pack.Rewards != null && pack.Rewards.Count > 0)
+                return pack.Rewards;
             var rewards = new List<Reward>();
             if (button != null && button.rewards != null)
                 foreach (var i in button.rewards)

@@ -271,11 +271,12 @@ namespace Base.Setup
                                                          $"Remove Ads product: the Remove ADs buttons on banners / MRECs sell it. No such row = they sell {Application.identifier}.{IAPSettings.RemoveAdsSuffix}."),
                 BaseHub.Note, GUILayout.MinWidth(160));
             GUILayout.Label("Type", BaseHub.Note, GUILayout.Width(118));
-            GUILayout.Label("USD", BaseHub.Note, GUILayout.Width(58));
+            GUILayout.Label(new GUIContent("USD", "The base price tier: the stores set the local prices from it"), BaseHub.Note, GUILayout.Width(64));
             GUILayout.Label("Rewards", BaseHub.Note, GUILayout.Width(190));
             GUILayout.Space(26);
             EditorGUILayout.EndHorizontal();
 
+            settings.LinkSales();
             int remove = -1;
             for (int i = 0; i < products.arraySize; i++)
             {
@@ -283,7 +284,8 @@ namespace Base.Setup
                 var product = i < settings.products.Count ? settings.products[i] : null;
                 string id = e.FindPropertyRelative("productId").stringValue;
                 bool bad = string.IsNullOrWhiteSpace(id) || settings.products.Count(x => x != null && x.productId == id) > 1;
-                string rewards = product != null && product.rewards.Count > 0 ? product.Describe() : "";
+                string rewards = product == null || product.Rewards.Count == 0 ? ""
+                    : product.fullPrice != null ? $"Sale of {product.fullPrice.name} (-{product.SalePercent}%): {product.Describe()}" : product.Describe();
 
                 EditorGUILayout.BeginHorizontal();
                 bool isOpen = GUILayout.Toggle(open.Contains(i), GUIContent.none, EditorStyles.foldout, GUILayout.Width(14));
@@ -294,7 +296,8 @@ namespace Base.Setup
                 EditorGUILayout.PropertyField(e.FindPropertyRelative("productId"), GUIContent.none, GUILayout.MinWidth(160));
                 GUI.backgroundColor = old;
                 EditorGUILayout.PropertyField(e.FindPropertyRelative("productType"), GUIContent.none, GUILayout.Width(118));
-                EditorGUILayout.PropertyField(e.FindPropertyRelative("priceUsd"), GUIContent.none, GUILayout.Width(58));
+                var price = e.FindPropertyRelative("priceUsd");
+                price.floatValue = PricePopup(price.floatValue);
                 GUILayout.Label(new GUIContent(rewards.Length > 0 ? rewards : "none", rewards.Length > 0 ? rewards : "No rewards here: see the checks below"),
                     rewards.Length > 0 ? BaseHub.Body : BaseHub.Muted, GUILayout.Width(190));
                 if (GUILayout.Button(new GUIContent("x", "Remove this product"), EditorStyles.miniButton, GUILayout.Width(22)))
@@ -340,6 +343,24 @@ namespace Base.Setup
             EditorGUILayout.EndHorizontal();
         }
 
+        // The App Store / Google Play price points a casual game uses (x.99, and the x.49 of half-price sales).
+        private static readonly float[] PriceTiers =
+            { 0.99f, 1.49f, 1.99f, 2.49f, 2.99f, 3.99f, 4.99f, 5.99f, 6.99f, 7.49f, 7.99f, 9.99f, 12.99f, 14.99f, 19.99f, 24.99f, 29.99f, 39.99f, 49.99f, 59.99f, 79.99f, 99.99f };
+        private static readonly string[] PriceLabels = PriceTiers.Select(Price).ToArray();
+
+        private static string Price(float usd) => usd.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>The USD price as a dropdown of the store price points; a price that is not one of them stays, listed first.</summary>
+        private static float PricePopup(float usd)
+        {
+            int index = System.Array.FindIndex(PriceTiers, t => Mathf.Abs(t - usd) < 0.005f);
+            if (index >= 0)
+                return PriceTiers[EditorGUILayout.Popup(index, PriceLabels, GUILayout.Width(64))];
+            var labels = new[] { usd > 0 ? Price(usd) : "-" }.Concat(PriceLabels).ToArray();
+            int picked = EditorGUILayout.Popup(0, labels, GUILayout.Width(64));
+            return picked == 0 ? usd : PriceTiers[picked - 1];
+        }
+
         // ---- checks ----
 
         /// <summary>What is wrong or missing in the game's IAP settings, against its purchase buttons and old catalog (also shown by Base > Hub > Setup).</summary>
@@ -374,7 +395,10 @@ namespace Base.Setup
                 yield break;
             }
 
+            settings.LinkSales();
             var products = settings.products.Where(x => x != null).ToList();
+            foreach (var issue in CheckSales(settings, products))
+                yield return issue;
             int empty = products.Count(x => string.IsNullOrWhiteSpace(x.productId));
             if (empty > 0)
                 yield return new SetupIssue { type = MessageType.Error, message = $"{empty} product(s) without a Product ID: the store never gets them." };
@@ -402,30 +426,40 @@ namespace Base.Setup
                 };
 
             // IAPSettings against the purchase buttons: a product's rewards live here, the buttons only name the product.
+            var unsold = new List<IAPProduct>();
             foreach (var product in products.Where(x => !string.IsNullOrWhiteSpace(x.productId)).GroupBy(x => x.productId).Select(g => g.First()))
             {
                 var uses = buttons.Where(x => x.productId == product.productId).ToList();
                 bool isRemoveAds = product.productId == removeAdsId;
-                string key = RewardsKey(product.rewards);
+                string key = RewardsKey(product.Rewards);
                 foreach (var variant in Variants(uses).Where(x => x.RewardsKey != key))
                 {
                     var from = variant;
                     string where = $"button {from.objectName} ({from.path})";
                     yield return new SetupIssue
                     {
-                        type = product.rewards.Count == 0 ? MessageType.Warning : MessageType.Info,
-                        message = product.rewards.Count == 0
+                        type = product.Rewards.Count == 0 ? MessageType.Warning : MessageType.Info,
+                        message = product.Rewards.Count == 0
                             ? $"{product.name}: no rewards here, {where} still holds {Describe(from.rewards)}. Take them, so IAPSettings is the one place."
                             : $"{product.name}: grants {product.Describe()}; the own list of {where} ({Describe(from.rewards)}) is not used.",
-                        fixLabel = product.rewards.Count == 0 ? "Take" : "Use button's",
-                        fix = () => SetRewards(settings, product, from.rewards),
+                        fixLabel = product.Rewards.Count == 0 ? "Take" : "Use button's",
+                        fix = () => SetRewards(settings, product.fullPrice ?? product, from.rewards),
                     };
                 }
-                if (product.rewards.Count == 0 && Variants(uses).Count == 0 && !isRemoveAds)
+                if (product.Rewards.Count == 0 && Variants(uses).Count == 0 && !isRemoveAds)
                     yield return new SetupIssue { type = MessageType.Error, message = $"{product.name}: no rewards here or on a button: a purchase of {product.productId} grants nothing and is never confirmed." };
                 if (uses.Count == 0 && !isRemoveAds)
-                    yield return new SetupIssue { type = MessageType.Info, message = $"{product.name}: no purchase button sells {product.productId}" + (IapButtonScan.HasBuildScenes ? "." : " (prefabs and open scenes; Scan buttons reads the Build Settings scenes).") };
+                    unsold.Add(product);
             }
+            // one row for all of them: a game that sells from code (a shop list) has no button for any product
+            if (unsold.Count > 0)
+                yield return new SetupIssue
+                {
+                    type = MessageType.Info,
+                    title = $"{unsold.Count} product(s) have no purchase button",
+                    message = $"No purchase button sells: {string.Join(", ", unsold.Select(x => x.name))}. Fine when the game sells them from code; " +
+                              (IapButtonScan.HasBuildScenes ? "otherwise add an IAPButtonExtent." : "otherwise press Scan buttons (reads the Build Settings scenes too)."),
+                };
 
             foreach (var group in buttons.Where(x => x.productId != removeAdsId && settings.FindProduct(x.productId) == null).GroupBy(x => x.productId))
             {
@@ -441,6 +475,52 @@ namespace Base.Setup
 
             yield return new SetupIssue { type = MessageType.Info, title = $"{settings.StoreProducts().Count} product(s) go to the store",
                 message = $"The store gets: {string.Join(", ", settings.StoreProducts().Select(x => x.id))}. Each must exist in Google Play / App Store with the same id and type." };
+        }
+
+        /// <summary>Sale rows (saleOf), limited-offer dates, and the rows that still copy the rewards of a pricier row.</summary>
+        private static IEnumerable<SetupIssue> CheckSales(IAPSettings settings, List<IAPProduct> products)
+        {
+            foreach (var product in products.Where(x => !string.IsNullOrWhiteSpace(x.saleOf)))
+            {
+                if (product.fullPrice == null)
+                    yield return new SetupIssue { type = MessageType.Error, message = $"{product.name}: Sale Of \"{product.saleOf}\" is not a full-price product here " +
+                                                                                     "(no row with that id, the row itself, or another sale): it grants its own rewards." };
+                else if (product.priceUsd >= product.fullPrice.priceUsd)
+                    yield return new SetupIssue { type = MessageType.Warning, message = $"{product.name}: the sale costs {product.priceUsd:0.00} USD, not less than {product.fullPrice.name} ({product.fullPrice.priceUsd:0.00})." };
+            }
+            foreach (var product in products)
+            {
+                bool badStart = !string.IsNullOrWhiteSpace(product.startDate) && !IAPProduct.TryDate(product.startDate, out _);
+                bool badEnd = !string.IsNullOrWhiteSpace(product.endDate) && !IAPProduct.TryDate(product.endDate, out _);
+                if (badStart || badEnd)
+                    yield return new SetupIssue { type = MessageType.Error, message = $"{product.name}: {(badStart ? "Start" : "End")} Date is not yyyy-MM-dd: it is ignored and the product is always sold." };
+                else if (IAPProduct.TryDate(product.startDate, out var start) && IAPProduct.TryDate(product.endDate, out var end) && end < start)
+                    yield return new SetupIssue { type = MessageType.Error, message = $"{product.name}: End Date {product.endDate} is before Start Date {product.startDate}: it is never sold." };
+            }
+
+            // learned from the shop discounts of restored games: a sale names its full-price product instead of copying its rewards
+            var copies = products.Where(x => string.IsNullOrWhiteSpace(x.saleOf) && x.rewards.Count > 0)
+                .Select(x => (sale: x, full: products.FirstOrDefault(f => f != x && string.IsNullOrWhiteSpace(f.saleOf) && f.priceUsd > x.priceUsd
+                                                                           && !string.IsNullOrWhiteSpace(f.productId) && RewardsKey(f.rewards) == RewardsKey(x.rewards))))
+                .Where(x => x.full != null).ToList();
+            if (copies.Count > 0)
+                yield return new SetupIssue
+                {
+                    type = MessageType.Warning,
+                    title = $"{copies.Count} sale row(s) copy the rewards of a full-price row",
+                    message = $"{string.Join(", ", copies.Select(x => $"{x.sale.name} = {x.full.name}"))}. Link sets their Sale Of and empties their own " +
+                              "list, so the rewards are edited in one place (what a purchase grants stays the same).",
+                    fixLabel = "Link",
+                    fix = () => Change(settings, () =>
+                    {
+                        foreach (var (sale, full) in copies)
+                        {
+                            sale.saleOf = full.productId.Trim();
+                            sale.rewards = new List<Reward>();
+                        }
+                        settings.LinkSales();
+                    }),
+                };
         }
 
         private static void SetRewards(IAPSettings settings, IAPProduct product, List<Reward> rewards)
@@ -470,6 +550,7 @@ namespace Base.Setup
         {
             var csv = new StringBuilder();
             csv.AppendLine("Product ID,Published State,Purchase Type,Auto Translate,Locale; Title; Description,Auto Fill Prices,Price");
+            settings.LinkSales();
             foreach (var product in settings.products.Where(x => x != null && !string.IsNullOrWhiteSpace(x.productId) && x.productType != IAPProductType.Subscription))
             {
                 long micros = (long)System.Math.Round((decimal)product.priceUsd * 1000000m);

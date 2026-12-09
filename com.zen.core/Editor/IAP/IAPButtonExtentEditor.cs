@@ -53,7 +53,7 @@ namespace Base
 
                 var settings = IAPSettings.Instance;
                 var declared = settings != null ? settings.FindProduct(productId) : null;
-                if (declared != null && declared.rewards.Count > 0)
+                if (declared != null && declared.Rewards.Count > 0)
                     EditorGUILayout.HelpBox($"Grants (IAPSettings): {declared.Describe()}. The Rewards list below is not used.", MessageType.Info);
                 else if (settings != null && settings.HasProducts && !string.IsNullOrEmpty(productId))
                     EditorGUILayout.HelpBox(declared == null

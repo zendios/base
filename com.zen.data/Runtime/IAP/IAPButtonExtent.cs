@@ -178,6 +178,8 @@ namespace Base
             if (string.IsNullOrEmpty(productId))
                 return;
 
+            HideIfNotForSale();
+
             // Name, price and description of the catalog show even before the store answers (or without a store).
             ApplyPack(pack);
             ApplyCatalog();
@@ -200,6 +202,14 @@ namespace Base
         }
 
         private void OnDestroy() => IAPManager.Unregister(this);
+
+        /// <summary>Hides the button when its product is not sold today (startDate / endDate) or is a Non-Consumable the player already has.</summary>
+        internal void HideIfNotForSale()
+        {
+            var pack = Declared;
+            if (pack != null && (!pack.IsOnSale(DateTime.UtcNow) || pack.IsOwned))
+                gameObject.SetActive(false);
+        }
 
         private void OnClick() => IAPManager.Purchase(productId, this);
 
@@ -262,11 +272,13 @@ namespace Base
                 return;
             if (iconImage != null && pack.icon != null)
                 iconImage.sprite = pack.icon;
+            var settings = IAPSettings.Instance;
+            string text = settings != null ? settings.Badge(pack) : pack.badge;
             if (badgeText != null)
-                badgeText.text = pack.badge;
+                badgeText.text = text;
             var badge = badgeRoot != null ? badgeRoot : badgeText != null ? badgeText.gameObject : null;
             if (badge != null)
-                badge.SetActive(!string.IsNullOrEmpty(pack.badge));
+                badge.SetActive(!string.IsNullOrEmpty(text));
             ApplyRewards(pack);
         }
 
@@ -277,8 +289,8 @@ namespace Base
             var cells = GetComponentsInChildren<IAPRewardItem>(true);
             if (cells.Length == 0)
                 return;
-            var items = pack.rewards.Where(x => x.type == CurrencyType.Booster || x.type == CurrencyType.Item).ToList();
-            var lines = pack.rewards.Except(items).ToList();
+            var items = pack.Rewards.Where(x => x.type == CurrencyType.Booster || x.type == CurrencyType.Item).ToList();
+            var lines = pack.Rewards.Except(items).ToList();
             Fill(cells.Where(x => x.IsRow).ToList(), lines, pack, "rows");
             Fill(cells.Where(x => !x.IsRow).ToList(), items, pack, "grid cells");
         }

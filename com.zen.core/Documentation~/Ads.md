@@ -149,7 +149,10 @@ payment and the store delivers the order at the next launch).
 
 **One file holds the game's IAP: `Assets/Resources/IAPSettings.asset`, edited in Base > Hub > IAP Config.** Its
 `products` list has one `IAPProduct` per product (`name`, `productId`, `productType`, `priceUsd`, `rewards`
-(List<Reward>), `badge`, `icon`, `isOffer`). The row whose `productId` ends with `remove.ads` is the Remove Ads product: the
+(List<Reward>), `saleOf`, `badge`, `icon`, `isOffer`, `startDate`, `endDate`). A sale row names its full-price product in
+`saleOf` and grants its rewards (`IAPProduct.Rewards`; its own list is not used). `badge` may hold `{sale}` (discount
+in %) and `{value}` (% more per USD than the smallest pack of the same currency). An `IAPButtonExtent` hides outside
+`startDate`..`endDate` (UTC) and once its Non-Consumable product is owned. The row whose `productId` ends with `remove.ads` is the Remove Ads product: the
 Remove ADs buttons of banners / MRECs sell it (no such row: `<package name>.remove.ads`). `IAPManager` registers these products
 (and Remove Ads, Non-Consumable) with the store; an `IAPButtonExtent` takes name, USD price and rewards from the product
 with its `productId` (`IAPManager.GetProduct(productId)`); Booster / Item rewards with an id are then granted by

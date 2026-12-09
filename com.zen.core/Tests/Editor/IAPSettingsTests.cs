@@ -245,4 +245,94 @@ public class IAPSettingsTests
         Assert.IsFalse(HubIap.Check(settings, new List<IapButtonUse> { Button("com.game.coins") }, catalog)
             .Any(x => x.type == MessageType.Warning || x.type == MessageType.Error));
     }
+
+    // ---- sale rows, offer dates, badge numbers ----
+
+    private IAPProduct Priced(string productId, float usd, params Reward[] rewards)
+    {
+        var product = Product(productId);
+        product.priceUsd = usd;
+        product.rewards = rewards.ToList();
+        settings.products.Add(product);
+        return product;
+    }
+
+    private static Reward Hard(int amount) => new Reward { type = CurrencyType.Hard, amount = amount };
+
+    [Test]
+    public void SaleRow_GrantsTheRewardsOfItsFullPriceProduct()
+    {
+        Priced("com.game.gems_2", 1.99f, Hard(50));
+        var sale = Priced("com.game.gems_2_50", 0.99f);
+        sale.saleOf = "com.game.gems_2";
+
+        var found = settings.FindProduct("com.game.gems_2_50");
+
+        Assert.AreEqual(50, found.Rewards.Single().amount);
+        Assert.AreEqual(50, found.SalePercent);
+    }
+
+    [Test]
+    public void SaleRow_OfAMissingOrSaleProduct_KeepsItsOwnRewards()
+    {
+        var a = Priced("com.game.a", 0.99f, Hard(10));
+        a.saleOf = "com.game.missing";
+        var b = Priced("com.game.b", 0.49f, Hard(5));
+        b.saleOf = "com.game.a";   // a is a sale row itself: no chains
+
+        Assert.AreEqual(10, settings.FindProduct("com.game.a").Rewards.Single().amount);
+        Assert.AreEqual(5, settings.FindProduct("com.game.b").Rewards.Single().amount);
+        Assert.AreEqual(0, settings.FindProduct("com.game.b").SalePercent);
+    }
+
+    [Test]
+    public void ValuePercent_ComparesWithTheSmallestPackOfTheSameCurrency()
+    {
+        Priced("com.game.gems_2", 1.99f, Hard(50));
+        var big = Priced("com.game.gems_100", 99.99f, Hard(5000));
+
+        Assert.AreEqual(99, settings.ValuePercent(big));
+        Assert.AreEqual(0, settings.ValuePercent(settings.products[0]));
+    }
+
+    [Test]
+    public void Badge_FillsItsNumbers_AndHidesWhenOneIsZero()
+    {
+        Priced("com.game.gems_2", 1.99f, Hard(50));
+        var big = Priced("com.game.gems_100", 99.99f, Hard(5000));
+        var sale = Priced("com.game.gems_2_50", 0.99f);
+        sale.saleOf = "com.game.gems_2";
+        big.badge = "+{value}%";
+        sale.badge = "-{sale}%";
+        settings.products[0].badge = "+{value}%";
+
+        Assert.AreEqual("+99%", settings.Badge(big));
+        Assert.AreEqual("-50%", settings.Badge(sale));
+        Assert.AreEqual("", settings.Badge(settings.products[0]));
+    }
+
+    [Test]
+    public void IsOnSale_BetweenItsDates_BothDaysIncluded()
+    {
+        var offer = Product("com.game.xmas");
+        offer.startDate = "2026-12-20";
+        offer.endDate = "2026-12-26";
+
+        Assert.IsFalse(offer.IsOnSale(new System.DateTime(2026, 12, 19, 23, 0, 0)));
+        Assert.IsTrue(offer.IsOnSale(new System.DateTime(2026, 12, 20)));
+        Assert.IsTrue(offer.IsOnSale(new System.DateTime(2026, 12, 26, 23, 59, 0)));
+        Assert.IsFalse(offer.IsOnSale(new System.DateTime(2026, 12, 27)));
+        Assert.IsTrue(Product("com.game.coins").IsOnSale(System.DateTime.UtcNow));
+    }
+
+    [Test]
+    public void Check_OffersToLink_SaleRowsThatCopyTheirRewards()
+    {
+        Priced("com.game.gems_2", 1.99f, Hard(50));
+        Priced("com.game.gems_2_50", 0.99f, Hard(50));
+
+        var issue = HubIap.Check(settings, NoButtons, NoCatalog).Single(x => x.fixLabel == "Link");
+
+        Assert.That(issue.title, Does.Contain("1 sale row"));
+    }
 }

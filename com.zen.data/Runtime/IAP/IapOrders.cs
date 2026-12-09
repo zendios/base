@@ -56,9 +56,9 @@ namespace Base
             var result = new List<CurrencyType>();
             if (isRemoveAdsProduct)
                 result.Add(CurrencyType.Ad);
-            if (product == null || product.productType != IAPProductType.NonConsumable || product.rewards == null)
+            if (product == null || product.productType != IAPProductType.NonConsumable || product.Rewards == null)
                 return result;
-            foreach (var reward in product.rewards)
+            foreach (var reward in product.Rewards)
                 if (reward != null && (reward.type == CurrencyType.Ad || reward.type == CurrencyType.VIP) && !result.Contains(reward.type))
                     result.Add(reward.type);
             return result;

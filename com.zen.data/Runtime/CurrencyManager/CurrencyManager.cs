@@ -217,20 +217,44 @@ public class CurrencyManager : MonoBehaviour
 #if UNITY_EDITOR
             if (instance == null && !Application.isPlaying)
             {
-                var inScene = FindAnyObjectByType<CurrencyManager>(FindObjectsInactive.Include);
-                if (inScene != null)
-                    return inScene;
-                foreach (var guid in UnityEditor.AssetDatabase.FindAssets("t:Prefab CurrencyManager"))
+                // the search costs milliseconds and editor windows ask on every repaint (Base > Hub > IAP Config):
+                // found once, searched again only after the scene or the project changes
+                if (!editorSourceFound)
                 {
-                    var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid));
-                    if (prefab != null && prefab.TryGetComponent(out CurrencyManager found))
-                        return found;
+                    editorSource = FindEditorSource();
+                    editorSourceFound = true;
+                    UnityEditor.EditorApplication.hierarchyChanged -= ForgetEditorSource;
+                    UnityEditor.EditorApplication.hierarchyChanged += ForgetEditorSource;
+                    UnityEditor.EditorApplication.projectChanged -= ForgetEditorSource;
+                    UnityEditor.EditorApplication.projectChanged += ForgetEditorSource;
                 }
+                return editorSource;
             }
 #endif
             return instance;
         }
     }
+
+#if UNITY_EDITOR
+    private static CurrencyManager editorSource;
+    private static bool editorSourceFound;
+
+    private static void ForgetEditorSource() => editorSourceFound = false;
+
+    private static CurrencyManager FindEditorSource()
+    {
+        var inScene = FindAnyObjectByType<CurrencyManager>(FindObjectsInactive.Include);
+        if (inScene != null)
+            return inScene;
+        foreach (var guid in UnityEditor.AssetDatabase.FindAssets("t:Prefab CurrencyManager"))
+        {
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid));
+            if (prefab != null && prefab.TryGetComponent(out CurrencyManager found))
+                return found;
+        }
+        return null;
+    }
+#endif
 
     /// <summary>The display name of a currency: SoftName / HardName; any other type: its enum name.</summary>
     public static string NameOf(CurrencyType type)

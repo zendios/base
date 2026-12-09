@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+## [1.9.5] - 2026-12-09
+- **IAP sale rows name their full-price product** (`IAPProduct.saleOf`) instead of copying its rewards: the sale grants
+  the full-price rewards (`IAPProduct.Rewards`), so a change is made in one place. Base > Hub > IAP Config finds the
+  rows that still copy the rewards of a pricier row and links them with one **Link** (what a purchase grants stays
+  the same). Learned from the shop discounts of a restored game (a discount id points to its pack).
+- **Badge numbers:** `{sale}` (the discount against the full price) and `{value}` (how much more per USD than the
+  smallest pack of the same currency) in `IAPProduct.badge`: `"-{sale}%"` shows `-50%`, `"+{value}%"` shows `+99%`;
+  a badge whose number is 0 is hidden. `IAPSettings.Badge / ValuePercent`, `IAPProduct.SalePercent`.
+- **Limited offers:** `IAPProduct.startDate` / `endDate` (UTC, `yyyy-MM-dd`, both days included, empty = always). The
+  product's `IAPButtonExtent` hides outside them; the Hub reports unreadable or reversed dates.
+- **A Non-Consumable the player already owns hides its buttons** (`IAPProduct.IsOwned`: every reward is Remove Ads,
+  VIP or an owned item, and the player has it), at start and right after the purchase. Consumables never hide.
+- **IAP Config: the USD price is a dropdown of the store price points** (0.99 … 99.99, with the x.49 of half-price
+  sales); a price that is not one of them is kept.
+- **IAP Config / Setup: one row for the products without a purchase button** instead of one row each (a game that sells
+  from code listed every product).
+- **The Hub no longer lags on IAP Config:** `CurrencyManager`'s currency names searched the scene and the prefabs on
+  each call in the Editor (500 ms per repaint with 23 products); the CurrencyManager found is kept until the scene or
+  the project changes.
+
 ## [1.9.4] - 2026-12-07
 - **Splash of the wrong orientation: a warning, and Replace keeps the game's settings.** 1.9.2 reported it as an error
   that hid the other Splash checks, and Replace put a fresh template in with only the build code: the DataManager lost
