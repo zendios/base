@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [1.9.7] - 2026-12-09
+- **Base > Hub > Setup > Unused packages reads more uses** (a Fable 5.2 audit on V19):
+  - a package needed only by packages removed too is unused ("needed only by X, removed too"); the reason shown for
+    a package in use is its own use, not a package that goes;
+  - baked occlusion (Umbra), LightProbeGroup (TetGen), Unity Analytics switched on in Project Settings, and an
+    assembly named in a string of the game's code (`Type.GetType`, reflection) count as uses;
+  - any asset of a package referenced from the game counts (prefab, shader, material...), not only its scripts;
+    Project Settings and materials, animations, sprite atlases are read too;
+  - a reference an asmdef makes only through a versionDefine (InputSystem → XR) is optional: listed unused, not
+    ticked;
+  - binary assets not read and plugin DLLs whose modules are not known are now shown.
+
 ## [1.9.6] - 2026-12-09
 - **Purchase buttons check their product again when it can change:** after a grant, after Restore purchases, when the
   save loads and when a button shows (a shop opens). A button Base hid (offer dates, an owned Non-Consumable) comes
