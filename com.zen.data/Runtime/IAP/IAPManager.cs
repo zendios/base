@@ -42,6 +42,7 @@ namespace Base
         private Coroutine dataWait;
         private bool isConnecting;
         private bool isRestoring;
+        private bool refreshButtons;        // RefreshButtonsSoon was asked: done in LateUpdate, outside any OnEnable
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
@@ -63,6 +64,8 @@ namespace Base
             Instance = this;
 
             DontDestroyOnLoad(Instance);
+            DataManager.OnLoaded -= RefreshButtonsSoon;
+            DataManager.OnLoaded += RefreshButtonsSoon;   // owned products are known once the save is loaded
 
             store = UnityIAPServices.StoreController();
             store.OnStoreConnected += OnStoreConnected;
@@ -79,7 +82,10 @@ namespace Base
 
         private void OnDestroy()
         {
-            if (Instance != this || store == null)
+            if (Instance != this)
+                return;
+            DataManager.OnLoaded -= RefreshButtonsSoon;
+            if (store == null)
                 return;
             store.OnStoreConnected -= OnStoreConnected;
             store.OnStoreDisconnected -= OnStoreDisconnected;
@@ -90,6 +96,27 @@ namespace Base
             store.OnPurchaseFailed -= OnPurchaseFailed;
             store.OnPurchasesFetched -= OnPurchasesFetched;
             store.OnPurchasesFetchFailed -= OnPurchasesFetchFailed;
+        }
+
+        private void LateUpdate()
+        {
+            if (!refreshButtons)
+                return;
+            refreshButtons = false;
+            foreach (var button in buttons.ToArray())
+                if (button != null)
+                    button.RefreshForSale();
+        }
+
+        /// <summary>
+        /// Every purchase button checks again (next LateUpdate) whether its product is sold now: dates, a Non-Consumable
+        /// the player owns. Base calls it after a grant, a restore, the save load, and when a button shows. A game calls it
+        /// when it opens a popup whose only purchase button may be hidden (a limited offer that starts today).
+        /// </summary>
+        public static void RefreshButtonsSoon()
+        {
+            if (Instance != null)
+                Instance.refreshButtons = true;
         }
 
         // The store was not reachable at launch (offline): try again when the player comes back to the game.
@@ -188,6 +215,15 @@ namespace Base
         /// </summary>
         public static bool Purchase(string productId, IAPButtonExtent source = null)
         {
+            // a button can still be on screen past the offer's last day, or after the product was bought elsewhere
+            var declared = GetProduct(productId);
+            if (declared != null && (!declared.IsOnSale(DateTime.UtcNow) || declared.IsOwned))
+            {
+                AdToast.ShowNotice(declared.IsOwned ? "You already own this." : "This offer has ended.");
+                RefreshButtonsSoon();
+                return false;
+            }
+
             var manager = Instance;
             var product = manager != null && !string.IsNullOrEmpty(productId) ? manager.store.GetProductById(productId) : null;
             if (product == null)
@@ -372,6 +408,7 @@ namespace Base
                 }
             }
             fetched = null;
+            RefreshButtonsSoon();   // Remove Ads / VIP back: their shop buttons hide
 
             if (changed)
             {
@@ -493,9 +530,7 @@ namespace Base
                         break;
                 }
             }
-            foreach (var other in buttons.ToArray())
-                if (other != null && other.productId == productId)
-                    other.HideIfNotForSale();   // a Non-Consumable just bought: nothing left to buy
+            RefreshButtonsSoon();   // a Non-Consumable just bought hides its buttons, and those of its sale / full-price row
         }
 
         /// <summary>The product's rewards (IAPSettings), else the button's own list (ids empty; empty by default: nothing is granted).</summary>

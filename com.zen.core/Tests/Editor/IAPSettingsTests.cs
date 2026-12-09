@@ -335,4 +335,148 @@ public class IAPSettingsTests
 
         Assert.That(issue.title, Does.Contain("1 sale row"));
     }
+
+    [Test]
+    public void Link_ThreeRowsWithTheSameRewards_BothSalesGoToTheFullPrice()
+    {
+        Priced("com.game.gems_mid", 1.99f, Hard(50));   // listed before the full price on purpose
+        Priced("com.game.gems", 2.99f, Hard(50));
+        Priced("com.game.gems_low", 0.99f, Hard(50));
+
+        HubIap.Check(settings, NoButtons, NoCatalog).Single(x => x.fixLabel == "Link").fix();
+
+        Assert.AreEqual("com.game.gems", settings.FindProduct("com.game.gems_mid").saleOf);
+        Assert.AreEqual("com.game.gems", settings.FindProduct("com.game.gems_low").saleOf);
+        Assert.AreEqual(50, settings.FindProduct("com.game.gems_low").Rewards.Single().amount);
+        Assert.AreEqual(50, settings.FindProduct("com.game.gems_mid").Rewards.Single().amount);
+    }
+
+    [Test]
+    public void ValuePercent_IgnoresBundles()
+    {
+        Priced("com.game.gems_2", 1.99f, Hard(50));
+        Priced("com.game.bundle", 4.99f, new Reward { type = CurrencyType.Ad, amount = 1 }, Hard(50));   // 10 gems / USD
+        var big = Priced("com.game.gems_100", 99.99f, Hard(5000));
+
+        Assert.AreEqual(99, settings.ValuePercent(big));
+    }
+
+    [Test]
+    public void FindProduct_AndSaleOf_IgnoreStraySpaces()
+    {
+        Priced(" com.game.gems_2 ", 1.99f, Hard(50));
+        var sale = Priced("com.game.gems_2_50", 0.99f);
+        sale.saleOf = "com.game.gems_2";
+
+        Assert.IsNotNull(settings.FindProduct("com.game.gems_2"));
+        Assert.AreEqual(50, settings.FindProduct("com.game.gems_2_50").Rewards.Single().amount);
+    }
+
+    [Test]
+    public void Check_SaleOfAnotherType_IsAnError_WithAFix()
+    {
+        var full = Priced("com.game.vip", 9.99f, new Reward { type = CurrencyType.VIP, amount = 1 });
+        full.productType = IAPProductType.NonConsumable;
+        var sale = Priced("com.game.vip_50", 4.99f);
+        sale.saleOf = "com.game.vip";
+
+        var issue = HubIap.Check(settings, NoButtons, NoCatalog).Single(x => x.fixLabel == "Make NonConsumable");
+        Assert.AreEqual(MessageType.Error, issue.type);
+
+        issue.fix();
+        Assert.AreEqual(IAPProductType.NonConsumable, sale.productType);
+    }
+
+    [Test]
+    public void Import_NeverFillsTheOwnListOfASaleRow()
+    {
+        Priced("com.game.gems_2", 1.99f, Hard(50));
+        var sale = Priced("com.game.gems_2_50", 0.99f);
+        sale.saleOf = "com.game.gems_2";
+
+        HubIap.Import(settings, NoCatalog, NoPacks, new List<IapButtonUse> { Button("com.game.gems_2_50", Hard(50)) });
+
+        Assert.AreEqual(0, sale.rewards.Count);
+        Assert.AreEqual(50, settings.FindProduct("com.game.gems_2_50").Rewards.Single().amount);
+    }
+
+    [Test]
+    public void Check_SaleRow_NoButtonRewardsFix()
+    {
+        Priced("com.game.gems_2", 1.99f, Hard(50));
+        var sale = Priced("com.game.gems_2_50", 0.99f);
+        sale.saleOf = "com.game.gems_2";
+
+        var issues = HubIap.Check(settings, new List<IapButtonUse> { Button("com.game.gems_2_50", Hard(70)) }, NoCatalog).ToList();
+
+        Assert.IsFalse(issues.Any(x => x.fixLabel == "Use button's" || x.fixLabel == "Take"));
+    }
+
+#if USE_IN_APP_PURCHASE
+    // ---- purchase buttons: hidden while their product is not sold, shown again when it is ----
+
+    private static readonly System.Reflection.FieldInfo SettingsInstance =
+        typeof(IAPSettings).GetField("instance", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+
+    private IAPButtonExtent BuyButton(string productId)
+    {
+        SettingsInstance.SetValue(null, settings);   // IAPSettings.Instance = this test's settings
+        var go = new GameObject("Buy " + productId);
+        var button = go.AddComponent<IAPButtonExtent>();
+        button.productId = productId;
+        return button;
+    }
+
+    [TearDown]
+    public void ForgetTestSettings() => SettingsInstance.SetValue(null, null);
+
+    [Test]
+    public void Button_HidesOutsideItsDates_AndComesBack()
+    {
+        var offer = Priced("com.game.offer", 1.99f, Hard(50));
+        offer.endDate = System.DateTime.UtcNow.AddDays(-1).ToString("yyyy-MM-dd");
+        var button = BuyButton("com.game.offer");
+        try
+        {
+            button.RefreshForSale();
+            Assert.IsFalse(button.gameObject.activeSelf, "hidden after its last day");
+
+            offer.endDate = System.DateTime.UtcNow.AddDays(1).ToString("yyyy-MM-dd");
+            button.RefreshForSale();
+            Assert.IsTrue(button.gameObject.activeSelf, "shown again while sold");
+        }
+        finally
+        {
+            Object.DestroyImmediate(button.gameObject);
+        }
+    }
+
+    [Test]
+    public void Button_TheGameHid_StaysHidden()
+    {
+        Priced("com.game.coins", 1.99f, Soft(500));
+        var button = BuyButton("com.game.coins");
+        try
+        {
+            button.gameObject.SetActive(false);   // the game's own choice
+            button.RefreshForSale();
+            Assert.IsFalse(button.gameObject.activeSelf);
+        }
+        finally
+        {
+            Object.DestroyImmediate(button.gameObject);
+        }
+    }
+
+    [Test]
+    public void Purchase_OfAnEndedOffer_IsRefused()
+    {
+        var offer = Priced("com.game.offer", 1.99f, Hard(50));
+        offer.endDate = "2020-01-01";
+        SettingsInstance.SetValue(null, settings);
+
+        UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;   // the toast may log without a canvas in edit mode
+        Assert.IsFalse(IAPManager.Purchase("com.game.offer"));
+    }
+#endif
 }

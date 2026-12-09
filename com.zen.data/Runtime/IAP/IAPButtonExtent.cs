@@ -46,6 +46,7 @@ namespace Base
         public List<IAPReward> rewards = new List<IAPReward>();
 
         private Product product;
+        private bool hiddenByBase;          // RefreshForSale hid it: shown again when the product is sold again
         private ProductCatalog catalog;
         private bool isCatalogLoaded;
 
@@ -178,7 +179,7 @@ namespace Base
             if (string.IsNullOrEmpty(productId))
                 return;
 
-            HideIfNotForSale();
+            RefreshForSale();
 
             // Name, price and description of the catalog show even before the store answers (or without a store).
             ApplyPack(pack);
@@ -197,18 +198,31 @@ namespace Base
 
         private void OnEnable()
         {
+            IAPManager.RefreshButtonsSoon();   // a shop opens: its other buttons (some hidden) check their product again
             if (product != null)
                 AnalyticsManager.LogIAP(name, productId, IAPStatus.Show, localizedPrice, isoCurrencyCode);
         }
 
         private void OnDestroy() => IAPManager.Unregister(this);
 
-        /// <summary>Hides the button when its product is not sold today (startDate / endDate) or is a Non-Consumable the player already has.</summary>
-        internal void HideIfNotForSale()
+        /// <summary>
+        /// Hides the button while its product is not sold (outside startDate..endDate, or a Non-Consumable the player
+        /// owns) and shows it again when it is: only a button Base hid, never one the game hid.
+        /// </summary>
+        internal void RefreshForSale()
         {
             var pack = Declared;
-            if (pack != null && (!pack.IsOnSale(DateTime.UtcNow) || pack.IsOwned))
+            bool sold = pack == null || (pack.IsOnSale(DateTime.UtcNow) && !pack.IsOwned);
+            if (!sold && gameObject.activeSelf)
+            {
+                hiddenByBase = true;
                 gameObject.SetActive(false);
+            }
+            else if (sold && hiddenByBase)
+            {
+                hiddenByBase = false;
+                gameObject.SetActive(true);
+            }
         }
 
         private void OnClick() => IAPManager.Purchase(productId, this);

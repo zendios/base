@@ -50,10 +50,14 @@ namespace Base
 
         /// <summary>The discount of a sale row against its full-price product, in percent (50 = half price); 0 = not a sale.</summary>
         public int SalePercent =>
-            fullPrice != null && fullPrice.priceUsd > 0 && priceUsd < fullPrice.priceUsd ? Mathf.RoundToInt(100f * (1f - priceUsd / fullPrice.priceUsd)) : 0;
+            fullPrice != null && fullPrice.priceUsd > 0 && priceUsd < fullPrice.priceUsd
+                ? Mathf.RoundToInt(100f * (1f - priceUsd / fullPrice.priceUsd))
+                : 0;
 
-        /// <summary>A Non-Consumable whose every reward the player already has (Remove Ads, VIP, owned items): nothing left to buy.</summary>
-        public bool IsOwned => productType == IAPProductType.NonConsumable && Rewards.Count > 0 && Rewards.All(global::Base.Rewards.IsOwned);
+        /// <summary>A Non-Consumable whose every reward the player already has (Remove Ads, VIP, owned items): nothing
+        /// left to buy.</summary>
+        public bool IsOwned =>
+            productType == IAPProductType.NonConsumable && Rewards.Count > 0 && Rewards.All(global::Base.Rewards.IsOwned);
 
         /// <summary>Sold on this day (UTC): inside startDate..endDate, both included; an empty or unreadable date is no limit.</summary>
         public bool IsOnSale(DateTime utcNow) =>
@@ -126,8 +130,12 @@ namespace Base
             return product;
         }
 
-        private IAPProduct Find(string productId) =>
-            string.IsNullOrEmpty(productId) || products == null ? null : products.Find(x => x != null && x.productId == productId);
+        // ids compare trimmed: a stray space in the table must not break a lookup or a sale link
+        private IAPProduct Find(string productId)
+        {
+            string id = productId?.Trim();
+            return string.IsNullOrEmpty(id) || products == null ? null : products.Find(x => x != null && x.productId?.Trim() == id);
+        }
 
         // sale rows find their full-price product when the asset loads and after each edit, so code that walks
         // products (a game's shop list) gets the right Rewards too
@@ -152,8 +160,9 @@ namespace Base
         }
 
         /// <summary>
-        /// How much more the product gives per USD than the smallest full-price pack of the same currency, in percent
-        /// (from its first Soft / Hard reward and the USD prices); 0 when it is that pack or has no currency.
+        /// How much more the product gives per USD than the worst-value full-price pack of the same currency, in percent
+        /// (from its first Soft / Hard reward and the USD prices). Only packs that give that currency alone are compared: a
+        /// bundle (Remove Ads + 50 gems) is not a gem price. 0 when it is the worst value or has no currency.
         /// </summary>
         public int ValuePercent(IAPProduct product)
         {
@@ -165,9 +174,8 @@ namespace Base
             {
                 if (other == null || !string.IsNullOrWhiteSpace(other.saleOf) || other.priceUsd <= 0 || other.rewards == null)
                     continue;
-                var same = other.rewards.FirstOrDefault(x => x != null && x.type == reward.type);
-                if (same != null)
-                    lowest = Mathf.Min(lowest, same.amount / other.priceUsd);
+                if (other.rewards.Count == 1 && other.rewards[0] != null && other.rewards[0].type == reward.type)
+                    lowest = Mathf.Min(lowest, other.rewards[0].amount / other.priceUsd);
             }
             return lowest > 0 ? Mathf.RoundToInt(100f * (rate / lowest - 1f)) : 0;
         }

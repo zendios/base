@@ -2,6 +2,29 @@
 
 ## [Unreleased]
 
+## [1.9.6] - 2026-12-09
+- **Purchase buttons check their product again when it can change:** after a grant, after Restore purchases, when the
+  save loads and when a button shows (a shop opens). A button Base hid (offer dates, an owned Non-Consumable) comes
+  back when the product is sold again; a button the game hid stays hidden. 1.9.5 hid only at Start and only the
+  buttons of the product just bought: the full-price button of a bought sale stayed buyable, and Remove Ads / VIP
+  buttons stayed after a restore.
+  A game that opens a popup whose only purchase button may be hidden (an offer that starts today) calls
+  `IAPManager.RefreshButtonsSoon()`.
+- **`IAPManager.Purchase` refuses a product past its offer dates or already owned** (toast), for a button still on
+  screen.
+- **Base > Hub > IAP Config, Link:** a sale row links to the most expensive row with the same rewards. With three such
+  rows (2.99, 1.99, 0.99) 1.9.5 could link 0.99 to 1.99, itself a sale, and the 0.99 product granted nothing.
+- **A sale row of another type than its full-price row is an error** (with a fix): a Consumable sale of a
+  Non-Consumable Remove Ads was granted but never restored or hidden.
+- **`{value}` compares with packs that give the currency alone:** a bundle (Remove Ads + 50 gems) made every gem pack
+  look +150%.
+- **IAP Config:** "Add product" no longer copies Sale Of and the dates of the last row; opening the tab no longer
+  rounds a price that is not a store price point; more price points (0.49, 3.49, 4.49, 8.99, 149.99, 199.99) and the
+  exact price in the open row; no "Use button's" fix on a sale row (it would have changed the full-price rewards);
+  Import does not fill the own list of a sale row.
+- **Product ids compare trimmed** (lookup and Sale Of); `Rewards.IsOwned` no longer logs an error for an item without
+  an id.
+
 ## [1.9.5] - 2026-12-09
 - **IAP sale rows name their full-price product** (`IAPProduct.saleOf`) instead of copying its rewards: the sale grants
   the full-price rewards (`IAPProduct.Rewards`), so a change is made in one place. Base > Hub > IAP Config finds the

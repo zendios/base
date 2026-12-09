@@ -104,8 +104,8 @@ namespace Base
                 CurrencyManager.TotalSoft += amount;
         }
 
-        /// <summary>False for a Booster / Item whose id is in no registered ItemDatas: Grant would give nothing.</summary>
-        /// <summary>The player already has it for good: Remove Ads (or VIP), VIP, an owned item. Currencies and boosters never.</summary>
+        /// <summary>The player already has it for good: Remove Ads (or VIP), VIP, an owned item. Currencies and
+        /// boosters never; an item without an id (the game grants it) never.</summary>
         public static bool IsOwned(Reward reward)
         {
             var user = DataManager.IsLoaded ? DataManager.UserData : null;
@@ -115,11 +115,12 @@ namespace Base
             {
                 case CurrencyType.Ad: return user.isRemovedAds || user.isVIP;
                 case CurrencyType.VIP: return user.isVIP;
-                case CurrencyType.Item: return Find(reward.id)?.isOwner == true;
+                case CurrencyType.Item: return !string.IsNullOrEmpty(reward.id) && FindQuiet(reward.id)?.isOwner == true;
                 default: return false;
             }
         }
 
+        /// <summary>False for a Booster / Item whose id is in no registered ItemDatas: Grant would give nothing.</summary>
         internal static bool CanGrant(Reward reward)
         {
             bool isItem = reward.type == CurrencyType.Booster || reward.type == CurrencyType.Item;
@@ -128,13 +129,21 @@ namespace Base
 
         private static ItemData Find(string id)
         {
+            var item = FindQuiet(id);
+            if (item == null)
+                Debug.LogError("[Rewards] no item \"" + id + "\" in GameDatasConfig.");
+            return item;
+        }
+
+        // the lookup without the error: asking whether an item is owned is not a failure
+        private static ItemData FindQuiet(string id)
+        {
             foreach (var datas in DataManager.ItemDatas)
             {
                 var item = datas.Find(id);
                 if (item != null)
                     return item;
             }
-            Debug.LogError("[Rewards] no item \"" + id + "\" in GameDatasConfig.");
             return null;
         }
     }

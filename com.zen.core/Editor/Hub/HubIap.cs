@@ -26,8 +26,9 @@ namespace Base.Setup
         private const string CsvPath = "Documents/Store/google_play_iap.csv";
         private const string OldCatalogResource = "IAPProductCatalog";
 
-        // An open row shows the other fields of IAPProduct (a new field appears here without touching this tab).
-        private static readonly string[] RowFields = { "name", "productId", "productType", "priceUsd" };
+        // An open row shows the other fields of IAPProduct (a new field appears here without touching this tab), and the
+        // exact USD price: the row's dropdown only has the store price points
+        private static readonly string[] RowFields = { "name", "productId", "productType" };
         private static readonly List<string> DetailFields = typeof(IAPProduct).GetFields(BindingFlags.Public | BindingFlags.Instance)
             .Select(f => f.Name).Where(n => !RowFields.Contains(n)).ToList();
 
@@ -198,7 +199,7 @@ namespace Base.Setup
                     product.badge = pack.badge;
                 if (product.icon == null)
                     product.icon = pack.icon;
-                if (product.rewards.Count == 0 && pack.rewards != null)
+                if (product.rewards.Count == 0 && string.IsNullOrWhiteSpace(product.saleOf) && pack.rewards != null)
                     product.rewards = Copy(pack.rewards);
             }
 
@@ -206,7 +207,7 @@ namespace Base.Setup
             {
                 var product = FindOrAdd(settings, group.Key, ref added, out _);
                 var variants = Variants(group);
-                if (product.rewards.Count == 0 && variants.Count == 1)
+                if (product.rewards.Count == 0 && string.IsNullOrWhiteSpace(product.saleOf) && variants.Count == 1)
                     product.rewards = Copy(variants[0].rewards);
             }
 
@@ -283,7 +284,7 @@ namespace Base.Setup
                 var e = products.GetArrayElementAtIndex(i);
                 var product = i < settings.products.Count ? settings.products[i] : null;
                 string id = e.FindPropertyRelative("productId").stringValue;
-                bool bad = string.IsNullOrWhiteSpace(id) || settings.products.Count(x => x != null && x.productId == id) > 1;
+                bool bad = string.IsNullOrWhiteSpace(id) || settings.products.Count(x => x != null && x.productId?.Trim() == id.Trim()) > 1;
                 string rewards = product == null || product.Rewards.Count == 0 ? ""
                     : product.fullPrice != null ? $"Sale of {product.fullPrice.name} (-{product.SalePercent}%): {product.Describe()}" : product.Describe();
 
@@ -297,7 +298,9 @@ namespace Base.Setup
                 GUI.backgroundColor = old;
                 EditorGUILayout.PropertyField(e.FindPropertyRelative("productType"), GUIContent.none, GUILayout.Width(118));
                 var price = e.FindPropertyRelative("priceUsd");
-                price.floatValue = PricePopup(price.floatValue);
+                float picked = PricePopup(price.floatValue);
+                if (picked != price.floatValue)   // only a choice writes: opening the tab never rounds a price
+                    price.floatValue = picked;
                 GUILayout.Label(new GUIContent(rewards.Length > 0 ? rewards : "none", rewards.Length > 0 ? rewards : "No rewards here: see the checks below"),
                     rewards.Length > 0 ? BaseHub.Body : BaseHub.Muted, GUILayout.Width(190));
                 if (GUILayout.Button(new GUIContent("x", "Remove this product"), EditorStyles.miniButton, GUILayout.Width(22)))
@@ -337,6 +340,10 @@ namespace Base.Setup
                 e.FindPropertyRelative("badge").stringValue = "";
                 e.FindPropertyRelative("icon").objectReferenceValue = null;
                 e.FindPropertyRelative("isOffer").boolValue = false;
+                // the new element is a copy of the last row: a sale or a limited offer would be copied too
+                e.FindPropertyRelative("saleOf").stringValue = "";
+                e.FindPropertyRelative("startDate").stringValue = "";
+                e.FindPropertyRelative("endDate").stringValue = "";
                 open.Add(i);
             }
             GUILayout.FlexibleSpace();
@@ -344,8 +351,12 @@ namespace Base.Setup
         }
 
         // The App Store / Google Play price points a casual game uses (x.99, and the x.49 of half-price sales).
+        // Another price: the exact field of the open row (Price Usd).
         private static readonly float[] PriceTiers =
-            { 0.99f, 1.49f, 1.99f, 2.49f, 2.99f, 3.99f, 4.99f, 5.99f, 6.99f, 7.49f, 7.99f, 9.99f, 12.99f, 14.99f, 19.99f, 24.99f, 29.99f, 39.99f, 49.99f, 59.99f, 79.99f, 99.99f };
+        {
+            0.49f, 0.99f, 1.49f, 1.99f, 2.49f, 2.99f, 3.49f, 3.99f, 4.49f, 4.99f, 5.99f, 6.99f, 7.49f, 7.99f, 8.99f, 9.99f,
+            12.99f, 14.99f, 19.99f, 24.99f, 29.99f, 39.99f, 49.99f, 59.99f, 79.99f, 99.99f, 149.99f, 199.99f,
+        };
         private static readonly string[] PriceLabels = PriceTiers.Select(Price).ToArray();
 
         private static string Price(float usd) => usd.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
@@ -355,7 +366,10 @@ namespace Base.Setup
         {
             int index = System.Array.FindIndex(PriceTiers, t => Mathf.Abs(t - usd) < 0.005f);
             if (index >= 0)
-                return PriceTiers[EditorGUILayout.Popup(index, PriceLabels, GUILayout.Width(64))];
+            {
+                int next = EditorGUILayout.Popup(index, PriceLabels, GUILayout.Width(64));
+                return next == index ? usd : PriceTiers[next];
+            }
             var labels = new[] { usd > 0 ? Price(usd) : "-" }.Concat(PriceLabels).ToArray();
             int picked = EditorGUILayout.Popup(0, labels, GUILayout.Width(64));
             return picked == 0 ? usd : PriceTiers[picked - 1];
@@ -432,7 +446,7 @@ namespace Base.Setup
                 var uses = buttons.Where(x => x.productId == product.productId).ToList();
                 bool isRemoveAds = product.productId == removeAdsId;
                 string key = RewardsKey(product.Rewards);
-                foreach (var variant in Variants(uses).Where(x => x.RewardsKey != key))
+                foreach (var variant in Variants(uses).Where(x => x.RewardsKey != key && product.fullPrice == null))
                 {
                     var from = variant;
                     string where = $"button {from.objectName} ({from.path})";
@@ -443,7 +457,7 @@ namespace Base.Setup
                             ? $"{product.name}: no rewards here, {where} still holds {Describe(from.rewards)}. Take them, so IAPSettings is the one place."
                             : $"{product.name}: grants {product.Describe()}; the own list of {where} ({Describe(from.rewards)}) is not used.",
                         fixLabel = product.Rewards.Count == 0 ? "Take" : "Use button's",
-                        fix = () => SetRewards(settings, product.fullPrice ?? product, from.rewards),
+                        fix = () => SetRewards(settings, product, from.rewards),
                     };
                 }
                 if (product.Rewards.Count == 0 && Variants(uses).Count == 0 && !isRemoveAds)
@@ -485,6 +499,16 @@ namespace Base.Setup
                 if (product.fullPrice == null)
                     yield return new SetupIssue { type = MessageType.Error, message = $"{product.name}: Sale Of \"{product.saleOf}\" is not a full-price product here " +
                                                                                      "(no row with that id, the row itself, or another sale): it grants its own rewards." };
+                else if (product.productType != product.fullPrice.productType)
+                    yield return new SetupIssue
+                    {
+                        type = MessageType.Error,
+                        message = $"{product.name} is {product.productType}, its full price {product.fullPrice.name} is " +
+                                  $"{product.fullPrice.productType}: a sale must be the same type, or its purchase is not " +
+                                  "restored / hidden like the full-price one.",
+                        fixLabel = $"Make {product.fullPrice.productType}",
+                        fix = () => Change(settings, () => product.productType = product.fullPrice.productType),
+                    };
                 else if (product.priceUsd >= product.fullPrice.priceUsd)
                     yield return new SetupIssue { type = MessageType.Warning, message = $"{product.name}: the sale costs {product.priceUsd:0.00} USD, not less than {product.fullPrice.name} ({product.fullPrice.priceUsd:0.00})." };
             }
@@ -498,10 +522,13 @@ namespace Base.Setup
                     yield return new SetupIssue { type = MessageType.Error, message = $"{product.name}: End Date {product.endDate} is before Start Date {product.startDate}: it is never sold." };
             }
 
-            // learned from the shop discounts of restored games: a sale names its full-price product instead of copying its rewards
+            // learned from the shop discounts of restored games: a sale names its full-price product instead of copying its rewards.
+            // The full price is the most expensive row with the same rewards: with 2.99, 1.99 and 0.99 rows both cheaper ones
+            // link to 2.99 (a sale of a sale is not linked and would grant nothing)
             var copies = products.Where(x => string.IsNullOrWhiteSpace(x.saleOf) && x.rewards.Count > 0)
-                .Select(x => (sale: x, full: products.FirstOrDefault(f => f != x && string.IsNullOrWhiteSpace(f.saleOf) && f.priceUsd > x.priceUsd
-                                                                           && !string.IsNullOrWhiteSpace(f.productId) && RewardsKey(f.rewards) == RewardsKey(x.rewards))))
+                .Select(x => (sale: x, full: products.Where(f => f != x && string.IsNullOrWhiteSpace(f.saleOf) && f.priceUsd > x.priceUsd
+                                                                  && !string.IsNullOrWhiteSpace(f.productId) && RewardsKey(f.rewards) == RewardsKey(x.rewards))
+                                                     .OrderByDescending(f => f.priceUsd).FirstOrDefault()))
                 .Where(x => x.full != null).ToList();
             if (copies.Count > 0)
                 yield return new SetupIssue
