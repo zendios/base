@@ -14,25 +14,31 @@ namespace Base.Setup
     /// <summary>
     /// What would make a store build lose revenue or crash at start: test IDs left on, missing / malformed / foreign ad
     /// unit IDs, no AdMob App ID, Firebase without google-services.json. Base > Hub > Build Check shows it; a release
-    /// (non-development) build logs them as warnings, never stops.
+    /// (non-development) build warns at its end (log, and a dialog in the Editor), never stops.
     /// </summary>
-    public class BuildCheck : IPreprocessBuildWithReport
+    public class BuildCheck : IPostprocessBuildWithReport
     {
         public const string GoogleTestPublisher = "ca-app-pub-3940256099942544";
         private static readonly Regex UnitId = new Regex(@"^ca-app-pub-\d{16}/\d{10}$");
 
-        public int callbackOrder => -100;
+        public int callbackOrder => 100;
 
-        public void OnPreprocessBuild(BuildReport report)
+        // At the end of the build, where it is read: the build itself is never stopped.
+        public void OnPostprocessBuild(BuildReport report)
         {
             bool release = (report.summary.options & BuildOptions.Development) == 0;
             var issues = Run(release);
             // Warnings only: Unity fails the build on any error logged during it.
             foreach (var i in issues)
                 Debug.LogWarning("[Base Build Check] " + i.message);
-            int errors = issues.Count(i => i.type == MessageType.Error);
-            if (release && errors > 0)
-                Debug.LogWarning($"Base Build Check: {errors} problem(s) to fix before publishing (Base > Hub > Build Check).");
+            var problems = issues.Where(i => i.type != MessageType.Info).ToList();
+            if (!release || problems.Count == 0)
+                return;
+            Debug.LogWarning($"Base Build Check: {problems.Count} problem(s) to fix before publishing (Base > Hub > Build Check).");
+            if (!Application.isBatchMode)
+                EditorUtility.DisplayDialog("Base Build Check", $"The build is done, with {problems.Count} problem(s) to fix " +
+                    "before publishing:\n\n" + string.Join("\n", problems.Take(8).Select(i => "- " + i.message)) +
+                    (problems.Count > 8 ? "\n..." : "") + "\n\nBase > Hub > Build Check", "OK");
         }
 
         /// <summary>All checks; release = the problems that must not reach the store are errors.</summary>
@@ -88,8 +94,10 @@ namespace Base.Setup
                     }
             }
             var empty = ids.entries.Where(e => e.android.All(string.IsNullOrWhiteSpace)).Select(e => e.placement.ToString()).ToList();
+            // A release build shows no ad there (development builds use test IDs): worth a warning, not a stop.
             if (empty.Count > 0)
-                issues.Add(new SetupIssue { type = MessageType.Info, message = $"No Android ID (test ads if the game uses them): {string.Join(", ", empty)}." });
+                issues.Add(new SetupIssue { type = severe == MessageType.Error ? MessageType.Warning : MessageType.Info,
+                    message = $"No Android ID, so no ads in a release build (test ads in a development build): {string.Join(", ", empty)}." });
             return issues;
         }
 

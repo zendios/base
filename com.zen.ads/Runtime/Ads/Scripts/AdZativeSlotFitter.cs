@@ -78,10 +78,11 @@ namespace Base.Ads
         }
 
         // dp -> pixels with the screen's logical density (Screen.dpi follows it, like Android's dp), then pixels ->
-        // canvas units.
+        // canvas units. Device.Screen: the simulated device in the Editor's Device Simulator, not the computer's screen.
         private float DpToCanvasUnits(float dp)
         {
-            float dpi = Screen.dpi > 0f ? Screen.dpi : 160f;
+            float deviceDpi = UnityEngine.Device.Screen.dpi;
+            float dpi = deviceDpi > 0f ? deviceDpi : 160f;
             float scale = canvas != null ? canvas.rootCanvas.scaleFactor : 1f;
             return dp * dpi / 160f / Mathf.Max(scale, 0.0001f);
         }

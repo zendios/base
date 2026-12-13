@@ -332,6 +332,7 @@ namespace Base.Setup
 
         private static void Tar(string args)
         {
+            Environment.SetEnvironmentVariable("COPYFILE_DISABLE", "1");   // macOS tar: no "._" file per extended attribute in the tarball
             string error = EditorProcess.Run("tar", args, out _);
             if (error != null)
                 throw new Exception(error);

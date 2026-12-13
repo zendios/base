@@ -277,6 +277,9 @@ namespace Base.Ads
                     return false;
                 }
 
+                if (idList.Count == 0)
+                    return false;   // no ad unit ID (release build): logged once in AdmobBase.Awake
+
                 if (type != AdType.Reward && type != AdType.RewardInter && AdsManager.IsRemovedAds)
                 {
                     LogWarning($"Not allowed for removed ads users --> RETURN");

@@ -17,7 +17,13 @@ and the game's own code mixed in one folder, BinaryFormatter saves, global `Game
 3. List the game's types that live in `Assets/Base`: compare each `.meta` GUID with the package's. Same GUID = the
    package replaces it; other GUID = the game's (data catalogues, UI, sounds, VFX) or an old Base file.
 4. Read the old `DataManager`, `UserData`, `GameConfig`, `GameEnum`: they usually hold game fields and enums.
-5. **Install Unity Pipeline** (`unity pipeline install --project-path <game folder> --version 1.0.1`, then open the
+5. **Screenshot every screen and popup of the released build** (same device, same ratio). Base prefabs keep their
+   GUIDs but some changed look or layout (CurrencyManager, LoadingSlider, AdToast, popups): after the upgrade, shoot
+   the same screens and compare each pair; fix in the game's scene (override), never in the package.
+6. **Note the values the game changed on Base prefabs** (`AdSplash.loadSceneGameIndex`, ...): the package prefab has
+   the same GUID and Base's defaults, so the game's values are lost when `Assets/Base` goes. Put them back as overrides
+   in the scene.
+7. **Install Unity Pipeline** (`unity pipeline install --project-path <game folder> --version 1.0.1`, then open the
    project and check `unity status` says `ready`). Every check below that says "in the Editor" is read through it:
    compile state, the values a Base prefab has inside the game's canvas, Play from Splash.
 
@@ -55,6 +61,10 @@ Make the section's JSON use **the old GameData field names** (`stageDatas`, `veh
 Base wrote it: a BinaryFormatter file, or a readable JSON file (no top-level `sections`; since 1.9.2, before that the
 game fields of such a save were dropped). Base itself copies `userData` (currency, VIP, Remove Ads, counters), keeps
 the old file as `<package>.gd.legacy` and rewrites the save in its own format at once, so the handler runs once.
+**Without a handler the game's own data is not converted** (only Base's): Analytics `save_legacy_migrated` says
+`result: no_handler` and the data stays only in `.gd.legacy`. Register the handler before the first release on the new
+Base. If the old file cannot be backed up (storage full), Base does not save in that session and tries again at the
+next launch.
 Fields that were `protected` without `[SerializeField]` were saved by BinaryFormatter but not by JsonUtility: add
 `[SerializeField]`. Register the section and the handler from
 `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]`.
@@ -72,6 +82,7 @@ Other files the game wrote with `FileData.Save` (BinaryFormatter): switch to `Sa
 | `FirebaseManager.LogEvent`, `FirebaseRemote` | `AnalyticsManager.LogEvent`, `RemoteConfigManager` |
 | `Base.Observer` (EventDispatcher) | removed: a C# `event` in the class that used it |
 | `PopupBase / PopupMessage / PopupIAP` | `UIPopupBase<T> / UIPopupMessage / UIPopupIAP` |
+| `FirebaseManager.LogLevel(string mode)` | `LogLevel(Enum mode)` |
 
 Older generations (`AdsManager.ShowInterstitial / ShowVideoReward`, `AdsToast`, `UIToast`): `ShowInter / ShowReward`
 take `Action<AdType, AdState>` (**parameters swapped**), `AdToast`; `CurrencyManager.AddSoft` takes an
@@ -86,6 +97,14 @@ take `Action<AdType, AdState>` (**parameters swapped**), `AdToast`; `CurrencyMan
 - Splash: Base > Hub > Setup > Create. **Set DataManager.bundleVersion to the game's version code before
   saving**: its OnValidate writes it into Player Settings.
 - Ad IDs: Base > Hub > Ad IDs (old asset `Admob_Inter_Default` → `AdmobInterDefault`, `Zative_*` → `AdZative*`).
+- **Required:** UnityEvents of the old prefabs that call `LoadAd` on an ad (the old `PopupIAP`:
+  `onShowCompleted → LoadAd`; search the game's prefabs and scenes for `m_MethodName: LoadAd`): change them to
+  `ReloadAd`. `LoadAd` is one step of Base's waterfall, not an entry point: called alone, the ad's answer is dropped
+  and the slot stays empty, with no log. Base keeps no path for old calls: the game moves to the current API.
+- `ItemBase.thumbnail` loads `<resoucePath>/<id>` (old Base: `<id>_Thumb`): rename the sprites, or every item slot is
+  empty (a LogError at run time only).
+- Assets that Base took over with their GUID (the 8 Polygon Arsenal confetti files of `FXManager/ConfettiFX`): delete
+  the game's copy; its references then point to Base's.
 - Scan prefabs and build scenes for missing scripts (`GameObjectUtility.GetMonoBehavioursWithMissingScriptCount`) and
   compare with the original commit: only fix what the upgrade broke.
 
@@ -98,3 +117,20 @@ take `Action<AdType, AdState>` (**parameters swapped**), `AdToast`; `CurrencyMan
   width for the MREC (a width of 0 means the prefab root lost its anchors, or a scene override hides them).
 - Base > Hub > Setup (Fix all) and Build Check clean; ads, IAP, Remove Ads tried in the Editor and on a device.
 - On release, watch `save_legacy_migrated` / `save_legacy_failed` / `save_unreadable` in Analytics.
+
+## 7. Cases met on real games
+
+What went wrong once, what shows it, and where it is handled now. Add a row each time an upgrade meets a new one.
+
+| Symptom | Cause | Handled by |
+|---|---|---|
+| The ads debug column (Flow dropdown, "Test All Ads") shows to every player (v09b) | `DebugMode.prefab` had no targets for its show / hide events (1.9.7) | Fixed in 1.9.8; test `PrefabEventTargetTests` |
+| Players see test ads and the game earns nothing (v09b) | A placement with no ID in AdIds loaded Google test IDs in every build | 1.9.8: release builds show no ad there; Build Check warns at the end of the build |
+| The shop MREC stays empty (v09b) | An old UnityEvent calls `LoadAd` outside the waterfall | Section 5: change it to `ReloadAd` (required) |
+| Old players lose the game's own progress | No `OnLegacySaveLoaded` handler | Section 3; Analytics `result: no_handler` |
+| The game opens on the home instead of the level (v09b) | `AdSplash.loadSceneGameIndex` set on the old prefab, lost with `Assets/Base` | Section 0 step 6 |
+| Item slots are empty (v09b, 88 items) | Thumbnail name `<id>_Thumb` → `<id>` | Section 5 |
+| Currency bar fills the screen (v09b) | `CurrencyManager.prefab` new layout, same GUID | Section 0 step 5 |
+| The game closes when the player turns bold font on (Android, Unity 6) | Unity's activity lacks some `configChanges` and cannot be recreated | Base build hook (automatic, 1.9.8) |
+| Play Console: "Required hardware feature declarations" (`screen.portrait`) | An activity locked to one orientation implies a required screen feature | Base build hook declares it optional (automatic, 1.9.8) |
+| AppsFlyer conversion data never arrives (AppsFlyer 7) | No `AppsFlyer` component for the native callbacks, no conversion listener | `AppsFlyerHelper` (1.9.8) |

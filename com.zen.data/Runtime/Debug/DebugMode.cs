@@ -59,8 +59,6 @@ public class DebugMode : MonoBehaviour
             else
                 instance.debugIsOff?.Invoke();
 
-            instance.group.SetActive(true);
-
             Debug.Log("Debug mode is " + (isOn == 1 ? "ON" : "OFF"));
         }
     }

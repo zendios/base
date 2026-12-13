@@ -2,6 +2,40 @@
 
 ## [Unreleased]
 
+## [1.9.8] - 2026-12-13
+- **Export test package on macOS** no longer packs a `._` file next to every file (tar wrote the files' extended
+  attributes; they showed up in a game as "Android templates missing: .\_AndroidManifest.xml…" in Hub > Setup). Setup
+  also skips dot-files in the templates folder.
+- **Android build fixes the manifest Unity generates** (`com.zen.ads/Editor/AndroidBuildPostProcess.cs`, after
+  Gradle generation; Unity drops these values from `Assets/Plugins/Android/AndroidManifest.xml`):
+  - the Unity activity handles `colorMode`, `fontWeightAdjustment`, `grammaticalGender`, `assetsPaths`,
+    `resourcesUnused` itself (each up to the build's compileSdk): Android no longer recreates it, which closed the
+    game on Unity 6 (e.g. bold font turned on);
+  - an activity locked to portrait or landscape declares `android.hardware.screen.portrait` / `.landscape` with
+    `required="false"`: Google Play no longer hides the game from devices without that orientation. Free rotation
+    declares nothing.
+- **AppsFlyer 7 conversion data arrives**: `AppsFlyerHelper` adds the SDK's `AppsFlyer` component (it receives the
+  native `onRPCEvent` callbacks), registers the conversion listener, and starts on session ready (5 s fallback), in
+  the order of the SDK's BasicIntegration.md. Logs only in Debug Mode; unused `UserId` removed.
+- Tests: `AndroidBuildPostProcessTests` (orientation feature, configChanges).
+- **v09b report on 1.9.7** (`BASE_1.9.8_PLAN.md` in the zen repo):
+  - the ads debug column (Flow dropdown, "Test All Ads") no longer shows to every player: `DebugMode.prefab` targets
+    its show / hide events again, and changing debug mode no longer shows the group again;
+  - a placement with no ad unit ID loads Google test IDs only in development builds (and the Editor); a release build
+    shows no ad there and no "Test ads" notice. Build Check now runs at the end of the build (log, and a dialog in the
+    Editor) and lists such placements as a warning; it never stops the build;
+  - old saves: a failed backup of the old file stops saving for that session (the only copy is never overwritten);
+    `save_legacy_migrated` reports `result: no_handler` when the game has no `OnLegacySaveLoaded`;
+  - `AdConfig.urlPrivacyPolicy` returns the Android URL on Android;
+  - the README install example shows the released version (set by `tools/zen-release.sh`);
+  - `UpgradeOldGame.md`: screenshots before / after, Base prefab values to keep, `LoadAd` → `ReloadAd` (required), `_Thumb`
+    thumbnails, confetti assets, and a table of the cases met on real games.
+  - `AdZativeSlotFitter` reads the density of the simulated device (`UnityEngine.Device.Screen.dpi`): the MREC height
+    in the Device Simulator is the device's; `RenameAssetWindow.ValidateCli` / `RenameCli` no longer close an open
+    Editor (exit code only in batch mode);
+  - Tests: `PrefabEventTargetTests` (a UnityEvent call with no target in any Base prefab), `DataManagerBackupTests`.
+- The zen project is on Unity 6000.7.0f1; the packages still need 6000.6 (assets are saved without 6.7-only fields).
+
 ## [1.9.7] - 2026-12-09
 - **Base > Hub > Setup > Unused packages reads more uses** (a Fable 5.2 audit on V19):
   - a package needed only by packages removed too is unused ("needed only by X, removed too"); the reason shown for

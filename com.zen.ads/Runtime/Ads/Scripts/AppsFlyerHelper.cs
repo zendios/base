@@ -1,127 +1,140 @@
-using UnityEngine;
-using System.Collections.Generic;
-using System.Collections;
 using System;
+using System.Collections;
+using System.Collections.Generic;
 using Base.Ads;
-
-#if UNITY_IOS
-using Unity.Advertisement.IosSupport;
+using UnityEngine;
+#if USE_APPSFLYER
+using AppsFlyerSDK;
 #endif
+
 #if APPSFLYER_TOO_OLD
 #error Base needs AppsFlyer 7.0.0 or newer: Base > Hub > Setup, AppsFlyer row, "Use 7.0.3".
 #endif
+
 #if !USE_APPSFLYER
+/// <summary>AppsFlyer not installed: the Splash still calls IEInit, which does nothing.</summary>
 public class AppsFlyerHelper : MonoBehaviour
 {
-    /// <summary>AppsFlyer not installed: nothing to start (same call as the AppsFlyer build of this class).</summary>
+    /// <summary>Nothing to start without AppsFlyer.</summary>
     public static IEnumerator IEInit()
     {
         yield break;
     }
-
-    public static string UserId
-    {
-        get
-        {
-            string userId = PlayerPrefs.GetString("UserId", "");
-            if (string.IsNullOrEmpty(userId))
-            {
-                userId = Guid.NewGuid().ToString();
-                PlayerPrefs.SetString("UserId", userId);
-                PlayerPrefs.Save();
-            }
-            return userId;
-        }
-    }
 }
 #else
-using AppsFlyerSDK;
-// This class is intended to be used the the AppsFlyerHelper.prefab
-public class AppsFlyerHelper : MonoBehaviour, IAppsFlyerConversionData
+/// <summary>
+/// Starts AppsFlyer 7 from the Splash (on ADsManager.prefab) and keeps the install's conversion data: isNonOrganic and
+/// the ua_* install source. Order from the SDK's BasicIntegration.md: OnSessionReady, init, listeners, start on session
+/// ready.
+/// </summary>
+public class AppsFlyerHelper : MonoBehaviour
 {
+    private const string Tag = "[AppsFlyer] ";
+    /// <summary>Longest wait for the SDK calls of IEInit.</summary>
+    private const float InitTimeoutSeconds = 5f;
+    /// <summary>Longest wait for OnSessionReady before start() is called anyway: on Android the first launch after
+    /// install can miss it (BasicIntegration.md, Session Ready Listener).</summary>
+    private const float SessionReadyTimeoutSeconds = 5f;
 
-    // These fields are set from the editor so do not modify!
-    //******************************//
-    public static readonly string TAG = "[AppsFlyer] ";
-    public static AdConfig AdConfig => AdConfig.Instance;
-    public static string DevKey => AdConfig.devKey;
-    public static string AppID => AdConfig.appId;
+    [Tooltip("Receive the install's conversion data (isNonOrganic, ua_* install source).")]
+    [SerializeField] private bool getConversionData = true;
+    [Tooltip("IEInit waits until AppsFlyer is initialized (at most 5 s). It never waits for the conversion data.")]
+    [SerializeField] private bool waitInitDone = true;
 
-    public bool getConversionData = true;
-    public bool waitInitDone = true;
-
-    private static bool IsInitialized = false;
-    //******************************//
-
-    public static AppsFlyerHelper instance = null;
+    private static AppsFlyerHelper instance;
+    private static bool isInitDone;
+    private static bool isSessionStarted;
 
     private void Awake()
     {
         instance = this;
-
-#if USE_FIREBASE_MESSAGE && USE_APPSFLYER && UNITY_ANDROID
-        Firebase.Messaging.FirebaseMessaging.TokenReceived += OnTokenReceived;
-#endif
+        // AppsFlyer 7 sends every native callback (session ready, conversion data, deep links) as
+        // UnitySendMessage(name of this GameObject, "onRPCEvent"), and only the SDK's AppsFlyer component has that
+        // method. Added here, not in the prefab: a game without AppsFlyer would get a missing script.
+        if (!TryGetComponent<AppsFlyer>(out _))
+            gameObject.AddComponent<AppsFlyer>();
     }
 
+    /// <summary>Initializes AppsFlyer; start() follows on its own once the session is ready.</summary>
     public static IEnumerator IEInit()
     {
-        if (instance != null)
+        if (instance == null)
+            throw new Exception($"{Tag}no AppsFlyerHelper: it lives on ADsManager.prefab, in the Splash scene.");
+
+        AdConfig config = AdConfig.Instance;
+        if (config == null || string.IsNullOrEmpty(config.devKey))
         {
-            try
-            {
-                IsInitialized = false;
-
-                if (AdConfig == null || string.IsNullOrEmpty(AdConfig.devKey))
-                {
-                    Debug.LogError($"{TAG} DevKey is NULL or EMPTY");
-                    yield break;
-                }
-
-                InitAndStart();
-
-                if (DebugMode.IsOn)
-                    Debug.Log($"{TAG} enableDebug {DebugMode.IsOn} init {DevKey} {AppID} start...");
-            }
-            catch (Exception ex)
-            {
-                Debug.LogException(ex);
-            }
-
-            if (instance.getConversionData && instance.waitInitDone)
-            {
-                float elapseTime = 0;
-                while (IsInitialized == false && elapseTime < 2.5f)
-                {
-                    yield return null;
-                    elapseTime += Time.unscaledDeltaTime;
-                }
-
-                if (IsInitialized)
-                {
-                    Debug.Log($"{TAG} init an callback in {elapseTime:0.0}s");
-                }
-            }
-            else
-            {
-                IsInitialized = true;
-            }
+            Debug.LogError($"{Tag}devKey is empty in AdConfig");
+            yield break;
         }
-        else
+
+        isInitDone = false;
+        _ = InitAndStart(config.devKey, config.appId);
+        if (!instance.waitInitDone)
+            yield break;
+
+        float elapsed = 0;
+        while (!isInitDone && elapsed < InitTimeoutSeconds)
         {
-            IsInitialized = true;
-            throw new Exception($"{TAG} instance is null. Make sure the AppsFlyerHelper prefab is in the first scene and not destroyed on load.");
+            yield return null;
+            elapsed += Time.unscaledDeltaTime;
+        }
+        Log($"init in {elapsed:0.0}s");
+    }
+
+    private static async Awaitable InitAndStart(string devKey, string appId)
+    {
+        isSessionStarted = false;
+        try
+        {
+            AppsFlyer.OnSessionReady -= OnSessionReady;
+            AppsFlyer.OnSessionReady += OnSessionReady;
+            // init first: on Android it opens the RPC bridge the other calls go through
+            await AppsFlyer.init(devKey, appId, instance);
+            await AppsFlyer.enableDebug(DebugMode.IsOn);
+            if (instance.getConversionData)
+                await AppsFlyer.registerConversionListener(OnConversionDataSuccess, OnConversionDataFail);
+            await AppsFlyer.registerSessionReadyListener();
+            Log("waiting for session ready");
+        }
+        catch (Exception ex)
+        {
+            Debug.LogException(ex);
+        }
+        finally
+        {
+            isInitDone = true;
+        }
+
+        float waited = 0;
+        while (!isSessionStarted && waited < SessionReadyTimeoutSeconds)
+        {
+            await Awaitable.NextFrameAsync();
+            waited += Time.unscaledDeltaTime;
+        }
+        if (!isSessionStarted)
+        {
+            Log($"no session ready after {SessionReadyTimeoutSeconds} s, starting anyway");
+            await StartSession();
         }
     }
 
-    /// <summary>AppsFlyer 7.x: enableDebug, init and start are Awaitable, run in sequence.</summary>
-    private static async void InitAndStart()
+    private static void OnSessionReady(object sender, EventArgs e)
     {
+        Log("session ready");
+        _ = StartSession();
+    }
+
+    private static async Awaitable StartSession()
+    {
+        if (isSessionStarted)
+            return;
+        isSessionStarted = true;
+        AppsFlyer.OnSessionReady -= OnSessionReady;
         try
         {
-            await AppsFlyer.enableDebug(DebugMode.IsOn);
-            await AppsFlyer.init(DevKey, AppID, instance.getConversionData ? instance : null);
             await AppsFlyer.start();
+            Log("started");
         }
         catch (Exception ex)
         {
@@ -129,25 +142,18 @@ public class AppsFlyerHelper : MonoBehaviour, IAppsFlyerConversionData
         }
     }
 
-    // Mark AppsFlyer CallBacks
-    public void onConversionDataSuccess(string conversionData)
+    private static void OnConversionDataSuccess(string conversionData)
     {
-        IsInitialized = true;
-        Debug.Log($"{TAG} onConversionDataSuccess!");
-        if (!string.IsNullOrEmpty(conversionData))
-        {
-            Dictionary<string, object> conversionDataDictionary = AppsFlyer.CallbackStringToDictionary(conversionData);
-            if (conversionDataDictionary != null && conversionDataDictionary.TryGetValue("af_status", out var status) && status is string && status.Equals("Organic"))
-            {
-                DataManager.UserData.isNonOrganic = false;
-            }
-            else
-            {
-                DataManager.UserData.isNonOrganic = true;
-            }
-            SaveInstallSource(conversionDataDictionary);
-        }
+        if (string.IsNullOrEmpty(conversionData))
+            return;
+        Dictionary<string, object> data = AppsFlyer.CallbackStringToDictionary(conversionData);
+        bool isOrganic = data != null && "Organic".Equals(Text(data, "af_status"));
+        DataManager.UserData.isNonOrganic = !isOrganic;
+        Log($"conversion data: isNonOrganic {!isOrganic}");
+        SaveInstallSource(data);
     }
+
+    private static void OnConversionDataFail(string error) => Log("conversion data failed: " + error);
 
     // AppsFlyer caches the conversion data of the install and returns the same data on every launch
     // (dev.appsflyer.com/hc/docs/conversion-data-android). The ua_* user properties show the campaign in Firebase; the
@@ -188,26 +194,10 @@ public class AppsFlyerHelper : MonoBehaviour, IAppsFlyerConversionData
             parameters[key] = value;
     }
 
-    public void onConversionDataFail(string error)
-    {
-        IsInitialized = true;
-        Debug.LogWarning($"{TAG} onConversionDataFail: " + error);
-    }
-
-    public void onAppOpenAttribution(string attributionData)
+    private static void Log(string message)
     {
         if (DebugMode.IsOn)
-            Debug.LogError($"{TAG} onAppOpenAttribution " + attributionData);
-        //if (!string.IsNullOrEmpty(attributionData))
-        //{
-        //    Dictionary<string, object> attributionDataDictionary = AppsFlyer.CallbackStringToDictionary(attributionData);
-        //}
-    }
-
-    public void onAppOpenAttributionFailure(string error)
-    {
-        if (DebugMode.IsOn)
-            Debug.LogError($"{TAG} onAppOpenAttributionFailure: " + error);
+            Debug.Log(Tag + message);
     }
 }
 #endif

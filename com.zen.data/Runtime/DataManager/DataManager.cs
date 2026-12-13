@@ -187,6 +187,10 @@ public class DataManager : DataManagerBase
     /// <summary>True when this session's data came from an older Base's save (OnLegacySaveLoaded was raised).</summary>
     public static bool IsLegacySaveMigrated { get; private set; }
 
+    // The old save could not be backed up before it is converted: this session does not save, so the only copy stays
+    // on disk and the next launch tries again.
+    private static bool isSaveBlocked;
+
     public delegate void LoadedDelegate();
     public static event LoadedDelegate OnLoaded;
     [Space(10)]
@@ -210,6 +214,7 @@ public class DataManager : DataManagerBase
         _sections.Clear();
         OnLegacySaveLoaded = null;
         IsLegacySaveMigrated = false;
+        isSaveBlocked = false;
     }
 
     /// <summary>
@@ -368,7 +373,7 @@ public class DataManager : DataManagerBase
 
         IsLoaded = true;
         // Write the migrated data as JSON at once: the old file is already kept as .gd.legacy.
-        if (IsLegacySaveMigrated)
+        if (IsLegacySaveMigrated && !isSaveBlocked)
             Save(false);
         OnLoaded?.Invoke();
         onLoadCompleted?.Invoke();
@@ -410,12 +415,15 @@ public class DataManager : DataManagerBase
         if (!LegacySaveReader.TryReadJson(bytes, out var json, out var error))
         {
             var backup = BackupSaveFile(path, ".unreadable");
-            Debug.LogError($"DataManager: save file unreadable ({error}), kept as {backup}");
+            if (backup == null)
+                isSaveBlocked = true;
+            Debug.LogError($"DataManager: save file unreadable ({error}), kept as {backup ?? "nothing (not saving)"}");
             AnalyticsManager.LogEvent("save_unreadable", new Dictionary<string, object> { { "error", error } });
             return null;
         }
 
-        BackupSaveFile(path, ".legacy");
+        if (BackupSaveFile(path, ".legacy") == null)
+            isSaveBlocked = true;
         var data = new GameData();
         try
         {
@@ -456,7 +464,8 @@ public class DataManager : DataManagerBase
             if (HasTopLevelKey(json, "sections"))
                 return null;
 
-            BackupSaveFile(path, ".legacy");
+            if (BackupSaveFile(path, ".legacy") == null)
+                isSaveBlocked = true;
             IsLegacySaveMigrated = true;
             Debug.Log("DataManager: older Base's JSON save (no sections) converted");
             return json;
@@ -530,7 +539,10 @@ public class DataManager : DataManagerBase
 
     private static void RaiseLegacySaveLoaded(string json, string source)
     {
-        var result = "ok";
+        // no_handler: the game has no OnLegacySaveLoaded, its own data stays only in .gd.legacy
+        var result = OnLegacySaveLoaded == null ? "no_handler" : "ok";
+        if (OnLegacySaveLoaded == null)
+            Debug.LogWarning("DataManager: older save converted, but no OnLegacySaveLoaded handler: the game's own data is only in .gd.legacy");
         try
         {
             OnLegacySaveLoaded?.Invoke(json);
@@ -543,7 +555,7 @@ public class DataManager : DataManagerBase
         AnalyticsManager.LogEvent("save_legacy_migrated", new Dictionary<string, object> { { "result", result }, { "source", source } });
     }
 
-    // Copies the file to <file><suffix>; an earlier backup with that name is never overwritten.
+    // Copies the file to <file><suffix>; an earlier backup with that name is never overwritten. Null when the copy failed.
     private static string BackupSaveFile(string path, string suffix)
     {
         var backup = path + suffix;
@@ -556,6 +568,7 @@ public class DataManager : DataManagerBase
         catch (Exception ex)
         {
             Debug.LogException(ex);
+            return null;
         }
         return backup;
     }
@@ -581,6 +594,12 @@ public class DataManager : DataManagerBase
         if (GameData == null)
         {
             Debug.LogError("DataManager GameData NULL");
+            return;
+        }
+
+        if (isSaveBlocked)
+        {
+            Debug.LogWarning("DataManager: not saving, the old save could not be backed up (it stays as it is)");
             return;
         }
 

@@ -40,12 +40,12 @@ and Base installs on the next reload (menu Base > Installer: check and install).
        { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": [ "com.google", "com.zen" ] }
      ],
      "dependencies": {
-       "com.zen.core": "1.6.0"
+       "com.zen.core": "1.9.8"
      }
    }
    ```
    The packages come from the public github.com/zendios/base (MIT), built by OpenUPM. Without OpenUPM:
-   `https://github.com/zendios/base.git?path=/com.zen.core#1.6.0`, and the same for `/com.zen.data`, `/com.zen.ads`,
+   `https://github.com/zendios/base.git?path=/com.zen.core#1.9.8`, and the same for `/com.zen.data`, `/com.zen.ads`,
    `/com.zen.plugins.adzative`.
 2. **Base > Hub > Setup > SDKs**: tick what the game uses (required: AdMob, EDM (Unity's External Dependency Manager); mediation: Meta by default;
    AppsFlyer, In-App Review, In-App Update, Unity IAP, Firebase) and press **Install missing SDKs**. Every SDK
@@ -61,7 +61,8 @@ and Base installs on the next reload (menu Base > Installer: check and install).
    Base adds the symbol. DOTween Pro only if
    the game uses its features; it is paid, so add it by hand (Base never ships it). No ASMDEF step: Base uses only
    DOTween.dll.
-4. **Base > Hub > Setup**: press **Fix N issues**, then fill the ad IDs (Base > Hub > Ad IDs)
+4. **Base > Hub > Setup**: press **Fix N issues**, then fill the ad IDs (Base > Hub > Ad IDs; a placement with no ID
+   shows Google test ads in a development build and **no ad in a release build**: Build Check lists it at the end of the build)
    and put `google-services.json` under `Assets`. The Remove ADs product id is `<package name>.remove.ads`
    (e.g. `com.zen.mygame.remove.ads`): create that product in the IAP catalog / stores, or set another id ending in
    `remove.ads` in `IAPSettings`.

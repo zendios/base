@@ -50,12 +50,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   debugMode: 0
-  showHideButton: {fileID: 0}
-  group: {fileID: 0}
+  showHideButton: {fileID: 1967862070594083556}
+  group: {fileID: 2060592320542098123}
   debugIsOn:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 0}
+      - m_Target: {fileID: 2060592320542098123}
         m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
         m_MethodName: SetActive
         m_Mode: 6
@@ -70,7 +70,7 @@ MonoBehaviour:
   debugIsOff:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 0}
+      - m_Target: {fileID: 2060592320542098123}
         m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
         m_MethodName: SetActive
         m_Mode: 6
@@ -179,6 +179,22 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 3475a4541d510424d948e305f8cfeb45, type: 3}
+--- !u!114 &1967862070594083556 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4100801825806813745, guid: 3475a4541d510424d948e305f8cfeb45, type: 3}
+  m_PrefabInstance: {fileID: 2569226244143222997}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!1 &2060592320542098123 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 4557370574871712286, guid: 3475a4541d510424d948e305f8cfeb45, type: 3}
+  m_PrefabInstance: {fileID: 2569226244143222997}
+  m_PrefabAsset: {fileID: 0}
 --- !u!224 &3316065033047500481 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 982556834015966740, guid: 3475a4541d510424d948e305f8cfeb45, type: 3}

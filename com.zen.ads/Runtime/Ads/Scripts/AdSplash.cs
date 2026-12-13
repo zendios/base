@@ -219,10 +219,12 @@ public class AdSplash : MonoBehaviour
             UnityMainThreadDispatcher.Enqueue(() => GameStateManager.Main());
     }
 
-    // Test ads earn nothing: say so on screen in every build (a new game has no IDs yet, so the build is not blocked),
-    // so a game shipped without its AdIds is seen at the first launch instead of in the revenue report.
+    // Test ads earn nothing: say so on screen in development builds (a release build has no test ads: an empty
+    // placement shows nothing, and Build Check warns at the end of the build).
     private static void ShowTestAdsNotice()
     {
+        if (!Debug.isDebugBuild)
+            return;
         int missing = 0;
         foreach (var ad in AdsManager.Placements.Values)
         {

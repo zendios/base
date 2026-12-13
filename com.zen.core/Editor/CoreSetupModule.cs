@@ -125,7 +125,7 @@ namespace Base.Setup
             if (Directory.Exists(TemplatesFolder))
             {
                 var missing = Directory.GetFiles(TemplatesFolder).Select(Path.GetFileName)
-                    .Where(f => !f.EndsWith(".meta") && !File.Exists(Path.Combine(AndroidFolder, f))).ToList();
+                    .Where(f => !f.StartsWith(".") && !f.EndsWith(".meta") && !File.Exists(Path.Combine(AndroidFolder, f))).ToList();
                 if (missing.Count > 0)
                     yield return new SetupIssue
                     {

@@ -26,12 +26,17 @@ namespace Base.Ads
         protected override void Awake()
         {
             base.Awake();
-            if (idList.Count == 0)
+            if (idList.Count > 0)
+                return;
+            // Test ads earn nothing and a player must not see them: only development builds (and the Editor) fall back.
+            if (!Debug.isDebugBuild)
             {
-                IsOnFallbackTestId = true;
-                idList = new List<string> { FallbackTestId };
-                LogWarning($"No ad unit ID for {placement} in AdIds (Base > Hub > Setup) --> Google test ID {idList[0]}");
+                LogWarning($"No ad unit ID for {placement} in AdIds (Base > Hub > Setup): no ads in this placement");
+                return;
             }
+            IsOnFallbackTestId = true;
+            idList = new List<string> { FallbackTestId };
+            LogWarning($"No ad unit ID for {placement} in AdIds (Base > Hub > Setup) --> Google test ID {idList[0]}");
         }
 
         /// <summary>Test ID used when the game has no ID for this placement.</summary>

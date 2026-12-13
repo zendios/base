@@ -26,7 +26,7 @@ namespace Base.Tools
             var rows = CliRows();
             WriteReport("naming.csv", rows, null);
             Debug.Log($"[Base Rename] {rows.Count} name(s) fail the ZPAS check, report {ReportFolder}/naming.csv");
-            if (rows.Count > 0)
+            if (rows.Count > 0 && Application.isBatchMode)   // an open Editor stays open
                 EditorApplication.Exit(1);
         }
 
@@ -41,7 +41,7 @@ namespace Base.Tools
             WriteReport("rename.csv", rows, apply ? safe : null);
             Debug.Log($"[Base Rename] {rows.Count} to fix, {safe.Count} safe to rename" + (apply ? ", renamed" : " (dry run, add -zpasApply)")
                       + (errors.Length > 0 ? "\n" + errors : ""));
-            if (errors.Length > 0 || rows.Count > (apply ? safe.Count : 0))
+            if (Application.isBatchMode && (errors.Length > 0 || rows.Count > (apply ? safe.Count : 0)))
                 EditorApplication.Exit(1);
         }
 

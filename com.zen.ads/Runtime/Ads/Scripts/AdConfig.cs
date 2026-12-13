@@ -113,7 +113,7 @@ namespace Base.Ads
             get
             {
                 if (Application.platform == RuntimePlatform.Android)
-                    return urlPrivacyPolicyIOS;
+                    return urlPrivacyPolicyANDROID;
                 return urlPrivacyPolicyIOS;
             }
         }
