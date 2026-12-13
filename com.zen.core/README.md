@@ -40,12 +40,12 @@ and Base installs on the next reload (menu Base > Installer: check and install).
        { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": [ "com.google", "com.zen" ] }
      ],
      "dependencies": {
-       "com.zen.core": "1.9.8"
+       "com.zen.core": "1.9.9"
      }
    }
    ```
    The packages come from the public github.com/zendios/base (MIT), built by OpenUPM. Without OpenUPM:
-   `https://github.com/zendios/base.git?path=/com.zen.core#1.9.8`, and the same for `/com.zen.data`, `/com.zen.ads`,
+   `https://github.com/zendios/base.git?path=/com.zen.core#1.9.9`, and the same for `/com.zen.data`, `/com.zen.ads`,
    `/com.zen.plugins.adzative`.
 2. **Base > Hub > Setup > SDKs**: tick what the game uses (required: AdMob, EDM (Unity's External Dependency Manager); mediation: Meta by default;
    AppsFlyer, In-App Review, In-App Update, Unity IAP, Firebase) and press **Install missing SDKs**. Every SDK

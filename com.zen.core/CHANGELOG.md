@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [1.9.9] - 2026-12-13
+- **Native ad slot size (`AdZativeSlotFitter`)**:
+  - `Fit Mode`, as in AspectRatioFitter: Width Controls Height (default, as before), Height Controls Width, Fit In
+    Parent, Envelope Parent. The media keeps `mediaAspect` and the fixed rows keep their dp in all of them.
+  - The slot is resized when the screen density or the canvas scale changes with its own rect unchanged (a
+    foldable switching screens, the Device Simulator opened or closed); it kept the old height until now.
+  - dp use the density of the device shown by the Device Simulator, not the computer's (preview a slot there).
+  - Test: `chromeDp` and `sidePaddingDp` of the MREC prefabs equal the values of `zen_mrec.xml` in `AdZative.aar`.
+
 ## [1.9.8] - 2026-12-13
 - **Export test package on macOS** no longer packs a `._` file next to every file (tar wrote the files' extended
   attributes; they showed up in a game as "Android templates missing: .\_AndroidManifest.xml…" in Hub > Setup). Setup
