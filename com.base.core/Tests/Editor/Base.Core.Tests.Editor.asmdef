@@ -1,0 +1,32 @@
+{
+    "name": "Base.Core.Tests.Editor",
+    "rootNamespace": "",
+    "references": [
+        "Base.Data",
+        "Base.Ads",
+        "AdZative",
+        "Base.Core",
+        "Base.Core.Editor",
+        "Base.Bootstrap",
+        "Base.Ads.Editor",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "Base.dll",
+        "DOTween.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

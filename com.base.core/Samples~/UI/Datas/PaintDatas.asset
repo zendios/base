@@ -1,0 +1,151 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d78a9b9e37c7746f5a738537b52f9dfe, type: 3}
+  m_Name: PaintDatas
+  m_EditorClassIdentifier: Base.Samples.UI::SampleGarageDatas
+  list:
+  - name: White
+    id: paint_white
+    idThumb: 
+    index: 0
+    description: 
+    isPublish: 1
+    unlock: 0
+    unlockPrice: 0
+    isUnlocked: 1
+    currencyType: 2
+    price: 0
+    isOwnerBy: 2
+    isOwnerPay: 0
+    isOwner: 1
+    isSelected: 0
+    count: -1
+    color: {r: 0.92, g: 0.92, b: 0.92, a: 1}
+  - name: Red
+    id: paint_red
+    idThumb: 
+    index: 1
+    description: 
+    isPublish: 1
+    unlock: 0
+    unlockPrice: 0
+    isUnlocked: 0
+    currencyType: 2
+    price: 100
+    isOwnerBy: 2
+    isOwnerPay: 0
+    isOwner: 0
+    isSelected: 0
+    count: -1
+    color: {r: 0.9, g: 0.25, b: 0.22, a: 1}
+  - name: Blue
+    id: paint_blue
+    idThumb: 
+    index: 2
+    description: 
+    isPublish: 1
+    unlock: 0
+    unlockPrice: 0
+    isUnlocked: 0
+    currencyType: 1
+    price: 1
+    isOwnerBy: 2
+    isOwnerPay: 0
+    isOwner: 0
+    isSelected: 0
+    count: -1
+    color: {r: 0.22, g: 0.5, b: 0.92, a: 1}
+  - name: Green
+    id: paint_green
+    idThumb: 
+    index: 3
+    description: 
+    isPublish: 1
+    unlock: 0
+    unlockPrice: 0
+    isUnlocked: 0
+    currencyType: 2
+    price: 300
+    isOwnerBy: 2
+    isOwnerPay: 0
+    isOwner: 0
+    isSelected: 0
+    count: -1
+    color: {r: 0.27, g: 0.75, b: 0.38, a: 1}
+  - name: Yellow
+    id: paint_yellow
+    idThumb: 
+    index: 4
+    description: 
+    isPublish: 1
+    unlock: 0
+    unlockPrice: 0
+    isUnlocked: 0
+    currencyType: 1
+    price: 2
+    isOwnerBy: 2
+    isOwnerPay: 0
+    isOwner: 0
+    isSelected: 0
+    count: -1
+    color: {r: 0.98, g: 0.82, b: 0.22, a: 1}
+  - name: Orange
+    id: paint_orange
+    idThumb: 
+    index: 5
+    description: 
+    isPublish: 1
+    unlock: 0
+    unlockPrice: 3
+    isUnlocked: 0
+    currencyType: 2
+    price: 600
+    isOwnerBy: 2
+    isOwnerPay: 0
+    isOwner: 0
+    isSelected: 0
+    count: -1
+    color: {r: 0.98, g: 0.55, b: 0.18, a: 1}
+  - name: Purple
+    id: paint_purple
+    idThumb: 
+    index: 6
+    description: 
+    isPublish: 1
+    unlock: 0
+    unlockPrice: 5
+    isUnlocked: 0
+    currencyType: 2
+    price: 1200
+    isOwnerBy: 2
+    isOwnerPay: 0
+    isOwner: 0
+    isSelected: 0
+    count: -1
+    color: {r: 0.62, g: 0.38, b: 0.9, a: 1}
+  - name: Black
+    id: paint_black
+    idThumb: 
+    index: 7
+    description: 
+    isPublish: 1
+    unlock: 0
+    unlockPrice: 10
+    isUnlocked: 0
+    currencyType: 2
+    price: 2500
+    isOwnerBy: 2
+    isOwnerPay: 0
+    isOwner: 0
+    isSelected: 0
+    count: -1
+    color: {r: 0.25, g: 0.27, b: 0.32, a: 1}
