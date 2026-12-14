@@ -143,10 +143,90 @@ public class IAPSettingsTests
         HubIap.Import(settings, NoCatalog, NoPacks, buttons);
 
         Assert.AreEqual(0, settings.FindProduct("com.game.coins").rewards.Count);
-        var takes = HubIap.Check(settings, buttons, NoCatalog).Where(x => x.fixLabel == "Take").ToList();
+        var takes = HubIap.Check(settings, buttons, NoCatalog).Where(x => x.fixLabel == "Get").ToList();
         Assert.AreEqual(2, takes.Count);   // one choice per button
         takes[1].fix();
         Assert.AreEqual(24000, settings.FindProduct("com.game.coins").rewards.Single().amount);
+    }
+
+    [Test]
+    public void Check_WarnsAboutAButtonThatShowsOtherRewards_AndNeverOffersToOverwriteIAPSettings()
+    {
+        var coins = Product("com.game.coins");
+        coins.rewards.Add(Soft(24000));
+        settings.products.Add(coins);
+        var buttons = new List<IapButtonUse> { Button("com.game.coins", Soft(5000), new Reward { type = CurrencyType.Ad, amount = 1 }) };
+
+        var issue = HubIap.Check(settings, buttons, NoCatalog).Single(x => x.fixLabel == "Set");
+
+        Assert.AreEqual(UnityEditor.MessageType.Warning, issue.type);
+        Assert.AreEqual(24000, coins.rewards.Single().amount);
+    }
+
+    [Test]
+    public void Check_AButtonWithTheSameTypeAndAmount_IsInSync_EvenWhenTheRewardHasAnItemId()
+    {
+        var pack = Product("com.game.pack");
+        pack.rewards.Add(new Reward { type = CurrencyType.Booster, id = "nitro", amount = 2 });
+        settings.products.Add(pack);
+        var buttons = new List<IapButtonUse> { Button("com.game.pack", new Reward { type = CurrencyType.Booster, amount = 2 }) };
+
+        Assert.IsFalse(HubIap.Check(settings, buttons, NoCatalog).Any(x => x.fixLabel == "Set" || x.fixLabel == "Get"));
+    }
+
+    [Test]
+    public void GetFromButtons_AddsProducts_FillsEmptyRewards_KeepsTheRestUnlessReplace()
+    {
+        var coins = Product("com.game.coins");
+        coins.rewards.Add(Soft(24000));
+        settings.products.Add(coins);
+        var buttons = new List<IapButtonUse> { Button("com.game.coins", Soft(5000)), Button("com.game.gems", Soft(70)) };
+        var otherIds = new List<string> { "com.game.old_pack", "com.game.coins" };
+
+        Assert.AreEqual(1, HubIap.Differing(settings, buttons).Count);
+        int added = HubIap.GetFromButtons(settings, buttons, otherIds, false);
+
+        Assert.AreEqual(2, added);
+        Assert.AreEqual(24000, coins.rewards.Single().amount);
+        Assert.AreEqual(70, settings.FindProduct("com.game.gems").rewards.Single().amount);
+        Assert.AreEqual(0, settings.FindProduct("com.game.old_pack").rewards.Count);
+
+        HubIap.GetFromButtons(settings, buttons, otherIds, true);
+
+        Assert.AreEqual(5000, coins.rewards.Single().amount);
+        Assert.AreEqual(3, settings.products.Count);
+    }
+
+    [Test]
+    public void GetFromButtons_Replace_KeepsTheItemIdAButtonCannotHold()
+    {
+        var pack = Product("com.game.pack");
+        pack.rewards.Add(new Reward { type = CurrencyType.Booster, id = "nitro", amount = 2 });
+        settings.products.Add(pack);
+        var buttons = new List<IapButtonUse> { Button("com.game.pack", new Reward { type = CurrencyType.Booster, amount = 5 }) };
+
+        HubIap.GetFromButtons(settings, buttons, new List<string>(), true);
+
+        Assert.AreEqual(5, pack.rewards.Single().amount);
+        Assert.AreEqual("nitro", pack.rewards.Single().id);
+    }
+
+    [Test]
+    public void Setup_ShowsIapAsOneRow_ThatFixAllDoesNotRun()
+    {
+        var coins = Product("com.game.coins");
+        coins.rewards.Add(Soft(24000));
+        settings.products.Add(coins);
+        var gems = Product("com.game.gems");
+        gems.rewards.Add(Hard(50));
+        settings.products.Add(gems);
+        var buttons = new List<IapButtonUse> { Button("com.game.coins", Soft(5000)), Button("com.game.gems", Hard(9)) };
+
+        var row = IapSetupModule.Summary(HubIap.Check(settings, buttons, NoCatalog).ToList());
+
+        Assert.AreEqual("1 thing to check in IAP Config", row.title);   // both buttons are one row with one Set button
+        Assert.IsFalse(HubSetup.IsFix(row));
+        Assert.IsNull(IapSetupModule.Summary(HubIap.Check(settings, NoButtons, NoCatalog).ToList()));
     }
 
     [Test]
@@ -409,7 +489,7 @@ public class IAPSettingsTests
 
         var issues = HubIap.Check(settings, new List<IapButtonUse> { Button("com.game.gems_2_50", Hard(70)) }, NoCatalog).ToList();
 
-        Assert.IsFalse(issues.Any(x => x.fixLabel == "Use button's" || x.fixLabel == "Take"));
+        Assert.IsFalse(issues.Any(x => x.fixLabel == "Set" || x.fixLabel == "Get"));
     }
 
 #if USE_IN_APP_PURCHASE

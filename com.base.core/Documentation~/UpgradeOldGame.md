@@ -32,7 +32,7 @@ unchanged, so scenes, prefabs and players' data need nothing. Do these in order:
 
 1. Commit; close Unity.
 2. `Packages/manifest.json`: in the OpenUPM registry replace the scope `com.zen` by `com.base`; in `dependencies` delete
-   every `com.zen.*` line (`com.zen.core`, `com.zen.data`, `com.zen.ads`, `com.base.adzative`) and add
+   every `com.zen.*` line (`com.zen.core`, `com.zen.data`, `com.zen.ads`, `com.zen.plugins.adzative`) and add
    `"com.base.core": "1.10.0"`. Delete `Packages/packages-lock.json` entries by letting Unity resolve (open the project).
 3. The game's own `.asmdef` files that reference Base: rename `Zen.Data` / `Zen.Ads` / `Zen.Core` to `Base.Data` /
    `Base.Ads` / `Base.Core`. A game without asmdef has nothing to do.

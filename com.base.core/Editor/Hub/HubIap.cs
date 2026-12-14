@@ -112,7 +112,26 @@ namespace Base.Setup
 
             var buttons = IapButtonScan.Buttons;
             EditorGUILayout.BeginHorizontal(BaseHub.ActionRow);
-            if (GUILayout.Button(new GUIContent("Import into IAPSettings", "Collects the products of the old catalog, the old packs and the purchase buttons " +
+            if (GUILayout.Button(new GUIContent("Get Data From Buttons", "Buttons -> IAPSettings. Adds the product of every purchase button (IAPButtonExtent, Unity's " +
+                                                                         "codeless button, any component with a productId) and takes the rewards an IAPButtonExtent holds. " +
+                                                                         "Asks before it replaces rewards that are already here."), BaseHub.ActionButton))
+            {
+                GetFromButtons();
+                Recheck();
+                GUIUtility.ExitGUI();
+            }
+            using (new EditorGUI.DisabledScope(!settings.HasProducts))
+                if (GUILayout.Button(new GUIContent("Set Data To Buttons", "IAPSettings -> buttons. Writes each product's rewards into the own list of every " +
+                                                                           "IAPButtonExtent with the same Product ID (prefabs, open scenes, Build Settings scenes)."), BaseHub.ActionButton))
+                {
+                    int changed = IapButtonScan.SetButtons(settings);
+                    IapButtonScan.ScanAll();
+                    Recheck();
+                    Debug.Log($"[Base Hub] IAP Config: Set Data To Buttons changed {changed} purchase button(s).");
+                    EditorUtility.DisplayDialog("Base Hub", $"{changed} purchase button(s) now hold the rewards of IAPSettings.", "OK");
+                    GUIUtility.ExitGUI();
+                }
+            if ((oldCatalog != null || oldPacks.Count > 0) && GUILayout.Button(new GUIContent("Import into IAPSettings", "Collects the products of the old catalog, the old packs and the purchase buttons " +
                                                                            "(prefabs and Build Settings scenes). Only fills what is missing; never changes a prefab or a scene."), BaseHub.ActionButton))
             {
                 Import(settings, CatalogProducts(), oldPacks, IapButtonScan.ScanAll());
@@ -134,6 +153,71 @@ namespace Base.Setup
                             (settings.HasProducts ? "The old files are no longer read." : "No product yet: the game runs on the old files."), BaseHub.Note);
             GUILayout.FlexibleSpace();
             EditorGUILayout.EndHorizontal();
+        }
+
+        private void GetFromButtons()
+        {
+            var buttons = IapButtonScan.ScanAll();
+            var differing = Differing(settings, buttons);
+            bool replace = differing.Count > 0 && EditorUtility.DisplayDialog("Base Hub",
+                $"{differing.Count} product(s) already have rewards here that differ from their button's:\n\n{string.Join("\n", differing)}\n\n" +
+                "Replace them with the button's rewards?", "Replace", "Keep IAPSettings");
+            int added = GetFromButtons(settings, buttons, IapButtonScan.OtherProductIds, replace);
+            EditorUtility.DisplayDialog("Base Hub", $"{added} product(s) added from {buttons.Count} purchase button(s) and " +
+                                                    $"{IapButtonScan.OtherProductIds.Count} other product id(s)." +
+                                                    (replace ? $" Rewards of {differing.Count} product(s) replaced." : ""), "OK");
+        }
+
+        /// <summary>"name: here X, button Y" for each product whose rewards differ from the one list its buttons hold.</summary>
+        internal static List<string> Differing(IAPSettings settings, List<IapButtonUse> buttons)
+        {
+            settings.LinkSales();
+            var result = new List<string>();
+            foreach (var group in buttons.GroupBy(x => x.productId))
+            {
+                var product = settings.FindProduct(group.Key);
+                var variants = Variants(group);
+                if (product != null && product.fullPrice == null && product.rewards.Count > 0 && variants.Count == 1
+                    && ButtonKey(variants[0].rewards) != ButtonKey(product.rewards))
+                    result.Add($"{product.name}: here {product.Describe()}, button {Describe(variants[0].rewards)}");
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// Buttons -> IAPSettings: adds a product for every product id of a button (otherIds: components that are not an
+        /// IAPButtonExtent, which only give the id), fills empty rewards from the button and, with replace, also the
+        /// rewards that differ. Sale rows and products whose buttons disagree are left alone. Returns the products added.
+        /// </summary>
+        internal static int GetFromButtons(IAPSettings settings, List<IapButtonUse> buttons, List<string> otherIds, bool replace)
+        {
+            Undo.RecordObject(settings, "Get IAP data from buttons");
+            settings.LinkSales();
+            int added = 0;
+            foreach (string id in otherIds.Where(x => !string.IsNullOrWhiteSpace(x)))
+                FindOrAdd(settings, id.Trim(), ref added, out _);
+            foreach (var group in buttons.GroupBy(x => x.productId))
+            {
+                var product = FindOrAdd(settings, group.Key, ref added, out _);
+                var variants = Variants(group);
+                if (variants.Count != 1 || !string.IsNullOrWhiteSpace(product.saleOf))
+                    continue;
+                if (product.rewards.Count == 0 || (replace && ButtonKey(variants[0].rewards) != ButtonKey(product.rewards)))
+                {
+                    // a button's list has no item id and no icon: a reward that keeps its place and type keeps them
+                    var old = product.rewards;
+                    product.rewards = Copy(variants[0].rewards);
+                    for (int i = 0; i < product.rewards.Count && i < old.Count; i++)
+                        if (old[i] != null && old[i].type == product.rewards[i].type)
+                        {
+                            product.rewards[i].id = old[i].id;
+                            product.rewards[i].icon = old[i].icon;
+                        }
+                }
+            }
+            settings.LinkSales();
+            Save(settings);
+            return added;
         }
 
         private void DeleteOldCatalog()
@@ -246,6 +330,12 @@ namespace Base.Setup
         internal static string RewardsKey(List<Reward> rewards)
         {
             return rewards == null ? "" : string.Join("|", rewards.Where(x => x != null).Select(x => $"{(int)x.type}:{x.id}:{x.amount}"));
+        }
+
+        /// <summary>What a button can hold of the rewards: type and amount (its list has no item id).</summary>
+        internal static string ButtonKey(List<Reward> rewards)
+        {
+            return rewards == null ? "" : string.Join("|", rewards.Where(x => x != null).Select(x => $"{(int)x.type}:{x.amount}"));
         }
 
         private static List<Reward> Copy(List<Reward> rewards)
@@ -441,22 +531,27 @@ namespace Base.Setup
 
             // IAPSettings against the purchase buttons: a product's rewards live here, the buttons only name the product.
             var unsold = new List<IAPProduct>();
+            var stale = new List<string>();   // buttons whose own list shows other rewards than the product grants
             foreach (var product in products.Where(x => !string.IsNullOrWhiteSpace(x.productId)).GroupBy(x => x.productId).Select(g => g.First()))
             {
                 var uses = buttons.Where(x => x.productId == product.productId).ToList();
                 bool isRemoveAds = product.productId == removeAdsId;
-                string key = RewardsKey(product.Rewards);
-                foreach (var variant in Variants(uses).Where(x => x.RewardsKey != key && product.fullPrice == null))
+                string key = ButtonKey(product.Rewards);
+                foreach (var variant in Variants(uses).Where(x => ButtonKey(x.rewards) != key && product.fullPrice == null))
                 {
                     var from = variant;
-                    string where = $"button {from.objectName} ({from.path})";
+                    if (product.Rewards.Count > 0)
+                    {
+                        stale.Add($"{product.name}: grants {product.Describe()}, button {from.objectName} ({from.path}) shows {Describe(from.rewards)}");
+                        continue;
+                    }
                     yield return new SetupIssue
                     {
-                        type = product.Rewards.Count == 0 ? MessageType.Warning : MessageType.Info,
-                        message = product.Rewards.Count == 0
-                            ? $"{product.name}: no rewards here, {where} still holds {Describe(from.rewards)}. Take them, so IAPSettings is the one place."
-                            : $"{product.name}: grants {product.Describe()}; the own list of {where} ({Describe(from.rewards)}) is not used.",
-                        fixLabel = product.Rewards.Count == 0 ? "Take" : "Use button's",
+                        type = MessageType.Warning,
+                        title = $"{product.name} has no rewards here; button {from.objectName} holds {Describe(from.rewards)}",
+                        message = $"{product.name}: no rewards in IAPSettings, so a purchase grants what button {from.objectName} ({from.path}) holds: " +
+                                  $"{Describe(from.rewards)}. Get copies them here, so IAPSettings is the one place to edit.",
+                        fixLabel = "Get",
                         fix = () => SetRewards(settings, product, from.rewards),
                     };
                 }
@@ -465,6 +560,16 @@ namespace Base.Setup
                 if (uses.Count == 0 && !isRemoveAds)
                     unsold.Add(product);
             }
+            if (stale.Count > 0)
+                yield return new SetupIssue
+                {
+                    type = MessageType.Warning,
+                    title = $"{stale.Count} button list(s) show other rewards than IAPSettings grants",
+                    message = "A purchase grants what IAPSettings says; these buttons still hold an older list in their Inspector:\n" +
+                              $"{string.Join("\n", stale)}\nSet Data To Buttons writes the rewards of IAPSettings into them.",
+                    fixLabel = "Set",
+                    fix = () => IapButtonScan.SetButtons(settings),
+                };
             // one row for all of them: a game that sells from code (a shop list) has no button for any product
             if (unsold.Count > 0)
                 yield return new SetupIssue

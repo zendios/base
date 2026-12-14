@@ -182,7 +182,7 @@ namespace Base.Setup
         private void DrawStatus()
         {
             BaseHub.Header("Status");
-            int fixable = checks.Sum(c => c.issues.Count(i => i.fix != null));
+            int fixable = checks.Sum(c => c.issues.Count(IsFix));
             EditorGUILayout.BeginHorizontal(BaseHub.ActionRow);
             GUILayout.Label("Hover a row: why, and what its button does", BaseHub.Note);
             GUILayout.FlexibleSpace();
@@ -190,7 +190,7 @@ namespace Base.Setup
             {
                 if (GUILayout.Button(new GUIContent(fixable == 1 ? "Fix 1 issue" : $"Fix {fixable} issues", "Runs every Fix button below"), BaseHub.ActionButton))
                 {
-                    foreach (var issue in checks.SelectMany(c => c.issues).Where(i => i.fix != null))
+                    foreach (var issue in checks.SelectMany(c => c.issues).Where(IsFix))
                         issue.fix();
                     AssetDatabase.Refresh();
                     RunChecks();
@@ -205,6 +205,9 @@ namespace Base.Setup
                 BaseHub.Issues(issues, () => { AssetDatabase.Refresh(); RunChecks(); }, module.Name, true);
             EditorGUILayout.EndVertical();
         }
+
+        // "Fix N issues" runs the buttons that repair something, not the ones that only open a tab or a file
+        internal static bool IsFix(SetupIssue issue) => issue.fix != null && !(issue.fixLabel ?? "").StartsWith("Open");
 
         /// <summary>Update / rollback: every released version (zen/* tags), its CHANGELOG notes, Switch (see UpdateChecker).</summary>
         private void DrawVersions()

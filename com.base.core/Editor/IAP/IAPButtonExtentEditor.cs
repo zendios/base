@@ -54,11 +54,11 @@ namespace Base
                 var settings = IAPSettings.Instance;
                 var declared = settings != null ? settings.FindProduct(productId) : null;
                 if (declared != null && declared.Rewards.Count > 0)
-                    EditorGUILayout.HelpBox($"Grants (IAPSettings): {declared.Describe()}. The Rewards list below is not used.", MessageType.Info);
+                    EditorGUILayout.HelpBox($"Grants (IAPSettings): {declared.Describe()}. The Rewards list below is not used (IAP Config > Set Data To Buttons makes it show the same).", MessageType.Info);
                 else if (settings != null && settings.HasProducts && !string.IsNullOrEmpty(productId))
                     EditorGUILayout.HelpBox(declared == null
                         ? "This product is not in IAPSettings: the store does not get it (IAP Config > Add)."
-                        : "The product has no rewards in IAPSettings: the Rewards list below is granted (IAP Config > Take).", MessageType.Warning);
+                        : "The product has no rewards in IAPSettings: the Rewards list below is granted (IAP Config > Get Data From Buttons).", MessageType.Warning);
             }
 
             serializedObject.ApplyModifiedProperties();

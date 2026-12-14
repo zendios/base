@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+## [1.10.1] - 2026-12-14
+### Added
+- **Base > Hub > IAP Config: Get Data From Buttons / Set Data To Buttons.** Set writes each product's rewards of
+  IAPSettings into the own list of every IAPButtonExtent with the same Product ID (prefabs, open scenes, Build Settings
+  scenes), so the Inspector of a button shows what a purchase grants. Get goes the other way: it adds a product for
+  every purchase button (IAPButtonExtent, Unity's codeless button, any component with a `productId` text field), fills
+  empty rewards from the button and asks before it replaces rewards that are already in IAPSettings.
+
+### Changed
+- IAP Config: the buttons that show other rewards than IAPSettings are one Warning row with one **Set** button (it was
+  one Info row per product, titled with the product name only, with a "Use button's" button that overwrote IAPSettings
+  with the button's old list). "Take" is now "Get". A button's list is compared by type and amount (it has no item id).
+- Setup > Status shows IAP as one row ("N things to check in IAP Config", details on hover, one Open IAP button); notes
+  alone are not a row. "Fix N issues" no longer counts or runs the buttons that only open a tab or a file.
+- "Import into IAPSettings" only shows while the game still has an old catalog or old packs.
+
+### Fixed
+- `Documentation~/UpgradeOldGame.md`, step 2 of "From Base 1.9.x": the old line to delete is `com.zen.plugins.adzative`
+  (1.10.0 said `com.base.adzative`, which must stay out of the manifest but is not an old package).
+
 ## [1.10.0] - 2026-12-14
 - **Base is one package again: `com.base.core`** (+ `com.base.adzative`, the native ad plugin). com.zen.data and
   com.zen.ads are inside it (`Runtime/Data`, `Runtime/Ads`, `Editor/AdsEditor`, `Plugins`); com.zen.core and
