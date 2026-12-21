@@ -309,6 +309,8 @@ namespace Base
                     AdToast.ShowNotice("Thank for loving...");
                     AnalyticsManager.LogIAP(NameOf(button, productId), productId, IAPStatus.Success,
                         product.metadata?.localizedPriceString, product.metadata?.isoCurrencyCode);
+                    if (product.metadata != null)
+                        AnalyticsManager.LogPurchase(productId, product.metadata.localizedPrice, product.metadata.isoCurrencyCode, transactionId);
                     RaiseSafely(() => OnOrderGranted?.Invoke(productId), productId);
                     break;
             }

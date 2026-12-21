@@ -26,7 +26,7 @@ By hand instead of the installer, `Packages/manifest.json`:
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": [ "com.google", "com.base" ] }
   ],
   "dependencies": {
-    "com.base.core": "1.10.1"
+    "com.base.core": "1.10.2"
   }
 }
 ```

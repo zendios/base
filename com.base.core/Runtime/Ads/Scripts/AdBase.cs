@@ -854,7 +854,7 @@ namespace Base.Ads
                 { "value", revenue },
                 { "currency", currency },
                 { "ad_state", state.RegexToId() },
-                { "ad_placement", placementName },
+                { "ad_placement", placementName.RegexToId() },
                 { "ad_item", item.RegexToId() },
                 { "internet", internet.RegexToId() },
             };

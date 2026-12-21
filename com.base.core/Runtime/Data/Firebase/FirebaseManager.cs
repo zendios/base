@@ -628,7 +628,7 @@ namespace Base
                     return;
                 }
 
-                FirebaseAnalytics.SetUserProperty(title, property.ToString());
+                FirebaseAnalytics.SetUserProperty(ToFirebaseName(title), property.ToString());   // the gate of user properties
             }
             catch (Exception ex)
             {
@@ -664,22 +664,25 @@ namespace Base
 
                 var param = new Parameter[]
                 {
-                    new Parameter( "product_id", productId ),
-                    new Parameter( "localized_price", localizedPrice ),
-                    new Parameter( "iso_currency_code", isoCurrencyCode ),
-                    new Parameter( "total_play", userData.totalPlay ),
-                    new Parameter( "total_win", userData.totalWin ),
-                    new Parameter( "soft_currency", userData.totalSoftCurrency ),
-                    new Parameter( "hard_currency", userData.totalHardCurrency ),
-                    new Parameter( "login_day", userData.loginDay ),
-                    new Parameter( "session", session )
+                    Param("product_id", productId ),
+                    Param("placement", screen.RegexToId() ),
+                    Param("localized_price", localizedPrice ),
+                    Param("iso_currency_code", isoCurrencyCode ),
+                    Param("total_play", userData.totalPlay ),
+                    Param("total_win", userData.totalWin ),
+                    Param("soft_currency", userData.totalSoftCurrency ),
+                    Param("hard_currency", userData.totalHardCurrency ),
+                    Param("login_day", userData.loginDay ),
+                    Param("session", session )
                 };
 
-                FirebaseAnalytics.LogEvent("iap" + "_" + status.ToString().ToLower(), param);
+                Send("iap" + "_" + status.ToString().ToLower(), param);
 
                 if (!string.IsNullOrEmpty(productId) && productId.Split(".").Count() > 1)
                     productId = productId.Split(".").LastOrDefault();
-                FirebaseAnalytics.LogEvent("iap" + "_" + status.ToString().ToLower() + "_" + id, param);
+                Send("iap" + "_" + status.ToString().ToLower() + "_" + id, param);
+                if (DebugMode.IsOn)
+                    Debug.Log($"{TAG}iap_{status.ToString().ToLower()} {id} {screen.RegexToId()} {localizedPrice} {isoCurrencyCode}");
             }
 #endif
         }
@@ -711,7 +714,7 @@ namespace Base
             }
 
             var temp = virtualCurrencyParameters(value, currencyName, currencyType, placement, reason, level);
-            FirebaseAnalytics.LogEvent("resource_earn", temp);
+            Send("resource_earn", temp);
 #endif
         }
 
@@ -742,7 +745,7 @@ namespace Base
             }
 
             var temp = virtualCurrencyParameters(value, currencyName, currencyType, placement, reason, level);
-            FirebaseAnalytics.LogEvent("resource_spend", temp);
+            Send("resource_spend", temp);
 #endif
         }
 
@@ -753,18 +756,18 @@ namespace Base
         {
             var temp = new List<Parameter>
             {
-                new Parameter(FirebaseAnalytics.ParameterValue, value),
-                new Parameter(FirebaseAnalytics.ParameterVirtualCurrencyName, currencyName.RegexToId()),
-                new Parameter("currency_type", StringExtend.RegexToId(currencyType.ToString())),
-                new Parameter("session", session),
-                new Parameter("login_day", userData.loginDay),
+                Param(FirebaseAnalytics.ParameterValue, value),
+                Param(FirebaseAnalytics.ParameterVirtualCurrencyName, currencyName.RegexToId()),
+                Param("currency_type", StringExtend.RegexToId(currencyType.ToString())),
+                Param("session", session),
+                Param("login_day", userData.loginDay),
             };
             if (!string.IsNullOrEmpty(placement))
-                temp.Add(new Parameter("placement", placement.RegexToId()));
+                temp.Add(Param("placement", placement.RegexToId()));
             if (!string.IsNullOrEmpty(reason))
-                temp.Add(new Parameter(FirebaseAnalytics.ParameterItemName, reason.RegexToId()));
+                temp.Add(Param(FirebaseAnalytics.ParameterItemName, reason.RegexToId()));
             if (level > 0)
-                temp.Add(new Parameter(FirebaseAnalytics.ParameterLevel, level));
+                temp.Add(Param(FirebaseAnalytics.ParameterLevel, level));
             return temp.ToArray();
         }
 #endif
@@ -785,13 +788,19 @@ namespace Base
                 return;
             }
 
+            if (userData == null)
+            {
+                Debug.LogWarning(TAG + "level_up before the player's data is loaded --> not sent");
+                return;
+            }
+
             var temp = new List<Parameter>
             {
-                new Parameter(FirebaseAnalytics.ParameterLevel, userLevel),
-                new Parameter("session", session ),
-                new Parameter( "login_day", userData.loginDay )
+                Param(FirebaseAnalytics.ParameterLevel, userLevel),
+                Param("session", session ),
+                Param("login_day", userData.loginDay )
             };
-            FirebaseAnalytics.LogEvent(FirebaseAnalytics.EventLevelUp, temp);
+            Send(FirebaseAnalytics.EventLevelUp, temp.ToArray());
 #endif
         }
 
@@ -840,25 +849,25 @@ namespace Base
 #if USE_FIREBASE
             var parameter = levelParameter(levelIndex, levelId, mode, play_type, total_play, total_lose, duration_total, item_total);
             if (state != GameState.None)
-                parameter = parameter.Append(new Parameter("state", state.RegexToId())).ToArray();
+                parameter = parameter.Append(Param("state", state.RegexToId())).ToArray();
 
             if (duration_play > 0)
-                parameter = parameter.Append(new Parameter("duration_play", Mathf.FloorToInt(duration_play))).ToArray();
+                parameter = parameter.Append(Param("duration_play", Mathf.FloorToInt(duration_play))).ToArray();
 
             if (duration_total > 0)
-                parameter = parameter.Append(new Parameter("duration_remain", Mathf.FloorToInt(duration_total - duration_play))).ToArray();
+                parameter = parameter.Append(Param("duration_remain", Mathf.FloorToInt(duration_total - duration_play))).ToArray();
 
             if (item_cleared > 0)
-                parameter = parameter.Append(new Parameter("item_cleared", item_cleared)).ToArray();
+                parameter = parameter.Append(Param("item_cleared", item_cleared)).ToArray();
 
             if (player_rank > 0)
-                parameter = parameter.Append(new Parameter("player_rank", player_rank)).ToArray();
+                parameter = parameter.Append(Param("player_rank", player_rank)).ToArray();
 
             if (!string.IsNullOrEmpty(lose_by))
-                parameter = parameter.Append(new Parameter("lose_by", lose_by)).ToArray();
+                parameter = parameter.Append(Param("lose_by", lose_by.RegexToId())).ToArray();
 
             if (!string.IsNullOrEmpty(action_seq))
-                parameter = parameter.Append(new Parameter("action_seq", action_seq)).ToArray();
+                parameter = parameter.Append(Param("action_seq", action_seq)).ToArray();
 
             if (state == GameState.Play && userData != null && levelIndex > 0)
                 userData.currentLevel = levelIndex;
@@ -910,20 +919,20 @@ namespace Base
                                                     float duration_total, long item_total)
         {
             var parameter = new Parameter[] {
-                        new Parameter(FirebaseAnalytics.ParameterLevel, level),
-                        new Parameter(FirebaseAnalytics.ParameterLevelName, levelName),
-                        new Parameter("mode", mode.RegexToId()),
-                        new Parameter("play_type",play_type.RegexToId()),
-                        new Parameter("play_index", play_index),
-                        new Parameter("lose_index", lose_index)
+                        Param(FirebaseAnalytics.ParameterLevel, level),
+                        Param(FirebaseAnalytics.ParameterLevelName, levelName),
+                        Param("mode", mode.RegexToId()),
+                        Param("play_type",play_type.RegexToId()),
+                        Param("play_index", play_index),
+                        Param("lose_index", lose_index)
             };
 
             if (duration_total > 0)
-                parameter = parameter.Append(new Parameter("duration_total", Mathf.FloorToInt(duration_total))).ToArray();
+                parameter = parameter.Append(Param("duration_total", Mathf.FloorToInt(duration_total))).ToArray();
             if (item_total > 0)
-                parameter = parameter.Append(new Parameter("item_total", Mathf.FloorToInt(item_total))).ToArray();
+                parameter = parameter.Append(Param("item_total", Mathf.FloorToInt(item_total))).ToArray();
             if (userData != null)
-                parameter = parameter.Append(new Parameter("login_day", userData.loginDay)).ToArray();
+                parameter = parameter.Append(Param("login_day", userData.loginDay)).ToArray();
             return parameter;
         }
 #endif
@@ -935,6 +944,19 @@ namespace Base
 
 #if USE_FIREBASE
         /// <summary>
+        /// The one place Base hands an event to Firebase: the name goes through <see cref="ToFirebaseName"/>. Parameters
+        /// are made with <see cref="Param(string, string)"/>, which does the same for their names (FirebaseGateTests
+        /// fails when a file of Base calls FirebaseAnalytics.LogEvent or new Parameter anywhere else).
+        /// </summary>
+        internal static void Send(string eventName, Parameter[] parameters) =>
+            FirebaseAnalytics.LogEvent(ToFirebaseName(eventName), parameters);
+
+        /// <summary>A parameter whose name went through <see cref="ToFirebaseName"/>; the value is sent as given.</summary>
+        internal static Parameter Param(string name, string value) => new Parameter(ToFirebaseName(name), value ?? "");
+        internal static Parameter Param(string name, long value) => new Parameter(ToFirebaseName(name), value);
+        internal static Parameter Param(string name, double value) => new Parameter(ToFirebaseName(name), value);
+
+        /// <summary>
         /// Sends the parameters as given plus "session" (do not add it yourself); the name as <see cref="ToFirebaseName"/>.
         /// </summary>
         public static void LogEvent(string eventName, Parameter[] parameters)
@@ -944,8 +966,8 @@ namespace Base
                 if (!IsReadyToLog(eventName))
                     return;
 
-                var withSession = (parameters ?? new Parameter[0]).Append(new Parameter("session", session)).ToArray();
-                FirebaseAnalytics.LogEvent(ToFirebaseName(eventName), withSession);
+                var withSession = (parameters ?? new Parameter[0]).Append(Param("session", session)).ToArray();
+                Send(eventName, withSession);
             }
             catch (Exception ex)
             {
@@ -967,12 +989,12 @@ namespace Base
                 {
                     switch (x.Value)
                     {
-                        case long l: return new Parameter(x.Key, l);
-                        case double d: return new Parameter(x.Key, d);
-                        default: return new Parameter(x.Key, (string)x.Value);
+                        case long l: return Param(x.Key, l);
+                        case double d: return Param(x.Key, d);
+                        default: return Param(x.Key, (string)x.Value);
                     }
                 }).ToArray();
-                FirebaseAnalytics.LogEvent(ToFirebaseName(eventName), parameters);
+                Send(eventName, parameters);
             }
             catch (Exception ex)
             {
@@ -982,17 +1004,22 @@ namespace Base
         }
 
         /// <summary>
-        /// Event or parameter name as Base has always sent it (lower case, "_" for space and "-"), cut to Firebase's
-        /// 40 characters with a warning (a "..." ending made Firebase drop the event).
+        /// Event or parameter name as Base has always sent it (lower case, "_" for space and "-"), any other character
+        /// Firebase refuses (not a-z, 0-9, "_") as "_", cut to Firebase's 40 characters with a warning (a "..." ending
+        /// made Firebase drop the event).
         /// </summary>
         internal static string ToFirebaseName(string name)
         {
             string id = name.RegexToId(int.MaxValue);
+            if (id.Any(c => !IsNameCharacter(c)))
+                id = new string(id.Select(c => IsNameCharacter(c) ? c : '_').ToArray());
             if (id.Length <= MaxNameLength)
                 return id;
             Debug.LogWarning($"{TAG}name longer than {MaxNameLength} characters, cut: {id}");
             return id.Substring(0, MaxNameLength);
         }
+
+        private static bool IsNameCharacter(char c) => (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_';
 
         /// <summary>
         /// Parameters of a dictionary event: a new list (the caller's dictionary is not changed) with "session" unless

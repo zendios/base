@@ -44,12 +44,12 @@ and Base installs on the next reload (menu Base > Installer: check and install).
        { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": [ "com.google", "com.base" ] }
      ],
      "dependencies": {
-       "com.base.core": "1.10.1"
+       "com.base.core": "1.10.2"
      }
    }
    ```
    The packages come from the public github.com/zendios/base (MIT), built by OpenUPM. Without OpenUPM:
-   `https://github.com/zendios/base.git?path=/com.base.core#1.10.1` and the same for
+   `https://github.com/zendios/base.git?path=/com.base.core#1.10.2` and the same for
    `/com.base.adzative`.
 2. **Base > Hub > Setup > SDKs**: tick what the game uses (required: AdMob, EDM (Unity's External Dependency Manager); mediation: Meta by default;
    AppsFlyer, In-App Review, In-App Update, Unity IAP, Firebase) and press **Install missing SDKs**. Every SDK

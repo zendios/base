@@ -96,6 +96,29 @@ public class FirebaseManagerTests
         Assert.IsTrue(Regex.IsMatch(name, "^[a-z0-9_]+$"), name);
     }
 
+    // The gate: Base hands events, parameters and user properties to Firebase only in FirebaseManager (Send, Param,
+    // SetUser), where the names go through ToFirebaseName. A call anywhere else skips the rule.
+    [TestCase("FirebaseAnalytics" + ".LogEvent(", 1)]
+    [TestCase("FirebaseAnalytics" + ".SetUserProperty(", 1)]
+    [TestCase("new " + "Parameter(", 3)]
+    public void FirebaseIsCalledOnlyInTheGate(string call, int inFirebaseManager)
+    {
+        var files = System.IO.Directory.GetDirectories("Packages", "com.base.*")
+            .SelectMany(d => System.IO.Directory.EnumerateFiles(d, "*.cs", System.IO.SearchOption.AllDirectories))
+            .Where(f => f.Replace('\\', '/').Contains("/Runtime/"))
+            .ToDictionary(f => f.Replace('\\', '/'), f => Regex.Matches(System.IO.File.ReadAllText(f), Regex.Escape(call)).Count);
+        var outside = files.Where(x => x.Value > 0 && !x.Key.EndsWith("/FirebaseManager.cs")).Select(x => x.Key).ToList();
+
+        Assert.IsEmpty(outside, call + " outside the gate in:\n" + string.Join("\n", outside));
+        Assert.AreEqual(inFirebaseManager, files.Single(x => x.Key.EndsWith("/FirebaseManager.cs")).Value, call);
+    }
+
+    [Test]
+    public void EventName_OtherCharacters_BecomeUnderscores()
+    {
+        Assert.AreEqual("iap_success_remove_ads_v2", FirebaseManager.ToFirebaseName("iap_success_Remove.Ads:v2"));
+    }
+
     [TestCase(GameState.Play, "level_start")]
     [TestCase(GameState.Quit, "level_exit")]
     [TestCase(GameState.Win, "level_win")]

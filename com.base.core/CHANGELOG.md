@@ -2,6 +2,29 @@
 
 ## [Unreleased]
 
+## [1.10.2] - 2026-12-21
+### Added
+- **AppsFlyer `af_purchase`** for every granted purchase (`af_revenue` = the store's price, `af_currency`,
+  `af_content_id`, `af_quantity`, `af_order_id`): IAP revenue was not sent to AppsFlyer. A game that already sends its
+  own purchase event to AppsFlyer (or uses the Purchase Connector) removes it, or revenue counts twice.
+- IAP events print to the log with Debug Mode on (`Firebase iap_success ...`, `AppsFlyer af_purchase ...`).
+
+### Changed
+- **Firebase 14.3.0** (was 14.2.0): the version Base > Hub > Setup installs and the one Base is tested with.
+
+### Fixed
+- IAP events (`iap_show`, `iap_click`, `iap_success`, `iap_failed`) send `placement` (the button's name): it was
+  worked out and never sent.
+- **One gate for Firebase names.** Every event, parameter and user property of Base goes to Firebase through
+  `FirebaseManager` (`Send`, `Param`, `SetUser`), where the name becomes lower case with only a-z, 0-9 and `_` (every
+  other character is sent as `_`, not only space and `-`). Before, `iap_*`, `resource_earn`, `resource_spend`,
+  `level_up`, the ad / revenue events and `SetUser` went round the rule: `iap_<status>_<product>` of a product id ending
+  in `RemoveAds` was sent with capitals. A test fails when Base calls Firebase anywhere else. Parameters a game builds
+  itself for `LogEvent(name, Parameter[])` are sent as the game named them.
+- `ad_placement` (the placement name typed in the Inspector) and `lose_by` are sent in lower case with `_`, like the
+  other text values of Base. A game with capitals or spaces in them sees the new spelling from this version on.
+- `LogLevelUp` before the player's data is loaded warns and sends nothing (it threw).
+
 ## [1.10.1] - 2026-12-14
 ### Added
 - **Base > Hub > IAP Config: Get Data From Buttons / Set Data To Buttons.** Set writes each product's rewards of
