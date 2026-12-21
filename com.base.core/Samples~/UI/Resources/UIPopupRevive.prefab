@@ -364,7 +364,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIPopupRevive
   anim: {fileID: 1911466811978444462}
-  closeOnTapOutside: 1
   closeButton: {fileID: 1183473401815361870}
   destroyOnHide: 1
   reviveButton: {fileID: 8377989388475136391}

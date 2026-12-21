@@ -121,7 +121,7 @@ Other files the game wrote with `FileData.Save` (BinaryFormatter): switch to `Sa
 | `AdsManager.InReview` | `DataManager.InReview` |
 | `FirebaseManager.LogEvent`, `FirebaseRemote` | `AnalyticsManager.LogEvent`, `RemoteConfigManager` |
 | `Base.Observer` (EventDispatcher) | removed: a C# `event` in the class that used it |
-| `PopupBase / PopupMessage / PopupIAP` | `UIPopupBase<T> / UIPopupMessage / UIPopupIAP` |
+| `PopupBase / PopupMessage / PopupIAP` | `UIPopupBase<T> / UIPopupMessage / UIPopupShop` (sample) |
 | `FirebaseManager.LogLevel(string mode)` | `LogLevel(Enum mode)` |
 
 Older generations (`AdsManager.ShowInterstitial / ShowVideoReward`, `AdsToast`, `UIToast`): `ShowInter / ShowReward`

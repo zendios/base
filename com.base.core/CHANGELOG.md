@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+## [1.10.3] - 2026-12-21
+### Changed
+- **A popup no longer closes on a tap outside.** `closeOnTapOutside` and its handler are gone from `UIPopup`: the dim
+  background only blocks taps. A popup closes through its own buttons or the back key. A stray tap on the background
+  skipped the revive (Lose + interstitial) and claimed x1 on the result instead of "x2 with Ad". A game that wants the
+  old behaviour puts a Button on its `PopupBackground` that calls `Close()`.
+- `UIPopupBase.closeButton` is no longer filled with the first Button of the popup when it is empty: drag the X /
+  Back / Cancel button in. The first Button could be a buy button (the sample shop's "Welcome Bundle" closed the shop).
+  A popup saved before keeps the button it has.
+- UI sample, `UIPopupResult`: "x2 with Ad" was its close button (picked by itself), so a tap closed the popup and
+  granted x1 before the ad ended; the rewarded x2 never came. It has no close button now (Claim, x2 or the back key).
+- UI sample, names by kind: `UIPopupIAP` → `UIPopupShop`, `UIPopupGarage` → `UIScreenGarage` (now a `UIScreen`: it
+  is a place, opened with `UIScreenGarage.Show()` / `UIManager.ShowScreen`, left with Back). The sample `Header` has a
+  Back arrow on the left (`Button_Back`) instead of the X on the right. A game that copied the sample keeps its copy.
+
+### Added
+- `Button_Back` (UI/Prefabs): a `Button_Icon` variant like `Button_Close`, with the back arrow (`ic_back`).
+- Architecture.md 5: what is a screen and what is a popup, and their names.
+
+
 ## [1.10.2] - 2026-12-21
 ### Added
 - **AppsFlyer `af_purchase`** for every granted purchase (`af_revenue` = the store's price, `af_currency`,

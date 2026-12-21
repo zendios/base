@@ -1987,10 +1987,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIPopupRaceResult
   anim: {fileID: 8656027917823175255}
-  closeOnTapOutside: 1
-  closeButton: {fileID: 5156935281754494444}
+  closeButton: {fileID: 0}
   destroyOnHide: 1
-  titleText: {fileID: 0}
   descriptionText: {fileID: 1494922043081319887}
   stars:
   - {fileID: 685342250424662566}

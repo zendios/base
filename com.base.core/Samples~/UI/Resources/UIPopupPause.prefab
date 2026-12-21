@@ -453,7 +453,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Base.Samples.UI::UIPopupPause
   anim: {fileID: 5341910414989311615}
-  closeOnTapOutside: 1
   closeButton: {fileID: 4098178736834827220}
   destroyOnHide: 1
   resumeButton: {fileID: 4098178736834827220}

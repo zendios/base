@@ -173,8 +173,19 @@ public static event Action OnBackAtRoot;                   // nothing left to cl
 Views: `UIView` (`[RequireComponent(typeof(UIAnim))]`: `Open(onShown)`, `Close(onHidden)`, `IsVisible`, hooks
 `OnShow / OnShown / OnHide / OnHidden`, `virtual bool OnBack()`), `UIScreen : UIView` (registers itself; the scene
 screen whose UIAnim has `playAnimAtStart` is the start screen), `UIPopup : UIView` (on the popup stack while enabled;
-back closes it), `UIPopupBase<T> : UIPopup` (one instance from `Resources/<ClassName>.prefab`: `static T Show()`,
+back closes it; a tap on the dim background does nothing), `UIPopupBase<T> : UIPopup` (one instance from `Resources/<ClassName>.prefab`: `static T Show()`,
 `static void Hide()`, `static T Instance`, `closeButton`).
+
+**Screen or popup.** A *screen* is a place the player stays in and moves between (Home, In-game, Garage, a Shop tab):
+it fills the display, one at a time, no dim background and no X; it is left through another screen or the **Back**
+button of its header (`UIManager.Back()`, the previous screen of the history). A *popup* is one short task over the
+current screen (message, settings, pause, revive, result, offer, a shop opened from the coin button): dim background,
+stacked, and closing it gives back the screen exactly as it was. Pick a screen when the player browses and tries
+things with no single "done", or when it is a main destination of the navigation; pick a popup when it ends with one
+decision or reward, or must keep the game below it as it is. A popup closes only through its own buttons (**Back** in
+a full-screen header, Cancel / OK in a dialog) or the back key, never by a tap outside: a stray tap must not skip a
+reward, a revive or a purchase. Names: `UIScreen<Place>` (`UIScreenMain`, `UIScreenGarage`), `UIPopup<Task>`
+(`UIPopupSettings`, `UIPopupShop`).
 
 ```csharp
 public class UIScreenHome : UIScreen            // prefab UIScreenHome (in the scene, or Resources/UIScreenHome)
@@ -191,7 +202,8 @@ UIManager.Message("Quit?", "Progress is saved.", onConfirm: Application.Quit, co
 
 Prefab building blocks (UI/Prefabs): `Canvas_Base` / `Canvas_Base_Portrait` (CanvasScaler + ScreenUtils),
 `Popup_Base` (UIAnim root + dimmed background + content pane: make popups as variants of it), `Button_Base` →
-`Button_Icon` / `Button_Text` → `Button_CTA`, `Icon_Base`, `Text_Base`, `Event_System`, `UI_Camera`,
+`Button_Icon` / `Button_Text` → `Button_CTA`, `Button_Icon` → `Button_Close` (X) / `Button_Back` (arrow, the left of a
+header), `Icon_Base`, `Text_Base`, `Event_System`, `UI_Camera`,
 `UIManagerDebug` (a canvas with buttons that call UIManager: drop it under UIManager to try things).
 `Canvas_Base` and `Event_System` live in `Runtime/Ads/Prefabs`: the ads use them too.
 
@@ -301,7 +313,7 @@ Item with an id (`Rewards.Grant`) and raises `IAPManager.OnGrantProductReward(pr
 (skins...; `OnGrantReward(IAPButtonExtent, IAPReward)` too while a button is alive): the game handles
 those. The Remove Ads product id is `IAPSettings.RemoveAdsProductId`: the row of `products` whose id ends with
 `remove.ads` (default `<bundle id>.remove.ads`).
-`UIPopupIAP` (`Resources/UIPopupIAP`) is the shop popup: `UIPopupIAP.Show()`; `CurrencyManager.OpenShop` points to it.
+`UIPopupShop` (`Resources/UIPopupShop`) is the shop popup: `UIPopupShop.Show()`; `CurrencyManager.OpenShop` points to it.
 A `RemoveAdsButton` on any button sells Remove Ads (hidden without Unity IAP and once ads are removed); a
 `RestorePurchasesButton` restores purchases on iOS (`IAPManager.RestorePurchases`); owned Non-Consumables give their
 Remove Ads / VIP back at every launch. `IAPManager.OnOrderGranted(productId)` tells the game an order was delivered.
@@ -320,7 +332,7 @@ RemoteConfigManager.OnFetched += () => myValue = RemoteConfigManager.GetInt("myK
 RemoteConfigManager.Init(); RemoteConfigManager.Fetch();                                 // coroutines; AdSplash runs them
 
 AdToast.ShowNotice("Saved");            // into the log while no ADsManager is loaded
-CurrencyManager.OpenShop?.Invoke();     // the game's shop (the UI sample sets it to UIPopupIAP)
+CurrencyManager.OpenShop?.Invoke();     // the game's shop (the UI sample sets it to UIPopupShop)
 ```
 
 `AnalyticsManager` and `RemoteConfigManager` call `FirebaseManager`; without Firebase (`USE_FIREBASE`) the calls are

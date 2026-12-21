@@ -12,7 +12,7 @@ public class CurrencyManager : MonoBehaviour
     public static bool HasInstance => instance != null;
 
     /// <summary>Opens the game's shop (the "+" of the currencies, the debug menu): the game sets it, e.g. the UI
-    /// sample's UIPopupIAP. Null = no shop.</summary>
+    /// sample's UIPopupShop. Null = no shop.</summary>
     public static System.Action OpenShop { get; set; }
 
     [SerializeField]

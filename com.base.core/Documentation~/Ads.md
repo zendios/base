@@ -160,7 +160,7 @@ with its `productId` (`IAPManager.GetProduct(productId)`); Booster / Item reward
 `Rewards.Grant`. The rewards live in IAPSettings: a button's own `rewards` list is only granted while its product has none there, and the tab's checks offer to take it (or to add a button's product that is not listed). The products must exist in Google
 Play / App Store with the same id and type (the tab writes the Play Console CSV). An old game (`IAPProductCatalog.json`,
 `IAPPackDatas` in `GameDatasConfig`) keeps running on those files while `IAPSettings.products` is empty; the
-tab's **Import into IAPSettings** collects the products from those files and from the purchase buttons (only adds and fills, never changes a prefab), after which the old catalog can be deleted in the tab. UI sample: `Datas/IAPPackDatas`, shop `UIPopupIAP` (it sets `CurrencyManager.OpenShop`), game-end interstitial in `GameEndAd`.
+tab's **Import into IAPSettings** collects the products from those files and from the purchase buttons (only adds and fills, never changes a prefab), after which the old catalog can be deleted in the tab. UI sample: `Datas/IAPPackDatas`, shop `UIPopupShop` (it sets `CurrencyManager.OpenShop`), game-end interstitial in `GameEndAd`.
 **Get Data From Buttons** adds the product of every purchase button (also buttons that are not an `IAPButtonExtent`) and
 takes the rewards a button holds; **Set Data To Buttons** writes the rewards of IAPSettings into the own list of every
 `IAPButtonExtent` with the same Product ID, so a button's Inspector shows what a purchase grants.

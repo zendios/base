@@ -1,6 +1,6 @@
 {
     "name": "com.base.core",
-    "version": "1.10.2",
+    "version": "1.10.3",
     "displayName": "Base",
     "license": "MIT",
     "unity": "6000.6",
@@ -9,7 +9,7 @@
     "dependencies": {
         "com.unity.ugui": "2.6.0",
         "com.unity.inputsystem": "1.20.1",
-        "com.base.adzative": "1.10.2",
+        "com.base.adzative": "1.10.3",
         "com.google.ads.mobile": "11.7.0"
     },
     "documentationUrl": "https://github.com/zendios/base/blob/main/com.base.core/README.md",

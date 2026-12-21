@@ -1160,8 +1160,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIPopupSettings
   anim: {fileID: 2492001414852154546}
-  closeOnTapOutside: 1
-  closeButton: {fileID: 644224999785796068}
+  closeButton: {fileID: 698405099526327084}
   destroyOnHide: 1
   soundSlider: {fileID: 7285384800048734010}
   musicSlider: {fileID: 2346846649172894428}
@@ -1658,9 +1657,9 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: ee89da708f1e44017817965e7f323fd7, type: 3}
---- !u!114 &644224999785796068 stripped
+--- !u!114 &698405099526327084 stripped
 MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 6082915759290725740, guid: ee89da708f1e44017817965e7f323fd7, type: 3}
+  m_CorrespondingSourceObject: {fileID: 6137103516958207908, guid: ee89da708f1e44017817965e7f323fd7, type: 3}
   m_PrefabInstance: {fileID: 6672756431370757256}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}

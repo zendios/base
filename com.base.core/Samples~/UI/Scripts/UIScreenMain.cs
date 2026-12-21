@@ -17,7 +17,7 @@ public class UIScreenMain : UIScreen
     {
         base.Awake();
         playButton.onClick.AddListener(() => GameStateManager.Load());
-        garageButton.onClick.AddListener(() => UIPopupGarage.Show());
+        garageButton.onClick.AddListener(() => UIScreenGarage.Show());
         settingsButton.onClick.AddListener(() => UIPopupSettings.Show());
         shopButton.onClick.AddListener(() => CurrencyManager.OpenShop?.Invoke());
     }

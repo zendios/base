@@ -301,7 +301,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   anim: {fileID: 1106516889615364726}
-  closeOnTapOutside: 1
   closeButton: {fileID: 1106721948736496256}
   destroyOnHide: 1
   titleText: {fileID: 0}
@@ -655,6 +654,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4060551424625197335, guid: ee89da708f1e44017817965e7f323fd7, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4114177366241303519, guid: ee89da708f1e44017817965e7f323fd7, type: 3}
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}

@@ -31,8 +31,8 @@ it also walks Load → Init → Ready itself; a win or a loss comes from the gam
 
 ## The garage: game data on Base
 
-`UIPopupGarage` (a strip along the bottom): three tabs, a scrolling list, one button for the selected item.
-`UIPopupGarage.Show(tab)` opens it on a tab; `startTab` on the prefab is the default one.
+`UIScreenGarage` (a screen: Back in its header returns to Home): three tabs, a scrolling list along the bottom, one
+button for the selected item. `UIScreenGarage.Show(tab)` opens it on a tab; `startTab` on the prefab is the default one.
 
 - Each tab is one `SampleGarageDatas` asset (an `ItemDatas<T>` of Base) listed in the GameDatasConfig: Base saves
   what the player owns and uses under the asset's name.
@@ -52,8 +52,8 @@ it also walks Load → Init → Ready itself; a win or a loss comes from the gam
 
 | Folder | Content |
 |---|---|
-| `Scripts` | `SampleUIFlow` (state → UI), `GameResult`, `GameEndAd`, screens `UIScreenMain` / `UIScreenGame`, popups, the garage (`UIPopupGarage`, `UIGarageListView`, `UIGarageItem`, `GarageShop`, `SampleGarageDatas`), `SampleBoosterDatas` |
-| `Resources` | Popups and `UIScreenGame` (`UIManager` loads `Resources/<ClassName>`: keep the prefab name = the class name) |
+| `Scripts` | `SampleUIFlow` (state → UI), `GameResult`, `GameEndAd`, screens `UIScreenMain` / `UIScreenGame`, popups, the garage (`UIScreenGarage`, `UIGarageListView`, `UIGarageItem`, `GarageShop`, `SampleGarageDatas`), `SampleBoosterDatas` |
+| `Resources` | Popups, `UIScreenGame` and `UIScreenGarage` (`UIManager` loads `Resources/<ClassName>`: keep the prefab name = the class name) |
 | `Prefabs` | `Header`, toggles, `UIGarageItem`, the shop slots (`IAPButtonExtentExtra`, `IAPButtonExtendAdReward`, `IAPExtraItem`) |
 | `Tests/Editor` | `GarageShopTests` |
 | `Datas` | The garage (`VehicleDatas`, `WheelDatas`, `PaintDatas`: three assets of `SampleGarageDatas`, the example of game data on Base), IAP packs, boosters, daily login, daily missions, achievements, reminder texts |

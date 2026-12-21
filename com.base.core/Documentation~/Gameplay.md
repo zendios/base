@@ -66,7 +66,7 @@ The game offers the revive at `WaitLose` (the UI sample: `GameFlow.Lose` opens `
 (`GameEndAd`: a skipped revive, a closed result) when `AdConfig.adInterOnComplete` is on; `AdsManager` decides if it is
 time. IAP products are the `products` list of `Resources/IAPSettings` (Base > Hub > IAP Config): an `IAPButtonExtent`
 shows the product with its `productId`, `IAPManager` grants its rewards once per paid order. The shop is the game's popup
-(`CurrencyManager.OpenShop`; the sample's `UIPopupIAP`). Ad pacing stays with `AdConfig` / Remote Config ([Ads.md](Ads.md)).
+(`CurrencyManager.OpenShop`; the sample's `UIPopupShop`). Ad pacing stays with `AdConfig` / Remote Config ([Ads.md](Ads.md)).
 
 ## 5. A new game
 

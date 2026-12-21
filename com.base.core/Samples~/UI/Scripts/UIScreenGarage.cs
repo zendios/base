@@ -5,15 +5,18 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Garage popup of the sample: a strip along the bottom of the screen with the scrolling list and one button for the
+/// Garage screen of the sample: a place the player stays in to browse and try items, so a Screen (UIManager history,
+/// Back in the header returns to the screen before), not a popup. A strip along the bottom of the screen with the scrolling list and one button for the
 /// selected item (select it, its price in coins, or ads watched / needed: GarageShop has the rules), the tabs (Cars,
 /// Wheels, Paint) above its right end, the item's name at the top left and its preview in the middle. An item in use or
 /// still locked has no button, only the line that says why. Each tab is one SampleGarageDatas asset: the sample of
-/// game data on Base (a list of items, what the player owns and uses saved by Base). Prefab: Resources/UIPopupGarage,
-/// a Popup_Base variant: the game copies it and replaces SampleGarageDatas with its own ItemDatas.
+/// game data on Base (a list of items, what the player owns and uses saved by Base). Prefab: Resources/UIScreenGarage,
+/// loaded by UIManager.ShowScreen: the game copies it and replaces SampleGarageDatas with its own ItemDatas.
 /// </summary>
-public class UIPopupGarage : UIPopupBase<UIPopupGarage>
+public class UIScreenGarage : UIScreen
 {
+    [Tooltip("The Back button of the header: returns to the screen before (UIManager.Back).")]
+    [SerializeField] private Button backButton;
     [Tooltip("One toggle per tab, in a ToggleGroup.")]
     [SerializeField] private Toggle[] tabs;
     [Tooltip("The tab the popup opens on: 0 = the first one.")]
@@ -34,13 +37,16 @@ public class UIPopupGarage : UIPopupBase<UIPopupGarage>
 
     private int tabIndex;
 
-    /// <summary>Shows the popup on this tab (0 = the first one).</summary>
-    public static UIPopupGarage Show(int tab)
+    /// <summary>Opens the garage screen (added to the history, so Back returns here from it).</summary>
+    public static UIScreenGarage Show() => UIManager.ShowScreen<UIScreenGarage>();
+
+    /// <summary>Opens the garage screen on this tab (0 = the first one).</summary>
+    public static UIScreenGarage Show(int tab)
     {
-        UIPopupGarage popup = Show();
-        if (popup != null)
-            popup.tabs[Mathf.Clamp(tab, 0, popup.tabs.Length - 1)].isOn = true;
-        return popup;
+        UIScreenGarage screen = Show();
+        if (screen != null)
+            screen.tabs[Mathf.Clamp(tab, 0, screen.tabs.Length - 1)].isOn = true;
+        return screen;
     }
 
     protected override void Awake()
@@ -58,9 +64,10 @@ public class UIPopupGarage : UIPopupBase<UIPopupGarage>
         }
         list.OnCurrentChanged += OnItemSelected;
         actionButton.onClick.AddListener(OnAction);
+        backButton.onClick.AddListener(() => UIManager.Back());
     }
 
-    // A popup placed in the scene and shown by its UIAnim at start is not opened through Show(), so OnShow never
+    // A screen placed in the scene and shown by its UIAnim at start is not opened through Show(), so OnShow never
     // runs for it: it fills itself here, once the save is loaded.
     private void Start()
     {
@@ -202,7 +209,7 @@ public class UIPopupGarage : UIPopupBase<UIPopupGarage>
     {
         DataManager.Save(true);
         if (this == null)
-            return;   // the popup was closed while the ad was on screen
+            return;   // the screen was destroyed while the ad was on screen
         list.Refresh();
         RefreshAction();
     }

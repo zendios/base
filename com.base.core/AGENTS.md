@@ -114,7 +114,8 @@ never keep a second copy of its state.
 3. **Store.** Put a `RemoveAdsButton` on a Remove Ads button and a `RestorePurchasesButton` on a Restore button: no code.
    The shop is `CurrencyManager.OpenShop`. A purchase holds interstitials by itself (`AdsManager.DelayAdsForPurchase`).
 4. **Popups.** The `UIAnim` on the prefab root must be enabled (a disabled one never shows the popup). The prefab name
-   is the class name. A tap outside closes it like the back key (`closeOnTapOutside`). Overriding `OnEnable` /
+   is the class name. It closes only through its own buttons or the back key: a tap on
+   the dim background does nothing (a stray tap must not skip a revive, a reward or a purchase). Overriding `OnEnable` /
    `OnDisable` / `Awake`: call `base` first, or the popup is not registered on the stack.
 5. **Settings.** Sound, music, vibration and quality only through `GameSettings`; never read or write their
    `PlayerPrefs` keys. 2D sounds `SoundManager.Play`, 3D `SFXSampleManager`, vibration `HapticManager`.

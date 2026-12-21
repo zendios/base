@@ -91,7 +91,7 @@ or screen loaded by `UIPopupBase<T>` / `UIManager.LoadScreen<T>()`: `Resources/<
 - Atlases: `ui_<parent>_atlas_<function>.spriteatlas`, e.g. `ui_ads_atlas_common.spriteatlas`.
 - Animator controllers: `ui_<parent>_<part>_anm_<name>.controller` (`ui_common_btn_anm_base.controller`).
 - Prefabs: variant prefabs in `Pascal_Snake_Case` (`Button_Base`, `Button_Icon`, `Button_Text`, `Canvas_Base`,
-  `Canvas_Base_Portrait`, `Popup_Base`, `Text_Base`); class-driven ones in `PascalCase` (`UIPopupIAP`, `UIManager`).
+  `Canvas_Base_Portrait`, `Popup_Base`, `Text_Base`); class-driven ones in `PascalCase` (`UIPopupShop`, `UIManager`).
 
 ## 5. Import settings (mobile)
 
@@ -161,7 +161,7 @@ grep -E "error CS" Logs/<task>.log
 
 | Base asset | Role |
 |---|---|
-| `UIManager.prefab`, `UIManagerDebug.prefab`, `UIPopupMessage.prefab`, `UIPopupIAP.prefab`, `AdsManager`, `DataManager`, `CurrencyManager`, `IAPManager` prefabs | class-driven, `PascalCase` |
+| `UIManager.prefab`, `UIManagerDebug.prefab`, `UIPopupMessage.prefab`, `UIPopupShop.prefab`, `AdsManager`, `DataManager`, `CurrencyManager`, `IAPManager` prefabs | class-driven, `PascalCase` |
 | `Button_Base`, `Button_CTA`, `Button_Icon`, `Button_Text`, `Canvas_Base`, `Canvas_Base_Portrait`, `Event_System`, `Icon_Base`, `Popup_Background`, `Popup_Base`, `Text_Base`, `UI_Camera`, `ADsManager_Portrait` | variant prefabs, `Pascal_Snake_Case` |
 | `ui_common_btn_spr_border.png`, `ui_common_btn_spr_bg_green.png`, `ui_common_icon_spr_blank.png`, `ui_iap_pack_spr_ios_01.png`, `ui_common_btn_anm_base.controller` | sub-assets, `lowercase_snake_case` |
 | `Resources/AdIds.asset`, `Resources/AdConfig.asset`, `Resources/IAPSettings.asset` | loaded by name: fixed |

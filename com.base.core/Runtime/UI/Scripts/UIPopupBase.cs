@@ -3,10 +3,12 @@ using UnityEngine.UI;
 
 /// <summary>
 /// A popup with one instance, loaded from Resources/{class name} on the first Show: UIPopupX.Show() / PopupX.Hide().
-/// Inherit (class UIPopupX : UIPopupBase&lt;UIPopupX&gt;) and override the UIView hooks; closeButton closes it.
+/// Inherit (class UIPopupX : UIPopupBase&lt;UIPopupX&gt;) and override the UIView hooks; closeButton (set in the Inspector) closes it.
 /// </summary>
 public class UIPopupBase<T> : UIPopup where T : UIPopupBase<T>
 {
+    [Tooltip("The button that closes the popup (X, Back or Cancel). Drag it in: nothing is picked by itself, so a buy or a\n" +
+             "reward button can never become the close button. Empty = the popup closes through its own code or the back key.")]
     [SerializeField] protected Button closeButton;
     [SerializeField] protected bool destroyOnHide = true;
     private static T instance;
@@ -19,8 +21,6 @@ public class UIPopupBase<T> : UIPopup where T : UIPopupBase<T>
     protected override void OnValidate()
     {
         base.OnValidate();
-        if (closeButton == null)
-            closeButton = GetComponentInChildren<Button>();
         name = typeof(T).Name;
     }
 
