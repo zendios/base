@@ -12,7 +12,8 @@
         "Unity.Purchasing.Codeless",
         "Unity.Notifications.Unified",
         "Unity.Notifications.Android",
-        "Unity.Notifications.iOS"
+        "Unity.Notifications.iOS",
+        "Unity.Localization"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
@@ -53,6 +54,11 @@
             "name": "com.unity.mobile.notifications",
             "expression": "",
             "define": "USE_NOTIFICATIONS"
+        },
+        {
+            "name": "com.unity.localization",
+            "expression": "",
+            "define": "USE_UNITY_LOCALIZATION"
         }
     ],
     "noEngineReferences": false

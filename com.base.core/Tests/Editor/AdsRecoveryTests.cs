@@ -269,6 +269,38 @@ public class AdsRecoveryTests
         WithConnection(false, () => Assert.IsFalse(ad.CanLoadOnCheck));
     }
 
+    [TestCase(AdType.Reward, true)]
+    [TestCase(AdType.RewardInter, true)]
+    [TestCase(AdType.Inter, false)]
+    public void SdkNotInitialized_OnlyRewardedSaysNoInternet(AdType type, bool expected)
+    {
+        bool initialized = ADMOB.IsInitialized;
+        var oldToast = AdToast.instance;
+        var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Packages/com.base.core/Runtime/Ads/Prefabs/ADsManager.prefab");
+        var toast = Object.Instantiate(prefab.GetComponentInChildren<AdToast>(true));
+        try
+        {
+            ADMOB.IsInitialized = false;
+            AdToast.instance = toast;
+            var results = new System.Collections.Generic.List<AdState>();
+            var ad = MakeAd(type, AdState.None);
+            var routine = ad.IELoadShowAd((_, s) => results.Add(s), "test", 1f, ShowLoadingMode.Toast);
+            while (routine.MoveNext()) { }
+
+            CollectionAssert.AreEqual(new[] { AdState.ShowNotAvailable }, results);
+            bool told = System.Array.Exists(toast.GetComponentsInChildren<TMPro.TextMeshProUGUI>(),
+                t => t.text.StartsWith("No Internet connection", System.StringComparison.OrdinalIgnoreCase));
+            Assert.AreEqual(expected, told);
+        }
+        finally
+        {
+            DG.Tweening.DOTween.KillAll();
+            ADMOB.IsInitialized = initialized;
+            AdToast.instance = oldToast;
+            Object.DestroyImmediate(toast.gameObject);
+        }
+    }
+
     private static void WithConnection(bool online, System.Action action)
     {
         var old = AdsManager.IsOnline;

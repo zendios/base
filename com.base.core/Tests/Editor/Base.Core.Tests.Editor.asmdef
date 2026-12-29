@@ -9,6 +9,8 @@
         "Base.Core.Editor",
         "Base.Bootstrap",
         "Base.Ads.Editor",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

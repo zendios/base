@@ -251,7 +251,7 @@ namespace Base.Ads
                     if (error != null)
                     {
                         Debug.LogError(TAG + "Showing privacy options form - ERROR " + error.Message);
-                        AdToast.ShowNotice("ERROR: " + error.Message);
+                        AdToast.ShowNotice(DebugMode.IsOn ? "ERROR: " + error.Message : AdToast.Text(BaseText.Error));
                         AnalyticsManager.LogEvent("ump_option_show_error", new Dictionary<string, object> { { "error", error.Message } });
                     }
                     else  // Form showing succeeded.

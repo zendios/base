@@ -2,6 +2,35 @@
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-29
+### Upgrade from 1.11.x
+1. Set `com.base.core` to 1.12.0 in `Packages/manifest.json`. A game in English only has nothing else to do.
+2. A game in several languages with its own language menu: call `BaseTexts.SetLanguage("vi")` at start and at every change.
+   With Unity Localization nothing to call. Otherwise tick the game's languages in Base > Hub > Texts.
+
+### Added
+- **Base speaks the game's language.** Every sentence Base shows (ad notices, purchases, restore, the update popup, daily
+  login) has a translation in 18 languages: English, Vietnamese, Spanish, Portuguese, French, German, Italian, Russian,
+  Turkish, Indonesian, Japanese, Korean, Chinese (simplified, traditional), Thai, Polish, Malay, Hindi. The language is, in
+  this order: `BaseTexts.SetLanguage(code)`; the selected locale of Unity Localization; the device's language when it is
+  ticked in Base > Hub > Texts; English. A language the notice's font cannot draw stays in English (no empty boxes).
+- **Base > Hub > Texts**: the sentences as a table, one column per language of the game. A changed cell is saved in
+  `Assets/Resources/BaseTextSettings.asset`, so a Base update keeps it. The tab warns when the font has no glyphs for a
+  language.
+- `AdToast.ShowNotice(BaseText)`, `BaseTexts.Get(BaseText)`: the same sentences for the game's own code.
+
+### Changed
+- Players read a plain sentence instead of the SDK's error: "No ad right now. Please try again later." (was "Ad load
+  FAILED: ..." / "Ad show FAILED: ..."), "Purchase not completed." (was "Purchase FAILED: ..."). Debug mode still shows the
+  error. After a purchase: "Thank you for your support!".
+- `AdBase.noticeOnAdBrake` / `noticeOnAdClose` are properties (they follow the language).
+- The Splash shows "Loading..." instead of its technical steps in a language other than English.
+
+### Fixed
+- **A rewarded button tapped before the ads SDK is initialized (the game was opened offline) now tells the player why**:
+  "No Internet connection! Please check...". The loading notice only flashed for 0.3 s. Interstitials stay silent; the
+  SDK still initializes on its own when the connection is back.
+
 ## [1.11.0] - 2026-12-29
 ### Upgrade from 1.10.x
 1. Set `com.base.core` to 1.11.0 in `Packages/manifest.json`, and `com.google.ads.mobile` to 11.8.0 when the game lists it.

@@ -47,7 +47,7 @@ public class InAppUpdate : MonoBehaviour
         Instance = this;
         if (content != null)
             content.SetActive(false);
-        updateStatus.text = "This takes a few seconds.";
+        SetStatus(BaseText.UpdateWait);
 
     }
 
@@ -56,7 +56,7 @@ public class InAppUpdate : MonoBehaviour
         updateButton.onClick.AddListener(() =>
         {
             AnalyticsManager.LogEvent("iau_click_update");
-            updateStatus.text = "Checking for update...";
+            SetStatus(BaseText.UpdateChecking);
             updateButton.interactable = false;
             laterButton.interactable = false;
             StopAllCoroutines();
@@ -97,6 +97,8 @@ public class InAppUpdate : MonoBehaviour
         });
     }
 
+    private void SetStatus(BaseText id) => updateStatus.text = BaseTexts.Get(id, updateStatus.font);
+
     /// <summary>
     /// The update did not start or failed: the buttons work again. A forced update that Google Play cannot do in the game
     /// (no update offered to this device yet, no Play Store, iOS) sends the player to the store page.
@@ -107,7 +109,7 @@ public class InAppUpdate : MonoBehaviour
         laterButton.interactable = true;
         if (!isForced)
             return;
-        updateStatus.text = "Please update the game in the store.";
+        SetStatus(BaseText.UpdateInStore);
         Base.Ads.AdsManager.OpenStorePage("force_update");
     }
 
@@ -131,7 +133,7 @@ public class InAppUpdate : MonoBehaviour
         yield return new WaitForEndOfFrame();
 
         Debug.Log(TAG + "GetAppUpdateInfo");
-        updateStatus.text = "Checking for update...";
+        SetStatus(BaseText.UpdateChecking);
         appUpdateManager = new AppUpdateManager();
         if (appUpdateManager == null)
         {
@@ -167,36 +169,36 @@ public class InAppUpdate : MonoBehaviour
                 AnalyticsManager.LogEvent("iau_check_" + updateAvailability.ToString());
                 if (updateAvailability == UpdateAvailability.UpdateNotAvailable)
                 {
-                    updateStatus.text = "No update available.";
+                    SetStatus(BaseText.UpdateNone);
                     isAvaiable?.Invoke(false);
                 }
                 else if (updateAvailability == UpdateAvailability.Unknown)
                 {
-                    updateStatus.text = "No update available.";
+                    SetStatus(BaseText.UpdateNone);
                     isAvaiable?.Invoke(false);
                 }
                 else if (updateAvailability == UpdateAvailability.DeveloperTriggeredUpdateInProgress)
                 {
-                    updateStatus.text = "An update is already in progress.";
+                    SetStatus(BaseText.UpdateInProgress);
                     isAvaiable?.Invoke(false);
                 }
                 else
                 {
                     updateButton.interactable = true;
-                    updateStatus.text = "A new version is available.";
+                    SetStatus(BaseText.UpdateNew);
                     isAvaiable?.Invoke(true);
                 }
             }
             else
             {
-                updateStatus.text = "Could not check for an update.";
+                SetStatus(BaseText.UpdateCheckFailed);
                 Debug.LogError(TAG + "ERROR: " + "UpdateInfoResull NULL");
                 isAvaiable?.Invoke(false);
             }
         }
         else
         {
-            updateStatus.text = "Could not check for an update.";
+            SetStatus(BaseText.UpdateCheckFailed);
             Debug.LogError(TAG + "GetAppUpdateInfo ERROR: " + updateInfo.Error.ToString()); // Log appUpdateInfoOperation.Error.
             isAvaiable?.Invoke(false);
         }
@@ -211,6 +213,7 @@ public class InAppUpdate : MonoBehaviour
         updateButton.interactable = true;   // CheckForUpdate leaves it off when no update is offered
         laterButton.interactable = true;
         laterButton.gameObject.SetActive(!forceUpdate);
+        BaseTexts.Translate(content);
         content.SetActive(true);
         yield return new WaitForEndOfFrame();
         while (content.activeSelf)
@@ -230,7 +233,7 @@ public class InAppUpdate : MonoBehaviour
         }
 
         AnalyticsManager.LogEvent("iau_update_start");
-        updateStatus.text = "Starting update...";
+        SetStatus(BaseText.UpdateStarting);
         Debug.Log(TAG + "StartUpdate");
         // Creates an AppUpdateOptions for an immediate flow that allows asset pack deletion.
         var appUpdateOptions = AppUpdateOptions.ImmediateAppUpdateOptions(allowAssetPackDeletion: true);
@@ -254,7 +257,7 @@ public class InAppUpdate : MonoBehaviour
         while (!startUpdateRequest.IsDone)
         {
             // For flexible flow,the user can continue to use the app while the update downloads in the background. You can implement a progress bar showing the download status during this time.
-            updateStatus.text = "Downloading update... " + Mathf.RoundToInt(startUpdateRequest.DownloadProgress * 100f) + "%";
+            updateStatus.text = BaseTexts.Get(BaseText.UpdateDownloading, updateStatus.font, Mathf.RoundToInt(startUpdateRequest.DownloadProgress * 100f));
             Debug.Log(TAG + "StartUpdate: " + startUpdateRequest.Status.ToString() + " " + startUpdateRequest.DownloadProgress.ToString("#0.0"));
             yield return new WaitForSeconds(0.25f);
         }
@@ -263,7 +266,7 @@ public class InAppUpdate : MonoBehaviour
         {
             string error = startUpdateRequest?.Error.ToString();
             AnalyticsManager.LogEvent("iau_update_request_" + error);
-            updateStatus.text = "Update failed. Please try again.";
+            SetStatus(BaseText.UpdateFailed);
             Debug.LogError(TAG + "UPDATE REQUEST ERROR CODE: " + error); // Log appUpdateInfoOperation.Error.
             yield return new WaitForSeconds(1);
             onUpdateError?.Invoke(error);
@@ -277,7 +280,7 @@ public class InAppUpdate : MonoBehaviour
             yield break;
         }
 
-        updateStatus.text = "Installing update...";
+        SetStatus(BaseText.UpdateInstalling);
         Debug.Log(TAG + "GetUpdateResult");
         // If the update completes successfully, then the app restarts and this line is never reached. If this line is reached, then handle the failure (for example, by logging result.Error or by displaying a message to the user).
         var result = appUpdateManager.CompleteUpdate();
@@ -294,7 +297,7 @@ public class InAppUpdate : MonoBehaviour
         if (result.IsSuccessful)
         {
             AnalyticsManager.LogEvent("iau_update_success");
-            updateStatus.text = "Update complete.";
+            SetStatus(BaseText.UpdateComplete);
             Debug.Log(TAG + "SUCCESS");
             yield return new WaitForSeconds(1);
             onUpdateError?.Invoke(null);
@@ -303,7 +306,7 @@ public class InAppUpdate : MonoBehaviour
         {
             string error = result?.Error.ToString();
             AnalyticsManager.LogEvent("iau_update_" + error);
-            updateStatus.text = "Update failed. Please try again.";
+            SetStatus(BaseText.UpdateFailed);
             Debug.LogError(TAG + "ERROR: " + error); // Log appUpdateInfoOperation.Error.
             yield return new WaitForSeconds(1);
             onUpdateError?.Invoke(error);

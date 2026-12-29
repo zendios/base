@@ -92,7 +92,7 @@ namespace Base
                 return;
             if (ShowRewardedAd == null)
             {
-                AdToast.ShowNotice("No ad right now, claim the normal reward.");
+                AdToast.ShowNotice(BaseText.NoAdClaimNormal);
                 return;
             }
             ShowRewardedAd(watched =>
@@ -100,7 +100,7 @@ namespace Base
                 if (watched)
                     Grant(from, true);
                 else
-                    AdToast.ShowNotice("No ad right now, claim the normal reward.");
+                    AdToast.ShowNotice(BaseText.NoAdClaimNormal);
             });
         }
 

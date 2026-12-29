@@ -219,7 +219,7 @@ namespace Base
             var declared = GetProduct(productId);
             if (declared != null && (!declared.IsOnSale(DateTime.UtcNow) || declared.IsOwned))
             {
-                AdToast.ShowNotice(declared.IsOwned ? "You already own this." : "This offer has ended.");
+                AdToast.ShowNotice(declared.IsOwned ? BaseText.AlreadyOwned : BaseText.OfferEnded);
                 RefreshButtonsSoon();
                 return false;
             }
@@ -230,7 +230,7 @@ namespace Base
             {
                 Debug.LogError($"[IAP] product '{productId}' is not in the store. Add it in Base > Hub > IAP Config and in the " +
                                "store console; on a device also check the connection.", source);
-                AdToast.ShowNotice("This item is not available right now.");
+                AdToast.ShowNotice(BaseText.ItemNotAvailable);
                 if (manager != null)
                     manager.Recover();
                 return false;
@@ -294,7 +294,7 @@ namespace Base
                     waiting.Remove(order);
                     Debug.LogError($"[IAP] {productId}: a reward cannot be granted (item id in no ItemDatas) --> NOT granted, NOT " +
                                    "confirmed; fix the product in Base > Hub > IAP Config, the store delivers the order again");
-                    AdToast.ShowNotice("This purchase could not be delivered. Please contact support.");
+                    AdToast.ShowNotice(BaseText.PurchaseNotDelivered);
                     break;
                 default:
                     waiting.Remove(order);
@@ -306,7 +306,7 @@ namespace Base
                     DataManager.Save(false);
                     store.ConfirmPurchase(order);
 
-                    AdToast.ShowNotice("Thank for loving...");
+                    AdToast.ShowNotice(BaseText.PurchaseThanks);
                     AnalyticsManager.LogIAP(NameOf(button, productId), productId, IAPStatus.Success,
                         product.metadata?.localizedPriceString, product.metadata?.isoCurrencyCode);
                     if (product.metadata != null)
@@ -359,7 +359,7 @@ namespace Base
             Debug.Log($"Purchase failed - Product: '{productId}', PurchaseFailureReason: {order.FailureReason}, Failure Details: {order.Details}");
             AnalyticsManager.LogIAP(NameOf(ButtonOf(productId), productId), productId, IAPStatus.Failed,
                 product?.metadata?.localizedPriceString, product?.metadata?.isoCurrencyCode);
-            AdToast.ShowNotice($"Purchase FAILED: {order.Details}");
+            AdToast.ShowNotice(DebugMode.IsOn ? $"Purchase FAILED: {order.Details}" : AdToast.Text(BaseText.PurchaseFailed));
         }
 
         void OnPurchasesFetched(Orders orders)
@@ -371,7 +371,7 @@ namespace Base
         void OnPurchasesFetchFailed(PurchasesFetchFailureDescription failure)
         {
             Debug.LogError($"OnPurchasesFetchFailed: {failure.Message}");
-            EndRestore("Restore failed. Please try again.");
+            EndRestore(BaseText.RestoreFailed);
         }
 
         // What the store says the player owns: Remove Ads / VIP are switched on again (a reinstall, a new device).
@@ -417,10 +417,10 @@ namespace Base
                 Debug.Log("[IAP] Remove Ads / VIP restored from the store's purchases.");
                 DataManager.Save(false);
             }
-            EndRestore(owned > 0 ? "Purchases restored." : "Nothing to restore.");
+            EndRestore(owned > 0 ? BaseText.PurchasesRestored : BaseText.NothingToRestore);
         }
 
-        private void EndRestore(string notice)
+        private void EndRestore(BaseText notice)
         {
             if (!isRestoring)
                 return;
@@ -451,7 +451,7 @@ namespace Base
                     return;
                 }
                 Debug.LogError("[IAP] RestoreTransactions failed: " + error);
-                manager.EndRestore("Restore failed. Please try again.");
+                manager.EndRestore(BaseText.RestoreFailed);
             }));
         }
 

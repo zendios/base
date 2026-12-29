@@ -79,6 +79,12 @@ namespace Base.Ads
             instance.DOShow(message, durationAutoHide, false);
         }
 
+        /// <summary>One of Base's sentences in the game's language (English when the toast's font cannot draw it).</summary>
+        public static string Text(BaseText id) => BaseTexts.Get(id, instance != null && instance.message != null ? instance.message.font : null);
+
+        /// <summary>ShowNotice with one of Base's sentences.</summary>
+        public static void ShowNotice(BaseText id, float durationAutoHide = 1.5f) => ShowNotice(Text(id), durationAutoHide);
+
         public static void ShowLoading(string message, float durationAutoHide = 1.5f, bool showLoadingImage = true)
         {
             instance.DOShow(message, durationAutoHide, showLoadingImage);

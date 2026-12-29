@@ -77,20 +77,25 @@ public class AdSplash : MonoBehaviour
         StartCoroutine(DOLoad());
     }
 
+    private static void ShowStep(string step, float progress, float duration) => AdToast.SetUpdate(StepText(step), progress, duration);
+
+    // The steps are technical: a game in another language shows "Loading..." instead.
+    private static string StepText(string step) => BaseTexts.Language == BaseTexts.English ? step : AdToast.Text(BaseText.Loading);
+
     private IEnumerator DOLoad()
     {
         Log("Checking App Tracking Transparency...");
-        AdToast.ShowLoading("Checking App Tracking Transparency...", 60f);
+        AdToast.ShowLoading(StepText("Checking App Tracking Transparency..."), 60f);
         yield return new WaitForSeconds(0.25f);
         yield return ATTHelper.IECheck();
 
         Log("Data manager initialize....");
-        AdToast.SetUpdate("Data manager initialize....", 0.10f, 10f);
+        ShowStep("Data manager initialize....", 0.10f, 10f);
         yield return new WaitForEndOfFrame();
         yield return DataManager.IELoad();
 
         Log("Checking User Messaging Platform...");
-        AdToast.SetUpdate("Checking UMP...", 0.20f, 10f);
+        ShowStep("Checking UMP...", 0.20f, 10f);
         yield return new WaitForEndOfFrame();
         if (showWelcomePopup)
             yield return UMP.Instance.IEShowWelcome();
@@ -99,13 +104,13 @@ public class AdSplash : MonoBehaviour
         // Firebase before AppsFlyer and ads: an event or user property sent before Firebase is ready is dropped (no queue),
         // and Remote Config decides the flow and the ads.
         Log("Firebase initialize...");
-        AdToast.SetUpdate("Firebase Manager initialize......", 0.25f, 5f);
+        ShowStep("Firebase Manager initialize......", 0.25f, 5f);
         yield return new WaitForEndOfFrame();
         yield return RemoteConfigManager.Init();
         DataManager.UserData?.SendStartUserProperties();
 
         Log("Getting remote config...");
-        AdToast.SetUpdate("Firebase manager getting remote config...", 0.30f, 5f);
+        ShowStep("Firebase manager getting remote config...", 0.30f, 5f);
         yield return new WaitForEndOfFrame();
         yield return RemoteConfigManager.Fetch();
 
@@ -113,7 +118,7 @@ public class AdSplash : MonoBehaviour
         // it) arrives in the background instead of holding the Splash up to 2.5 s. Ad revenue goes to AppsFlyer at the
         // first impression, after start.
         Log("Checking AppsFlyer...");
-        AdToast.SetUpdate("Checking AppsFlyer...", 0.35f, 5f);
+        ShowStep("Checking AppsFlyer...", 0.35f, 5f);
         StartCoroutine(AppsFlyerHelper.IEInit());
 
         // Ads SDK in the background, after Firebase (its init events) and AppsFlyer (revenue): the Splash no longer
@@ -133,7 +138,7 @@ public class AdSplash : MonoBehaviour
 
         if ((gameConfig != null && gameConfig.inAppUpdate) || DataManager.IsForceUpdate)
         {
-            AdToast.SetUpdate("Checking new version...", 0.40f, 10f);
+            ShowStep("Checking new version...", 0.40f, 10f);
             yield return new WaitForEndOfFrame();
             bool isAvailable = false;
             yield return InAppUpdate.Instance.CheckForUpdate((available) => { isAvailable = available; });
@@ -146,7 +151,7 @@ public class AdSplash : MonoBehaviour
         if (!AdsManager.IsRemovedAds && isShowInterstitial)
         {
             // FTUE interstitial unchanged: it waits for the SDK as before (up to the init timeout).
-            AdToast.SetUpdate("Ads manager init...", 0.50f, 10f);
+            ShowStep("Ads manager init...", 0.50f, 10f);
             while (AdsManager.IsInitializing)
                 yield return null;
 
@@ -160,16 +165,16 @@ public class AdSplash : MonoBehaviour
                 yield return AdsManager.IELoad(PlacementType.AdmobInterOpen, (type, state) =>
                 {
                     if (state == AdState.LoadRequest)
-                        AdToast.SetUpdate("Checking open data...", 0.60f, 10f);
+                        ShowStep("Checking open data...", 0.60f, 10f);
                 }, "ftue", ShowLoadingMode.None);
             }
         }
 
-        AdToast.SetUpdate("Loading scene main...", 0.80f, 10f);
+        ShowStep("Loading scene main...", 0.80f, 10f);
         yield return new WaitForEndOfFrame();
         yield return IELoadGameScene();
 
-        AdToast.SetUpdate("Active scene game...", 0.90f, 10f);
+        ShowStep("Active scene game...", 0.90f, 10f);
         yield return new WaitForEndOfFrame();
         yield return IEActiveScene();
 

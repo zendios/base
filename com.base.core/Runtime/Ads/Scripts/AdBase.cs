@@ -372,8 +372,8 @@ namespace Base.Ads
                 AdsManager.List.Add(this);
         }
 
-        public readonly string noticeOnAdBrake = "ADs break in progress...";
-        public readonly string noticeOnAdClose = "Thanks for watching ADs...";
+        public string noticeOnAdBrake => AdToast.Text(BaseText.AdBreak);
+        public string noticeOnAdClose => AdToast.Text(BaseText.AdThanks);
         /// <summary>The "ADs break" toast of the current show is still up (it has no auto-hide).</summary>
         protected bool adBreakNoticeShown;
 
@@ -434,10 +434,19 @@ namespace Base.Ads
             {
                 Log($"IELoadShowAd ended without a result ({state}) --> ShowNotAvailable");
                 if (showLoadingMode != ShowLoadingMode.None)
-                    AdToast.HideLoading();
+                {
+                    // The game was opened offline: no load ran, so OnAdLoadError never told the player why.
+                    if ((type == AdType.Reward || type == AdType.RewardInter) && !ADMOB.IsInitialized)
+                        AdToast.SetUpdate(AdToast.Text(BaseText.NoInternet), 1f, 1.5f, true);
+                    else
+                        AdToast.HideLoading();
+                }
                 result?.Invoke(type, AdState.ShowNotAvailable);
             }
         }
+
+        /// <summary>The player reads a plain sentence; the SDK's error only in debug mode.</summary>
+        private string FailedNotice(string debugPrefix) => DebugMode.IsOn ? debugPrefix + error : AdToast.Text(BaseText.NoAd);
 
         /// <summary>States the state setter forwards to the caller's callback.</summary>
         internal static bool IsTerminalState(AdState s) =>
@@ -588,9 +597,9 @@ namespace Base.Ads
                     if (type == AdType.Reward || type == AdType.RewardInter)
                     {
                         if (hasInternet)
-                            AdToast.SetUpdate("Ad load FAILED: " + this.error, 1f, 1.5f, true);
+                            AdToast.SetUpdate(FailedNotice("Ad load FAILED: "), 1f, 1.5f, true);
                         else
-                            AdToast.SetUpdate("No Internet connection! Please check...", 1f, 1.5f, true);
+                            AdToast.SetUpdate(AdToast.Text(BaseText.NoInternet), 1f, 1.5f, true);
                     }
                     else if (type == AdType.AppOpen || type == AdType.Inter)
                     {
@@ -629,7 +638,7 @@ namespace Base.Ads
 
                 if (showLoadingMode != ShowLoadingMode.None && (type == AdType.Reward || type == AdType.RewardInter))
                 {
-                    AdToast.ShowNotice("Ad show FAILED: " + this.error, 1.5f);
+                    AdToast.ShowNotice(FailedNotice("Ad show FAILED: "), 1.5f);
                     adBreakNoticeShown = false;   // replaced by the failure notice (auto-hides)
                 }
 

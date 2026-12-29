@@ -1,0 +1,41 @@
+namespace Base
+{
+    /// <summary>The sentences Base shows to the player (Base > Hub > Texts). Saved in BaseTextSettings: never change a number.</summary>
+    public enum BaseText
+    {
+        None = 0,
+        Loading = 1,
+        AdBreak = 2,
+        AdThanks = 3,
+        NoInternet = 4,
+        NoAd = 5,
+        NoAdClaimNormal = 6,
+        Error = 7,
+        AlreadyOwned = 20,
+        OfferEnded = 21,
+        ItemNotAvailable = 22,
+        PurchaseNotDelivered = 23,
+        PurchaseThanks = 24,
+        PurchaseFailed = 25,
+        PurchasesRestored = 26,
+        NothingToRestore = 27,
+        RestoreFailed = 28,
+        UpdateTitle = 40,
+        UpdateThanks = 41,
+        UpdateMessage = 42,
+        UpdateButton = 43,
+        UpdateLater = 44,
+        UpdateWait = 45,
+        UpdateChecking = 46,
+        UpdateNone = 47,
+        UpdateInProgress = 48,
+        UpdateNew = 49,
+        UpdateCheckFailed = 50,
+        UpdateStarting = 51,
+        UpdateDownloading = 52,
+        UpdateFailed = 53,
+        UpdateInstalling = 54,
+        UpdateComplete = 55,
+        UpdateInStore = 56,
+    }
+}

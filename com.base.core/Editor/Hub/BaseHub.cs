@@ -16,7 +16,8 @@ namespace Base.Setup
     /// <summary>
     /// Base > Hub, the only Base menu: Setup (packages, the game's missing settings, update / rollback), Ad Config
     /// (changes from the defaults, presets, Remote Config export), Ad IDs (Android / iOS tabs, paste from a sheet,
-    /// checks), IAP Config (the products of IAPSettings, Remove Ads, Google Play CSV), Android Signing
+    /// checks), IAP Config (the products of IAPSettings, Remove Ads, Google Play CSV), Texts (Base's
+    /// sentences in every language of the game), Android Signing
     /// (the keystore passwords, saved once per computer), Build Check (what a release build must not ship with) and, in the zen-unity
     /// development project only, Release (CHANGELOG notes, version, tag).
     /// </summary>
@@ -44,7 +45,7 @@ namespace Base.Setup
 
         private void OnEnable()
         {
-            tabs = new List<IHubTab> { new HubSetup(), new HubAdConfig(), new HubAdIds(), new HubIap(), new HubAndroidSigning(), new HubBuildCheck() };
+            tabs = new List<IHubTab> { new HubSetup(), new HubAdConfig(), new HubAdIds(), new HubIap(), new HubTexts(), new HubAndroidSigning(), new HubBuildCheck() };
             if (HubRelease.Available)
                 tabs.Add(new HubRelease());
             tab = Mathf.Clamp(tab, 0, tabs.Count - 1);

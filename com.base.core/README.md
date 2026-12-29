@@ -44,12 +44,12 @@ and Base installs on the next reload (menu Base > Installer: check and install).
        { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": [ "com.google", "com.base" ] }
      ],
      "dependencies": {
-       "com.base.core": "1.11.0"
+       "com.base.core": "1.12.0"
      }
    }
    ```
    The packages come from the public github.com/zendios/base (MIT), built by OpenUPM. Without OpenUPM:
-   `https://github.com/zendios/base.git?path=/com.base.core#1.11.0` and the same for
+   `https://github.com/zendios/base.git?path=/com.base.core#1.12.0` and the same for
    `/com.base.adzative`.
 2. **Base > Hub > Setup > SDKs**: tick what the game uses (required: AdMob, EDM (Unity's External Dependency Manager); mediation: Meta by default;
    AppsFlyer, In-App Review, In-App Update, Unity IAP, Firebase) and press **Install missing SDKs**. Every SDK
@@ -81,7 +81,7 @@ presets, Remote Config template export, Remove Ads product vs the IAP catalog), 
 build target's first; "Paste from clipboard" takes Google Sheet rows like
 `native_inter_default_high_220926  ca-app-pub-.../...`, rows of one placement joined in waterfall order high, medium,
 low, all), **Android Signing** (Windows: type the two keystore passwords once per game and computer, checked against the
-keystore and kept encrypted outside the project; every later build is signed), **Build Check** (SDKs that are off or not configured, test or wrong ad IDs; every build lists them when it is done, and never stops) and, in zen-unity only, **Release**.
+keystore and kept encrypted outside the project; every later build is signed), **Texts** (Base's sentences, a column per language of the game), **Build Check** (SDKs that are off or not configured, test or wrong ad IDs; every build lists them when it is done, and never stops) and, in zen-unity only, **Release**.
 Native pod size and timing are set on each AdZative prefab.
 
 ## Who owns what
@@ -91,7 +91,7 @@ Values are taken from the highest layer that has them.
 | Layer | Where | Owner | On a package update |
 |---|---|---|---|
 | 4. Remote Config | Firebase console | the live-ops team | n/a |
-| 3. Game settings | `Assets/Resources` (AdIds, AdConfig, IAPSettings, prefab variants), `Assets/Plugins/Android` | the game | never touched |
+| 3. Game settings | `Assets/Resources` (AdIds, AdConfig, IAPSettings, BaseTextSettings, prefab variants), `Assets/Plugins/Android` | the game | never touched |
 | 2. Package defaults | field values in code, Google test IDs | the package | new fields start at their default, old values stay |
 | 1. Code and original prefabs | `Packages/com.base.core` (read-only) | the package | replaced by the new version |
 
