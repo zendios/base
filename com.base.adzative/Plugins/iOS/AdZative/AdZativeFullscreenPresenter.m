@@ -1,4 +1,5 @@
 #import "AdZativeFullscreenPresenter.h"
+#import "AdZativeTexts.h"
 
 #import "AdZativeEventBridge.h"
 #import "AdZativeLayoutRegistry.h"
@@ -453,14 +454,14 @@ static id ViewOfClass(AdZativeInflated *view, NSString *viewId, Class type)
     if (_podLabel != nil)
     {
         // Pods: "Ad 1 of 2". Rewarded: the reward status in the same chip ("Ad 1 of 2  ·  Reward in 12s").
-        NSString *pod = [self size] > 1 ? [NSString stringWithFormat:@"Ad %ld of %ld", (long)(_index + 1), (long)[self size]] : nil;
+        NSString *pod = [self size] > 1 ? [NSString stringWithFormat:AdZativeLocalizedText(AdZativeTextPod), (long)(_index + 1), (long)[self size]] : nil;
         NSString *reward = nil;
         if ([self isRewarded])
         {
             NSInteger left = (_adComplete ? 0 : _rewardRemaining) + [self estimateRemainingSec:_index + 1];
-            reward = _rewarded ? @"Reward earned"
-                : left > 0 ? [NSString stringWithFormat:@"Reward in %lds", (long)left]
-                : @"Almost there…";
+            reward = _rewarded ? AdZativeLocalizedText(AdZativeTextRewardEarned)
+                : left > 0 ? [NSString stringWithFormat:AdZativeLocalizedText(AdZativeTextRewardIn), (long)left]
+                : AdZativeLocalizedText(AdZativeTextRewardAlmost);
         }
         NSString *text = pod != nil && reward != nil ? [NSString stringWithFormat:@"%@  ·  %@", pod, reward]
             : pod != nil ? pod : reward;

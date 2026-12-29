@@ -28,7 +28,7 @@ namespace Base.Ads
         [SerializeField] protected int maxLenght = 42;
         [SerializeField] protected string[] messages;
         protected int messageIndex = 0;
-        public static string messageDefault = "ADs break!!! We apologize for any inconvenience the advertisement may cause!";
+        public static string messageDefault = "Loading ad...";
 
         public static AdToast instance = null;
 
@@ -100,7 +100,7 @@ namespace Base.Ads
             if (!string.IsNullOrEmpty(message))
                 message = message.Length > maxLenght ? message.Substring(0, maxLenght) + "..." : message;
             content.SetActive(true);
-            this.message.text = instance.isToUpperCase ? message.ToUpper() : message;
+            SetMessage(message);
             loadingSlider.DOKill();
             TweenValue(loadingSlider, process, durationTime).SetUpdate(UpdateType.Normal, true).OnComplete(() =>
             {
@@ -144,14 +144,13 @@ namespace Base.Ads
             }
 
             if (string.IsNullOrEmpty(message))
-                message = isToUpperCase ? messageDefault.ToUpper() : messageDefault;
+                message = BaseTexts.Language == BaseTexts.English ? messageDefault : Text(BaseText.AdBreak);
 
             if (!string.IsNullOrEmpty(message))
                 message = message.Length > instance.maxLenght ? message.Substring(0, instance.maxLenght) + "..." : message;
 
-            this.message.text = isToUpperCase ? message.ToUpper() : message;
-
             content.SetActive(true);
+            SetMessage(message);
 
             loadingSlider.DOKill();
             // Real time: fullscreen ads set timeScale 0, a scaled toast would wait until the ad closes.
@@ -161,6 +160,18 @@ namespace Base.Ads
                 {
                     Hide();
                 });
+        }
+
+        private float messageSize;
+
+        // The size of the prefab for every message; a long one is drawn smaller instead of leaving the screen.
+        private void SetMessage(string text)
+        {
+            if (messageSize <= 0)
+                messageSize = message.fontSize;
+            message.fontSize = messageSize;
+            BaseTexts.SetText(message, isToUpperCase ? text?.ToUpper() : text);
+            BaseTexts.FitWidth(message);
         }
 
         protected void Hide(float durationTime = 0.25f)

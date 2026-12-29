@@ -37,5 +37,18 @@ namespace Base
         UpdateInstalling = 54,
         UpdateComplete = 55,
         UpdateInStore = 56,
+        Welcome = 60,
+        PrivacyAndTerms = 61,
+        Accept = 62,
+        ConsentReset = 63,
+        ReviewTitle = 70,
+        ReviewRate = 71,
+        ReviewFeedback = 72,
+        ReviewSubmit = 73,
+        ReviewNotNow = 74,
+        RemoveAds = 80,
+        RemoveAdsWithPurchase = 81,
+        ThanksForPlaying = 82,
+        AdPlaceholder = 83,
     }
 }

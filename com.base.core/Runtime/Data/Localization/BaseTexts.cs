@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using TMPro;
 using UnityEngine;
 #if USE_UNITY_LOCALIZATION
@@ -20,6 +21,7 @@ namespace Base
 
         private static string chosen;
         private static BaseTextSettings settings;
+        private static bool settingsLoaded;   // most games have no settings: look for them once
 
         /// <summary>Replaced by the tests: the device's language.</summary>
         internal static Func<SystemLanguage> DeviceLanguage = () => Application.systemLanguage;
@@ -29,19 +31,41 @@ namespace Base
         {
             chosen = null;
             settings = null;
+            settingsLoaded = false;
+            OnLanguageChanged = null;
+            BaseTextFont.Reset();
         }
 
         internal static BaseTextSettings Settings
         {
-            get => settings != null ? settings : settings = Resources.Load<BaseTextSettings>(BaseTextSettings.ResourcePath);
-            set => settings = value;
+            get
+            {
+                if (settings == null && !settingsLoaded)
+                {
+                    settings = Resources.Load<BaseTextSettings>(BaseTextSettings.ResourcePath);
+                    settingsLoaded = true;
+                }
+                return settings;
+            }
+            set
+            {
+                settings = value;
+                settingsLoaded = value != null;
+            }
         }
 
         /// <summary>
         /// The language the player picked in the game: "vi", "pt-BR", "zh-Hant"... Call it at start and at every change
         /// (Base does not save it). Null = automatic again.
         /// </summary>
-        public static void SetLanguage(string code) => chosen = string.IsNullOrWhiteSpace(code) ? null : Normalize(code);
+        public static void SetLanguage(string code)
+        {
+            chosen = string.IsNullOrWhiteSpace(code) ? null : Normalize(code);
+            OnLanguageChanged?.Invoke();
+        }
+
+        /// <summary>The game called SetLanguage: Base's labels on screen follow.</summary>
+        public static event Action OnLanguageChanged;
 
         /// <summary>Same with Unity's enum.</summary>
         public static void SetLanguage(SystemLanguage language) => SetLanguage(CodeOf(language));
@@ -56,9 +80,10 @@ namespace Base
 #if USE_UNITY_LOCALIZATION
                 if (LocalizationSettings.HasSettings)
                 {
-                    var locale = LocalizationSettings.SelectedLocale;
-                    if (locale != null)
-                        return Normalize(locale.Identifier.Code);
+                    // Not SelectedLocale: it blocks the first frames until Localization is loaded.
+                    var locale = LocalizationSettings.SelectedLocaleAsync;
+                    if (locale.IsDone && locale.Result != null)
+                        return Normalize(locale.Result.Identifier.Code);
                 }
 #endif
                 string device = Normalize(CodeOf(DeviceLanguage()));
@@ -67,17 +92,20 @@ namespace Base
         }
 
         /// <summary>
-        /// The sentence in the current language. Font = the label's font: a language it cannot draw (no Japanese glyphs...)
-        /// gives the English sentence instead of empty boxes.
+        /// The sentence in the current language. Font = the label's font: a language that neither it nor the device can draw
+        /// gives the English sentence instead of empty boxes. Show Hindi and Thai with SetText, which also joins the letters.
         /// </summary>
         public static string Get(BaseText id, TMP_FontAsset font = null)
         {
             string text = Find(id, Language);
-            return font == null || CanShow(font, text) ? text : Find(id, English);
+            return font == null || BaseTextFont.CanDraw(font, text) ? text : Find(id, English);
         }
 
         /// <summary>Same with a value in place of {0} (the percentage of UpdateDownloading).</summary>
         public static string Get(BaseText id, TMP_FontAsset font, object value) => Get(id, font).Replace("{0}", value.ToString());
+
+        /// <summary>Shows a text in a label with the fonts of the device when the label's font lacks it, Hindi and Thai included.</summary>
+        public static void SetText(TMP_Text label, string text) => BaseTextFont.SetText(label, text);
 
         /// <summary>
         /// Translates the labels under a Base popup that still show one of Base's sentences; a label the game reworded in its
@@ -90,11 +118,29 @@ namespace Base
                 BaseText id = IdOf(label.text);
                 if (id == BaseText.None)
                     continue;
-                label.text = Get(id, label.font);
-                float width = label.rectTransform.rect.width;
-                if (label.textWrappingMode == TextWrappingModes.NoWrap && !label.enableAutoSizing && width > 0 && label.preferredWidth > width)
-                    label.fontSize *= width / label.preferredWidth;
+                Fits.GetValue(label, l => new Fit { size = l.fontSize, width = l.preferredWidth });
+                SetText(label, Get(id, label.font));
+                FitWidth(label);
             }
+        }
+
+        // The label as its prefab has it: the size, and the width of its text when that is allowed to stick out of the box.
+        private class Fit { public float size; public float width; }
+
+        private static readonly ConditionalWeakTable<TMP_Text, Fit> Fits = new ConditionalWeakTable<TMP_Text, Fit>();
+
+        /// <summary>A one-line text wider than its label (or than the text the prefab shows in it) is drawn smaller.</summary>
+        internal static void FitWidth(TMP_Text label)
+        {
+            if (label.textWrappingMode != TextWrappingModes.NoWrap || label.enableAutoSizing)
+                return;
+            var fit = Fits.GetValue(label, l => new Fit { size = l.fontSize });
+            label.fontSize = fit.size;
+            if (label.rectTransform.rect.width <= 0)
+                Canvas.ForceUpdateCanvases();   // just activated in a layout group
+            float width = Mathf.Max(label.rectTransform.rect.width - label.margin.x - label.margin.z, fit.width);
+            if (width > 0 && label.preferredWidth > width)
+                label.fontSize *= width / label.preferredWidth;
         }
 
         /// <summary>The game's text, else Base's; a language Base does not have gives English.</summary>
@@ -124,8 +170,6 @@ namespace Base
             }
             return BaseText.None;
         }
-
-        private static bool CanShow(TMP_FontAsset font, string text) => font.HasCharacters(text, out uint[] _, true, true);
 
         /// <summary>"pt-BR" and "pt" are one language here, "zh-TW" is "zh-Hant", "zh-CN" is "zh".</summary>
         internal static string Normalize(string code)

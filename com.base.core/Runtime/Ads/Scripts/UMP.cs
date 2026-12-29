@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using System.Collections;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine.EventSystems;
 
@@ -63,8 +64,6 @@ namespace Base.Ads
             Instance = this;
             if (content != null)
                 content.SetActive(false);
-            if (title != null)
-                title.text = "Welcome to " + Application.productName;
         }
 
         private const string WelcomeSeenKey = "BaseWelcomeSeen";
@@ -88,7 +87,14 @@ namespace Base.Ads
                 yield break;
 
             bool accepted = false;
+            BaseTextLabels.AddTo(content);
             content.SetActive(true);
+            if (title != null)
+            {
+                BaseTexts.SetText(title, BaseTexts.Get(BaseText.Welcome, title.font, Application.productName));
+                BaseTexts.FitWidth(title);
+            }
+            GrowToFit();
             continueButton.onClick.RemoveAllListeners();
             continueButton.onClick.AddListener(() => accepted = true);
             while (!accepted)
@@ -96,6 +102,20 @@ namespace Base.Ads
 
             content.SetActive(false);
             PlayerPrefs.SetInt(WelcomeSeenKey, 1);
+        }
+
+        // A translation longer than the English text ran under the button: the panel grows upwards.
+        internal void GrowToFit()
+        {
+            const float gap = 40;
+            Canvas.ForceUpdateCanvases();
+            var button = (RectTransform)continueButton.transform;
+            if (description == null || !(button.parent is RectTransform panel))
+                return;
+            float textBottom = panel.InverseTransformPoint(description.rectTransform.TransformPoint(0, description.rectTransform.rect.yMin, 0)).y;
+            float buttonTop = panel.InverseTransformPoint(button.TransformPoint(0, button.rect.yMax, 0)).y;
+            if (textBottom < buttonTop + gap)
+                panel.sizeDelta += new Vector2(0, buttonTop + gap - textBottom);
         }
 
         /// <summary>
@@ -270,7 +290,7 @@ namespace Base.Ads
         {
             UnityMainThreadDispatcher.Enqueue(() =>
             {
-                AdToast.ShowNotice("Ooop...! \"We\" want asks for your consent to improve the best experience!", 3f);
+                AdToast.ShowNotice(BaseText.ConsentReset, 3f);
                 AnalyticsManager.LogEvent("ump_reset");
                 ConsentInformation.Reset();
             });
@@ -312,24 +332,38 @@ namespace Base.Ads
             // Fallback to assigned uiCamera if EventSystem camera is null (e.g., Canvas is Screen Space - Overlay)
             Camera activeCamera = eventCamera != null ? eventCamera : uiCamera;
 
-            int linkIndex = TMP_TextUtilities.FindIntersectingLink(description, screenPosition, activeCamera);
-
-            if (linkIndex != -1 && description.textInfo.linkInfo.Length > 0)
+            switch (LinkAt(description, screenPosition, activeCamera))
             {
-                TMP_LinkInfo linkInfo = description.textInfo.linkInfo[linkIndex];
-                string linkId = linkInfo.GetLinkID();
-
-                switch (linkId)
-                {
-                    case "linkTerm":
-                        OpenTermsOfService();
-                        break;
-                    case "linkPolicy":
-                        OpenPrivacyPolicy();
-                        break;
-                }
+                case "linkTerm":
+                    OpenTermsOfService();
+                    break;
+                case "linkPolicy":
+                    OpenPrivacyPolicy();
+                    break;
             }
         }
+
+        /// <summary>The id of the link at a screen position, or null.</summary>
+        internal static string LinkAt(TMP_Text text, Vector2 position, Camera camera)
+        {
+            int link = TMP_TextUtilities.FindIntersectingLink(text, position, camera);
+            if (link != -1)
+                return text.textInfo.linkInfo[link].GetLinkID();
+
+            // The generator that draws Hindi keeps no link table: find the tapped character between the link tags.
+            int tapped = text.textInfo.linkCount > 0 ? -1 : TMP_TextUtilities.FindIntersectingCharacter(text, position, camera, true);
+            if (tapped == -1)
+                return null;
+            foreach (Match match in Regex.Matches(text.text, "<link=\"([^\"]*)\">(.*?)</link>"))
+            {
+                int start = PlainLength(text.text.Substring(0, match.Index));
+                if (tapped >= start && tapped < start + PlainLength(match.Groups[2].Value))
+                    return match.Groups[1].Value;
+            }
+            return null;
+        }
+
+        private static int PlainLength(string richText) => Regex.Replace(richText, "<[^>]*>", "").Length;
 #else
         public object IECheck(bool reset) { return null; }
 

@@ -97,7 +97,7 @@ public class InAppUpdate : MonoBehaviour
         });
     }
 
-    private void SetStatus(BaseText id) => updateStatus.text = BaseTexts.Get(id, updateStatus.font);
+    private void SetStatus(BaseText id) => BaseTexts.SetText(updateStatus, BaseTexts.Get(id, updateStatus.font));
 
     /// <summary>
     /// The update did not start or failed: the buttons work again. A forced update that Google Play cannot do in the game
@@ -213,7 +213,7 @@ public class InAppUpdate : MonoBehaviour
         updateButton.interactable = true;   // CheckForUpdate leaves it off when no update is offered
         laterButton.interactable = true;
         laterButton.gameObject.SetActive(!forceUpdate);
-        BaseTexts.Translate(content);
+        BaseTextLabels.AddTo(content);
         content.SetActive(true);
         yield return new WaitForEndOfFrame();
         while (content.activeSelf)
@@ -257,7 +257,7 @@ public class InAppUpdate : MonoBehaviour
         while (!startUpdateRequest.IsDone)
         {
             // For flexible flow,the user can continue to use the app while the update downloads in the background. You can implement a progress bar showing the download status during this time.
-            updateStatus.text = BaseTexts.Get(BaseText.UpdateDownloading, updateStatus.font, Mathf.RoundToInt(startUpdateRequest.DownloadProgress * 100f));
+            BaseTexts.SetText(updateStatus, BaseTexts.Get(BaseText.UpdateDownloading, updateStatus.font, Mathf.RoundToInt(startUpdateRequest.DownloadProgress * 100f)));
             Debug.Log(TAG + "StartUpdate: " + startUpdateRequest.Status.ToString() + " " + startUpdateRequest.DownloadProgress.ToString("#0.0"));
             yield return new WaitForSeconds(0.25f);
         }

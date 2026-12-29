@@ -17,7 +17,7 @@ and this file disagree, the code wins: report it, fix this file.
 | Placements (`AdBase`: `AdmobInter`, `AdmobReward`, `AdmobAppOpen`, `AdmobBanner`, `AdZative`) | children of `ADsManager` | One ad unit each (`PlacementType`). `AdZative` = native ads (Android waterfall). |
 | `AdConfig` | `Assets/Resources/AdConfig.asset` (Base > Hub > Setup) | Timing and flow settings (section 3). |
 | `AdConfigRemote` | static | Copies Remote Config keys into `AdConfig` after each fetch. |
-| `AdSplash` | splash scene | UMP consent, ads init, preload, FTUE interstitial, then the game scene. `showWelcomePopup` (off): the Welcome screen with the Terms and Privacy links before the consent check; no law asks for it. |
+| `AdSplash` | splash scene | UMP consent, ads init, preload, FTUE interstitial, then the game scene. `showWelcomePopup` (off): the Welcome screen with the Terms and Privacy links before the consent check. Neither Google Play nor Apple asks for this screen; both ask for a link to the privacy policy on the store page and inside the game (the settings popup). |
 | `UserData` (`UserDataBase`) | save file (`DataManager`) | Flags `isRemovedAds`, `isVIP`; counters (section 5); events `OnRemovedAdsChanged`, `OnVIPChanged`. |
 | `DataManager.InReview` | `DataManager` | True when Remote Config `bundleVersion` < this build's `bundleVersion` (store review build): ads off. |
 | `IAPButtonExtent` + `IAPManager` (`USE_IN_APP_PURCHASE`) | shop buttons, `IAPManager` prefab | The button shows a product and asks for the purchase; `IAPManager` owns the order and grants its rewards (section 6). |

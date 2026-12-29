@@ -86,6 +86,7 @@ namespace Base.Ads
         protected override void Awake()
         {
             base.Awake();
+            BaseTextLabels.AddTo(gameObject);
 
             if (config.adBannerFlow == AdFlow.OnlyDefault || config.adBannerFlow == AdFlow.Both)
             {

@@ -100,7 +100,7 @@ never keep a second copy of its state.
 | `SFXSampleManager` / `PFXSampleManager` | Scene | Pooled 3D sounds / particle effects at a position (same sound settings). |
 | `HapticManager` | Static | `PlayImpact(style)`, silent while vibration is off. |
 | `GameSettings` | Static | Sound / music on and volume, vibration, graphics quality, saved. The only place for these settings. |
-| `BaseTexts` | Static | The sentences Base shows, in the game's language: `SetLanguage(code)` from the game's language menu (Unity Localization is followed by itself), wording in Base > Hub > Texts. |
+| `BaseTexts` | Static | The sentences Base shows, in the game's language: `SetLanguage(code)` from the game's language menu (Unity Localization is followed by itself), wording in Base > Hub > Texts. Characters the font lacks come from the device (Unity 6000.7+); show them with `BaseTexts.SetText(label, text)`. |
 | `TaichiManager` | Persistent | Ad-revenue milestone events. |
 
 ## Pitfalls: what went wrong before

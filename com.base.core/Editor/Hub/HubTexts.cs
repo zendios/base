@@ -156,6 +156,10 @@ namespace Base.Setup
         private void CheckFont()
         {
             issues = new List<SetupIssue>();
+#if UNITY_6000_7_OR_NEWER
+            if (TMP_Settings.useOSFontFallbacks)   // the device's fonts draw what the game's font lacks
+                return;
+#endif
             var toast = AssetDatabase.LoadAssetAtPath<AdToast>("Packages/com.base.core/Runtime/Ads/Prefabs/AdToast.prefab");
             var label = toast != null ? new SerializedObject(toast).FindProperty("message").objectReferenceValue as TMP_Text : null;
             if (label == null || label.font == null)

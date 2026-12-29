@@ -92,7 +92,7 @@ namespace Base.Setup
             bool ios = target == BuildTarget.iOS;
             var issues = CheckSymbols(symbols, assemblies, severe, ios);
 
-            if (symbols.Contains("USE_ADMOB"))
+            if (assemblies.Contains("GoogleMobileAds"))
             {
                 string appId = AdMobAppId(AppIdField(ios), out var settings);
                 if (string.IsNullOrEmpty(appId))
@@ -105,7 +105,7 @@ namespace Base.Setup
             }
 
             string firebaseFile = ios ? "GoogleService-Info.plist" : "google-services.json";
-            if (symbols.Contains("USE_FIREBASE") && !Directory.GetFiles("Assets", firebaseFile, SearchOption.AllDirectories).Any())
+            if (assemblies.Contains("Firebase.App") && !Directory.GetFiles("Assets", firebaseFile, SearchOption.AllDirectories).Any())
                 issues.Add(new SetupIssue { type = MessageType.Error, message = $"Firebase is installed but there is no {firebaseFile} under Assets: Firebase does not start." });
 
             var config = Resources.Load<AdConfig>(AdConfig.ResourcePath);

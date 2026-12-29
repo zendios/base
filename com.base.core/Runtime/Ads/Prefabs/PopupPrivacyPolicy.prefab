@@ -243,10 +243,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Please review our updated <b><u><link="linkTerm">Terms of Service</link></u></b> and <b><u><link="linkPolicy">Privacy Policy</link></u></b>. We use third-party technologies to personalize your experience and improve our services. You can change your consent preferences anytime in the Game Settings.
-
-
-    By tapping <b>ACCEPT</b>, you agree to our Terms and acknowledge our Privacy Policy.'
+  m_text: "Please read our <b><u><link=\"linkTerm\">Terms of Service</link></u></b> and <b><u><link=\"linkPolicy\">Privacy Policy</link></u></b>. We use third-party services to personalize and improve the game. You can change your choices in Settings.\n\nTap <b>ACCEPT</b> to agree."
   m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 886a1a20a3d37ed42a14a510c1fd5e70, type: 2}
   m_sharedMaterial: {fileID: -984265541979191683, guid: 886a1a20a3d37ed42a14a510c1fd5e70, type: 2}
@@ -280,7 +277,7 @@ MonoBehaviour:
   m_fontSizeMin: 18
   m_fontSizeMax: 72
   m_fontStyle: 0
-  m_HorizontalAlignment: 8
+  m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
   m_textAlignment: 65535
   m_characterSpacing: 0

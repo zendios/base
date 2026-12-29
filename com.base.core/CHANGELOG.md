@@ -1,6 +1,46 @@
 # Changelog (com.base.core)
 
-## [Unreleased]
+## [1.12.1] - 2026-12-29
+### Upgrade from 1.12.0
+Set `com.base.core` to 1.12.1 in `Packages/manifest.json`. Nothing else to do. A game whose own prefab still shows an old
+English sentence of Base ("Not now", "Remove ADs"...) keeps it as it is: type the new wording to have it translated.
+
+### Added
+- **Everything Base shows to players is translated (18 languages)**: also the welcome / privacy popup, the review popup, the
+  "Remove ads" buttons, the banner background and the labels on native full-screen ads ("Next", "Reward in 5s"), which
+  follow the device's language like the ad itself. The "Ad" badge stays. Debug notices stay in English.
+- **The fonts of the device** (Unity 6000.7+, `TMP_Settings.useOSFontFallbacks`, on by default): a character the game's font
+  lacks comes from the phone, so Russian, Japanese, Korean, Chinese, Thai and Hindi need no font in the build. A character
+  the phone lacks too, or an older Unity: the sentence is shown in English.
+- Hindi and Thai letters are joined and stacked with TextMeshPro's Advanced Text Generator (experimental in Unity), on
+  Base's labels only.
+- `BaseTexts.SetText(label, text)`, `BaseTexts.OnLanguageChanged`, and the component `BaseTextLabels`: translates the labels
+  under it that show one of Base's sentences, again at every change of language.
+
+### Changed
+- **Shorter, plainer sentences**: "No Internet connection!", "No ad available. Try again later.", "Loading ad...",
+  "Update now for the best experience!", "Thank you!". The privacy text is about half as long. Wording typed in
+  Base > Hub > Texts is kept.
+- The privacy popup grows with its text; a longer translation ran under the button.
+
+### Fixed
+- Japanese, Chinese and Korean text that wraps threw a NullReferenceException in TextMeshPro when TMP Settings has no line
+  breaking files. Base uses its own rules then.
+- Unity Localization: Base no longer waits for it. Asking for the language in the Splash loaded Localization on the main
+  thread; until it is ready Base uses the device's language (when ticked) or English.
+- The toast showed long sentences cut ("...") in ADsManager_Portrait. It shows them whole, smaller when they are wider
+  than the screen.
+- Build Check: a missing AdMob App ID or Firebase file is reported again when the SDK is installed without its `USE_` symbol.
+- `admobFont SDF` and `gameFont SDF` may use more than one atlas texture: with several languages in one session the single
+  one got full, and the next letters were missing or came from another font.
+- `BaseTextSettings` is looked for once, not at every sentence, in a game that has none.
+
+### Notes
+- Checked on a Pixel 5 (Android 14): the notices and popups in 18 languages with the phone's fonts, the notice when the
+  game is opened offline, the native rewarded ad in Hindi. The iOS labels of native ads are not compiled yet.
+- `admobFont` has no Polish letters such as "Ę" and "ź": they come from another font and look a little heavier.
+- `PopupInAppReview`: call the store's review card (`InAppReview`), do not open the popup with the stars. Apple forbids
+  custom review prompts (5.6.1), Google forbids a question before its card.
 
 ## [1.12.0] - 2026-12-29
 ### Upgrade from 1.11.x

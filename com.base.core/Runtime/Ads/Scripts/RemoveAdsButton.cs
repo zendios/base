@@ -23,6 +23,7 @@ namespace Base.Ads
 
         private void Awake()
         {
+            BaseTextLabels.AddTo(gameObject);
 #if USE_IN_APP_PURCHASE
             var iap = GetComponent<IAPButtonExtent>();
             if (iap == null)

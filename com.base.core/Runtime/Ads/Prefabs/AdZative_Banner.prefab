@@ -54,7 +54,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3964951976236836410, guid: 610bf98434929084a8aaae07288c3d7b, type: 3}
       propertyPath: m_text
-      value: Remove ADs - Enjoy an ad-free experience with any purchase. (Excludes Rewarded Videos for bonuses)
+      value: Any purchase removes ads (except reward videos).
       objectReference: {fileID: 0}
     - target: {fileID: 3964951976236836410, guid: 610bf98434929084a8aaae07288c3d7b, type: 3}
       propertyPath: m_HorizontalAlignment

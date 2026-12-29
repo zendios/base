@@ -87,6 +87,7 @@ public class InAppReview : MonoBehaviour
         inputField.onValueChanged.AddListener(OnInputFieldEndEdit);
         inputField.text = string.Empty;
         content.SetActive(false);
+        BaseTextLabels.AddTo(content);
     }
 
     private void OnSubmitClicked()

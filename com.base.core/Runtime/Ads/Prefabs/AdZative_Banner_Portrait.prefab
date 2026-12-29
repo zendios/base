@@ -10,7 +10,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1892146286005408960, guid: 74a5f4a3090c2184bab49f859c6ab8eb, type: 3}
       propertyPath: m_text
-      value: Remove ADs
+      value: Remove ads
       objectReference: {fileID: 0}
     - target: {fileID: 3883580392884982778, guid: 74a5f4a3090c2184bab49f859c6ab8eb, type: 3}
       propertyPath: m_Pivot.x

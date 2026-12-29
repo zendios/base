@@ -8,6 +8,7 @@
 // handlers within it.
 
 #import "AdZativeLayoutKit.h"
+#import "AdZativeTexts.h"
 
 static const uint32_t FullscreenBackground = 0xFF0E0E10;
 static const uint32_t TextPrimary = 0xFFFFFFFF;
@@ -130,7 +131,7 @@ static UIStackView *TopBar(UIView *root)
     AdZativeSize(countdown, CloseSize, CloseSize);
 
     AdZativeLabel *nextLabel = AdZativeText(nil, 12, NO, AdZativeColor(TextPrimary), 1);
-    nextLabel.text = @"Next";
+    nextLabel.text = AdZativeLocalizedText(AdZativeTextNext);
     UIImageView *chevron = [[UIImageView alloc] initWithImage:IconImage(MaterialIconChevronRight, 24, AdZativeColor(TextPrimary))];
     chevron.translatesAutoresizingMaskIntoConstraints = NO;
     AdZativeSize(chevron, 24, 24);
@@ -150,7 +151,7 @@ static UIStackView *TopBar(UIView *root)
     UIView *close = [[UIView alloc] init];
     close.translatesAutoresizingMaskIntoConstraints = NO;
     close.accessibilityIdentifier = AdZativeIdClose;
-    close.accessibilityLabel = @"Close ad";
+    close.accessibilityLabel = AdZativeLocalizedText(AdZativeTextClose);
     Chip(close, CloseSize / 2);
     AdZativePin(closeIcon, close, UIEdgeInsetsMake(5, 5, 5, 5));
     AdZativeSize(close, CloseSize, CloseSize);
@@ -370,7 +371,7 @@ static void ContinueBar(UIView *root)
     AdZativeLabel *appName = Line(AdZativeText(AdZativeIdHostAppName, 16, NO, AdZativeColor(BarText), 1), 16);
     appName.font = [UIFont systemFontOfSize:16 weight:UIFontWeightMedium];
     AdZativeLabel *label = Line(AdZativeText(AdZativeIdContinueLabel, 14, NO, AdZativeColor(BarLabel), 1), 14);
-    label.text = @"Continue to app";
+    label.text = AdZativeLocalizedText(AdZativeTextContinue);
     UIImageView *chevron = [[UIImageView alloc] initWithImage:IconImage(MaterialIconChevronRight, 24, AdZativeColor(BarAction))];
     chevron.translatesAutoresizingMaskIntoConstraints = NO;
     AdZativeSize(chevron, 24, 24);

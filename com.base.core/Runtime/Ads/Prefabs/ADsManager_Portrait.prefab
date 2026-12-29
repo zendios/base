@@ -504,7 +504,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8392253277890462770, guid: a1750d0cbf71e6640aa9e990fd2c9f61, type: 3}
       propertyPath: maxLenght
-      value: 48
+      value: 120
       objectReference: {fileID: 0}
     - target: {fileID: 8392253277890462770, guid: a1750d0cbf71e6640aa9e990fd2c9f61, type: 3}
       propertyPath: isToUpperCase
