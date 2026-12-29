@@ -240,9 +240,14 @@ public class UIManager : MonoBehaviour
 
     // ---- back ----
 
-    /// <summary>Top popup first, then the current screen's OnBack, then the previous screen; else OnBackAtRoot.</summary>
+    /// <summary>
+    /// The current screen's OnBack, then the previous screen; else OnBackAtRoot. Nothing happens under a fullscreen ad
+    /// (a native one is a view over the game, which still gets the key) or while a popup is open.
+    /// </summary>
     public virtual bool HandleBack()
     {
+        if (Base.Ads.AdsManager.IsFullscreenAdShowing)
+            return true;
         var top = TopPopup;
         if (top != null && top.IsVisible)
             return top.OnBack();

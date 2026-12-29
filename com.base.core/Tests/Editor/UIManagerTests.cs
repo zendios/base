@@ -197,7 +197,7 @@ public class UIManagerTests
     }
 
     [Test]
-    public void Back_ClosesTheTopPopup_NotTheScreen()
+    public void Back_DoesNothing_WhileAPopupIsOpen()
     {
         Screen<ScreenA>();
         var b = Screen<ScreenB>();
@@ -208,9 +208,32 @@ public class UIManagerTests
 
         Assert.IsTrue(manager.HandleBack());
 
-        Assert.AreEqual(1, top.closed);
+        Assert.AreEqual(0, top.closed);
         Assert.AreEqual(0, under.closed);
         Assert.AreSame(b, manager.CurrentScreen);
+    }
+
+    [Test]
+    public void Back_DoesNothing_UnderAFullscreenAd()
+    {
+        Screen<ScreenA>();
+        var b = Screen<ScreenB>();
+        manager.OpenScreen<ScreenA>();
+        manager.OpenScreen<ScreenB>();
+
+        Base.Ads.AdsManager.HandleAdPauseState(true);
+        try
+        {
+            Assert.IsTrue(manager.HandleBack());
+        }
+        finally
+        {
+            Base.Ads.AdsManager.HandleAdPauseState(false);
+        }
+
+        Assert.AreSame(b, manager.CurrentScreen);
+        Assert.AreEqual(0, b.closed);
+        Assert.AreEqual(0, backAtRoot);
     }
 
     [Test]

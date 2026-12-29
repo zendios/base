@@ -70,7 +70,7 @@ namespace Base.Ads
             File.WriteAllText(gradlePath, text);
         }
 
-        public const string SdkVersion = "1.4.0";
+        public const string SdkVersion = "1.7.0";
 
         private static void Patch(string manifestPath, string appId)
         {

@@ -46,7 +46,6 @@ namespace Base.Ads
         [DllImport("__Internal")] private static extern void AdZative_SetFullscreenCountdown(string slotId, int secondsLeft, float alpha);
         [DllImport("__Internal")] private static extern void AdZative_SetFullscreenButtonAlpha(string slotId, float closeAlpha, float nextAlpha);
         [DllImport("__Internal")] private static extern void AdZative_NextFullscreen();
-        [DllImport("__Internal")] private static extern void AdZative_HandleBack();
         [DllImport("__Internal")] private static extern void AdZative_SetAppOpenSuppressed(int suppressed);
         [DllImport("__Internal")] private static extern void AdZative_SuppressNextForeground();
         [DllImport("__Internal")] private static extern string AdZative_DumpState();
@@ -95,7 +94,6 @@ namespace Base.Ads
         public void SetFullscreenButtonAlpha(string slotId, float closeAlpha, float nextAlpha)
             => AdZative_SetFullscreenButtonAlpha(slotId, closeAlpha, nextAlpha);
         public void NextFullscreen() => AdZative_NextFullscreen();
-        public void HandleBack() => AdZative_HandleBack();
         public void SetAppOpenSuppressed(bool suppressed) => AdZative_SetAppOpenSuppressed(suppressed ? 1 : 0);
         public void SuppressNextForeground() => AdZative_SuppressNextForeground();
         public string DumpState() => AdZative_DumpState();

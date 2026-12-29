@@ -143,7 +143,6 @@ namespace Base.Ads
             else _emit(_view.Fullscreen, "next_ignored", "{\"reason\":\"last_ad\"}");
         }
 
-        public void HandleBack() => CloseFullscreen();
         public void SetAppOpenSuppressed(bool s) { }
         public void SuppressNextForeground() { }
         public void DestroySlot(string id) { _slots.Remove(id); _view.Inline.Remove(id); _emit(id, "destroyed", "{}"); }

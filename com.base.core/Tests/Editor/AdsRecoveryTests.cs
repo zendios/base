@@ -1,6 +1,7 @@
 using Base.Ads;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 /// <summary>
 /// Ads recovery (com.base.core 1.5.1): network back / late SDK init, retry budget, which inline states may reload.
@@ -136,6 +137,8 @@ public class AdsRecoveryTests
         public override void ReloadAd(float delayTime = 0.25f) { reloads++; lastDelay = delayTime; }
         public void Set(AdState s) => _state = s;
         public void SetLoaded() => state = AdState.LoadAvailable;
+        public void ChangeState(AdState s) => state = s;
+        public void Closed(System.Action<AdType, AdState> callback) { result = callback; OnAdClose(); }
         public bool Retry() => ScheduleRetry();
         public bool NeutralRetry() => ScheduleNeutralRetry();
         public void Loading(double secondsAgo) { isStillLoading = true; lastTimeLoad = System.DateTime.Now.AddSeconds(-secondsAgo); }
@@ -183,6 +186,29 @@ public class AdsRecoveryTests
         Assert.AreEqual(AdState.None, ad.state);
     }
 
+    [Test]
+    public void AGameCallbackThatThrows_StillResumesTheGame()
+    {
+        // The callback runs before DestroyAd: its exception skipped it, and the game stayed at timeScale 0, muted.
+        // Reward: the same path as Inter without the AdToast, which edit mode does not have.
+        var ad = MakeAd(AdType.Reward, AdState.ShowSuccess);
+        float timeScale = Time.timeScale;
+        LogAssert.Expect(LogType.Exception, "InvalidOperationException: game bug");
+        AdsManager.HandleAdPauseState(true);
+        try
+        {
+            RunOnDispatcher(() => ad.Closed((type, state) => throw new System.InvalidOperationException("game bug")));
+
+            Assert.IsFalse(AdsManager.IsFullscreenAdShowing);
+            Assert.AreEqual(timeScale, Time.timeScale);
+            Assert.AreEqual(AdState.None, ad.state, "the closed ad is destroyed");
+        }
+        finally
+        {
+            AdsManager.HandleAdPauseState(false);
+        }
+    }
+
     /// <summary>Runs code that queues its work on UnityMainThreadDispatcher (not alive in edit mode), then runs the queue.</summary>
     private static void RunOnDispatcher(System.Action action)
     {
@@ -200,7 +226,8 @@ public class AdsRecoveryTests
             mainThread.SetValue(null, System.Threading.Thread.CurrentThread.ManagedThreadId);
             instance.SetValue(null, dispatcher);
             action();
-            dispatcher.Update();
+            for (int i = 0; i < 5; i++)   // queued work queues more (OnAdClose -> DestroyAd -> PauseApp)
+                dispatcher.Update();
         }
         finally
         {
@@ -209,6 +236,45 @@ public class AdsRecoveryTests
             instance.SetValue(null, oldInstance);
             Object.DestroyImmediate(host);
         }
+    }
+
+    [TestCase(AdState.LoadNotAvailable)]
+    [TestCase(AdState.LoadTimeOut)]
+    public void CheckAfterAFailedLoad_DoesNotStartAnother(AdState failure)
+    {
+        // v19: the lose screen checked again on every ad state change, so each failure started the next load.
+        var ad = MakeAd(AdType.Reward, AdState.LoadRequest);
+        WithConnection(true, () =>
+        {
+            Assert.IsTrue(ad.CanLoadOnCheck, "nothing failed yet");
+
+            bool? allowedInsideTheEvent = null;
+            System.Action<AdBase, AdState> screen = (a, s) => allowedInsideTheEvent = a.CanLoadOnCheck;
+            if (failure == AdState.LoadNotAvailable)
+                LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("LoadNotAvailable"));
+            AdBase.OnAnyStateChanged += screen;
+            try { ad.ChangeState(failure); }
+            finally { AdBase.OnAnyStateChanged -= screen; }
+
+            Assert.AreEqual(false, allowedInsideTheEvent, "a check from the failure event itself");
+            ad.OnAdsRecovered();
+            Assert.IsTrue(ad.CanLoadOnCheck, "the connection is back");
+        });
+    }
+
+    [Test]
+    public void CheckOffline_NeverStartsALoad()
+    {
+        var ad = MakeAd(AdType.Reward, AdState.None);
+        WithConnection(false, () => Assert.IsFalse(ad.CanLoadOnCheck));
+    }
+
+    private static void WithConnection(bool online, System.Action action)
+    {
+        var old = AdsManager.IsOnline;
+        AdsManager.IsOnline = () => online;
+        try { action(); }
+        finally { AdsManager.IsOnline = old; }
     }
 
     [Test]

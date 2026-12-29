@@ -41,7 +41,7 @@ flowchart TB
 |---|---|---|
 | Home (Play) | `Load` → `Init` → `Ready` | GameFlow shows `UIScreenGame`, loads, builds; the screen counts 3-2-1 |
 | `UIScreenGame` after the countdown | `Play` | gameplay runs; Base `GameCounters` (`totalPlay++`) and Missions (`play`) |
-| HUD pause / back key | `Pause` ↔ `Play` | `UIPopupPause`; back to `Play` directly (not through `Resume`: not a new game) |
+| HUD pause / back key (pauses only; Resume is a button) | `Pause` ↔ `Play` | `UIPopupPause`; back to `Play` directly (not through `Resume`: not a new game) |
 | GameManager (goal) | `WaitWin(result)` → `Win(result)` | controls hidden during the end animation; `UIPopupResult` |
 | GameManager (failed) | `WaitLose(result)` | controls hidden; GameFlow: revive offer (`UIPopupRevive`, rewarded) while `result.revivesLeft > 0`, else `Lose` |
 | Revive popup (ad watched) | `ReviveContinue` | GameManager clears the danger, then `Play` next frame (not a new game) |

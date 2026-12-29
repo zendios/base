@@ -2,6 +2,57 @@
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-29
+### Upgrade from 1.10.x
+1. Set `com.base.core` to 1.11.0 in `Packages/manifest.json`, and `com.google.ads.mobile` to 11.8.0 when the game lists it.
+2. Open every popup of the game: each one needs a button that closes it, because the back key no longer does.
+3. Code that closes a popup with `UIManager.Back()` calls `UIManager.ClosePopup()` instead.
+4. Delete a line that sets `AdZativeSettings.routeBackKeyToAd` (removed).
+5. Windows: type the keystore passwords once in Base > Hub > Android Signing.
+
+### Added
+- **Base > Hub > Android Signing** (Windows): type the keystore and alias passwords once per game and computer. Base
+  checks them against the game's keystore, keeps them encrypted for the Windows user in `%USERPROFILE%\.android-signing`
+  (never in the project) and fills them in at every Editor start, batch builds included. Unity forgets them when it
+  closes. Passwords typed in Player Settings still win; on a Mac nothing changes.
+- **A finished build warns about every SDK that is off or not configured** (Base > Hub > Build Check, the log, and a dialog
+  in the Editor, development builds included). Only the platform being built is checked (App ID, ad unit IDs, privacy URL
+  and Firebase file were Android's, or both platforms', before):
+  - AdMob, AdZative, Firebase (Analytics, Remote Config, Crashlytics each), AppsFlyer, Unity IAP not installed; In-App
+    Review / Update on Android are only logged.
+  - `USE_*` scripting symbols against the SDKs, both ways: an SDK installed without its symbol (the game's `#if USE_...`
+    code is silently not in the build) and a symbol without its SDK. Also for Notifications and Firebase Messaging.
+  - No AdMob App ID, the Standard Android SDK instead of Next-Gen, no `google-services.json` / `GoogleService-Info.plist`,
+    empty AppsFlyer `devKey` or iOS `appId`, Unity IAP without any product; a release build also gets the problems of
+    IAP Config.
+  - The dialog lists up to 20 problems, errors first (8 before). The build still never stops.
+
+### Changed
+- **AdMob 11.8.0** (was 11.7.0): GMA Next-Gen 1.7.0 on Android, GMA iOS 13.13.0. It fixes an iOS crash when an ad error
+  or response info is read after its native object was released. Next-Gen 1.7.0 sends coarse location with ad requests
+  by default when the player granted ACCESS_COARSE_LOCATION.
+- AdZative: the Android SDK version added when EDM did not resolve is 1.7.0 (was 1.4.0), the same as AdMob 11.8.0.
+- **The back key no longer closes a popup.** `UIPopup.OnBack` does nothing (and the screen below does not get the key):
+  a popup closes only through its own buttons or code. Check that every popup of the game has a button that closes it.
+  `UIManager.Back()` does nothing either while a popup is open: use `UIManager.ClosePopup()`. Screens keep the back key
+  (previous screen, pause, "Quit?").
+- **The back key does nothing while a fullscreen ad shows.** A native ad (AdZative) closes only through its ✕ / Next
+  buttons, and `UIManager.HandleBack` ignores the key under any fullscreen ad. Before, Back under a native rewarded
+  also closed the popup below: the revive popup called Lose while the ad still played.
+
+### Removed
+- `AdZativeSettings.routeBackKeyToAd` (no effect any more; a game that sets it in code deletes the line), and
+  `handleBack` of the Android and iOS native ad plugins.
+
+### Fixed
+- **A game callback that throws no longer freezes the game after an ad.** An exception in the callback of `ShowInter`
+  (AdMob and native) when the ad closed skipped the clean-up: the game stayed at timeScale 0 without sound, and no later
+  interstitial showed. The exception is logged and the ad flow goes on.
+- **`AdsManager.CheckAvailable(..., loadIfNotAvaiable: true)` no longer loads in an endless loop.** A screen that calls
+  it on every `AdBase.OnAnyStateChanged` made each failed load start the next one: offline that sent thousands of
+  `ad_reward_loadrequest` / `ad_reward_loadnotavailable` per player (v19). The check starts no load offline, nor within
+  10 s of a failed one; the retries and the network recovery still load.
+
 ## [1.10.3] - 2026-12-21
 ### Changed
 - **A popup no longer closes on a tap outside.** `closeOnTapOutside` and its handler are gone from `UIPopup`: the dim

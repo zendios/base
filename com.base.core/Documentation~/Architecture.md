@@ -159,7 +159,7 @@ CanvasScaler and ScreenUtils). Every step is a `virtual` method, so a game may s
 
 ```csharp
 public static T ShowScreen<T>(bool addToHistory = true) where T : UIScreen;   // scene screen, else Resources/<T>
-public static bool Back();                                 // top popup → screen.OnBack → previous screen → OnBackAtRoot
+public static bool Back();                                 // screen.OnBack → previous screen → OnBackAtRoot; nothing under a popup or a fullscreen ad
 public static T ShowPopup<T>(bool destroyOnHide = true) where T : UIPopupBase<T>;
 public static void ClosePopup();  public static void CloseAllPopups();
 public static IEnumerator ShowPopupAndWait<T>(bool destroyOnHide = true) where T : UIPopupBase<T>;   // ends when it is hidden again
@@ -173,7 +173,7 @@ public static event Action OnBackAtRoot;                   // nothing left to cl
 Views: `UIView` (`[RequireComponent(typeof(UIAnim))]`: `Open(onShown)`, `Close(onHidden)`, `IsVisible`, hooks
 `OnShow / OnShown / OnHide / OnHidden`, `virtual bool OnBack()`), `UIScreen : UIView` (registers itself; the scene
 screen whose UIAnim has `playAnimAtStart` is the start screen), `UIPopup : UIView` (on the popup stack while enabled;
-back closes it; a tap on the dim background does nothing), `UIPopupBase<T> : UIPopup` (one instance from `Resources/<ClassName>.prefab`: `static T Show()`,
+the back key and a tap on the dim background do nothing), `UIPopupBase<T> : UIPopup` (one instance from `Resources/<ClassName>.prefab`: `static T Show()`,
 `static void Hide()`, `static T Instance`, `closeButton`).
 
 **Screen or popup.** A *screen* is a place the player stays in and moves between (Home, In-game, Garage, a Shop tab):
@@ -183,8 +183,8 @@ current screen (message, settings, pause, revive, result, offer, a shop opened f
 stacked, and closing it gives back the screen exactly as it was. Pick a screen when the player browses and tries
 things with no single "done", or when it is a main destination of the navigation; pick a popup when it ends with one
 decision or reward, or must keep the game below it as it is. A popup closes only through its own buttons (**Back** in
-a full-screen header, Cancel / OK in a dialog) or the back key, never by a tap outside: a stray tap must not skip a
-reward, a revive or a purchase. Names: `UIScreen<Place>` (`UIScreenMain`, `UIScreenGarage`), `UIPopup<Task>`
+a full-screen header, Cancel / OK in a dialog), never by the back key or a tap outside: neither may skip a
+reward, a revive or a purchase. So every popup needs a button that closes it. Names: `UIScreen<Place>` (`UIScreenMain`, `UIScreenGarage`), `UIPopup<Task>`
 (`UIPopupSettings`, `UIPopupShop`).
 
 ```csharp

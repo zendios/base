@@ -2,9 +2,9 @@ using UnityEngine;
 
 /// <summary>
 /// A popup over the screens. Every active popup is on UIManager's popup stack (top = last opened), so
-/// UIManager.Back() / ClosePopup() close the top one. The back key closes it by default (override OnBack to change).
-/// Its dim background (PopupBackground of Popup_Base) only blocks taps: a popup closes through its own buttons or the
-/// back key, never by a tap outside, so a stray tap cannot skip a reward, a revive or a purchase.
+/// UIManager.ClosePopup() closes the top one. A popup closes only through its own buttons (or code): a tap on its dim
+/// background (PopupBackground of Popup_Base) and the back key do nothing, so neither can skip a reward, a revive or a
+/// purchase.
 /// UIPopupBase&lt;T&gt; adds the Resources-loaded singleton (UIPopupX.Show()).
 /// </summary>
 public abstract class UIPopup : UIView
@@ -20,9 +20,6 @@ public abstract class UIPopup : UIView
             UIManager.Instance.UnregisterPopup(this);
     }
 
-    public override bool OnBack()
-    {
-        Close();
-        return true;
-    }
+    /// <summary>The back key does nothing while a popup is open, and the screen below does not get it either.</summary>
+    public override bool OnBack() => true;
 }

@@ -37,8 +37,8 @@ namespace Base.Ads
     /// <summary>
     /// Full-screen ✕ / Next buttons (AdZativeSDK.SetFullscreenButtons). Auto: the timing rules (closeAfterSec, countdown,
     /// video end). Show: visible and tappable at once (Next only while the pod has a next ad; app open: the "Continue to
-    /// app" bar). Hide: never shown and the Back key is blocked: the game uses CloseFullscreen / NextFullscreen.
-    /// Locked: shown but taps and Back do nothing ("close_blocked" / "next_blocked").
+    /// app" bar). Hide: never shown: the game uses CloseFullscreen / NextFullscreen.
+    /// Locked: shown but taps do nothing ("close_blocked" / "next_blocked").
     /// </summary>
     public enum AdZativeButtonMode { Auto, Show, Hide, Locked }
 

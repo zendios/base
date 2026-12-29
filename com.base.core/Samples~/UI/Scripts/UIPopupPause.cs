@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// The pause popup (SampleUIFlow opens it at Pause): Resume, Settings, Home. Closing it in any way (Resume, the back key)
+/// The pause popup (SampleUIFlow opens it at Pause): Resume, Settings, Home. Closing it (Resume)
 /// resumes with GameStateManager.Play(), never through Resume (Missions would count a new game). Home leaves the game
 /// for the main screen without a Win / Lose (the game is not counted).
 /// </summary>

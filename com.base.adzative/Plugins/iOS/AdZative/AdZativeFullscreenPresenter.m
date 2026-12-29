@@ -542,7 +542,7 @@ static id ViewOfClass(AdZativeInflated *view, NSString *viewId, Class type)
     [self emit:event payload:[@{ @"elapsed_ms" : @(AdZativeNowMs() - _adShownAtMs), @"trigger" : trigger } mutableCopy]];
 }
 
-/// @param trigger "user" (Next button / Back) or "host" (nextFullscreen from Unity)
+/// @param trigger "user" (Next button) or "host" (nextFullscreen from Unity)
 - (void)goNext:(NSString *)trigger
 {
     [self emit:@"pod_next" payload:[@{
@@ -567,18 +567,6 @@ static id ViewOfClass(AdZativeInflated *view, NSString *viewId, Class type)
         } mutableCopy]];
     }
     [self close];
-}
-
-- (BOOL)handleBack
-{
-    if (_closed)
-        return NO;
-    // Back does what the visible controls allow; before ✕ / Next are available (or while LOCKED) it is swallowed.
-    if ([self canClose])
-        [self tapClose:@"back"];
-    else if ([self canNext])
-        [self tapNext:@"back"];
-    return YES;
 }
 
 - (void)close

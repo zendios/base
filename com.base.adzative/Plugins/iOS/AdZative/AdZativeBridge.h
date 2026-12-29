@@ -56,7 +56,6 @@ void AdZative_NextFullscreen(void);
 void AdZative_SetFullscreenButtons(const char *slotId, const char *closeMode, const char *nextMode);
 void AdZative_SetFullscreenButtonAlpha(const char *slotId, float closeAlpha, float nextAlpha);
 void AdZative_SetFullscreenCountdown(const char *slotId, int secondsLeft, float alpha);
-void AdZative_HandleBack(void);
 
 void AdZative_SetAppOpenSuppressed(int suppressed);
 void AdZative_SuppressNextForeground(void);

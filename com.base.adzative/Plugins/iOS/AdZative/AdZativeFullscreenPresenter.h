@@ -47,9 +47,6 @@ typedef void (^AdZativeFullscreenClosed)(AdZativeFullscreenPresenter *presenter)
 
 - (void)show;
 
-/// Back / Escape forwarded from Unity: what the visible controls allow. YES if consumed.
-- (BOOL)handleBack;
-
 - (void)close;
 
 @end

@@ -72,7 +72,6 @@ namespace Base.Ads
             => _facade.CallStatic("setFullscreenCountdown", slotId, secondsLeft, alpha);
         public void SetFullscreenButtonAlpha(string slotId, float closeAlpha, float nextAlpha)
             => _facade.CallStatic("setFullscreenButtonAlpha", slotId, closeAlpha, nextAlpha);
-        public void HandleBack() => _facade.CallStatic("handleBack");
         public void SetAppOpenSuppressed(bool suppressed) => _facade.CallStatic("setAppOpenSuppressed", suppressed);
         public void SuppressNextForeground() => _facade.CallStatic("suppressNextForeground");
         public string DumpState() => _facade.CallStatic<string>("dumpState");

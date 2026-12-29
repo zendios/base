@@ -8,7 +8,7 @@ using UnityEngine.UI;
 public class UIPopupBase<T> : UIPopup where T : UIPopupBase<T>
 {
     [Tooltip("The button that closes the popup (X, Back or Cancel). Drag it in: nothing is picked by itself, so a buy or a\n" +
-             "reward button can never become the close button. Empty = the popup closes through its own code or the back key.")]
+             "reward button can never become the close button. Empty = the popup closes through its own code only.")]
     [SerializeField] protected Button closeButton;
     [SerializeField] protected bool destroyOnHide = true;
     private static T instance;

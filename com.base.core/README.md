@@ -44,12 +44,12 @@ and Base installs on the next reload (menu Base > Installer: check and install).
        { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": [ "com.google", "com.base" ] }
      ],
      "dependencies": {
-       "com.base.core": "1.10.3"
+       "com.base.core": "1.11.0"
      }
    }
    ```
    The packages come from the public github.com/zendios/base (MIT), built by OpenUPM. Without OpenUPM:
-   `https://github.com/zendios/base.git?path=/com.base.core#1.10.3` and the same for
+   `https://github.com/zendios/base.git?path=/com.base.core#1.11.0` and the same for
    `/com.base.adzative`.
 2. **Base > Hub > Setup > SDKs**: tick what the game uses (required: AdMob, EDM (Unity's External Dependency Manager); mediation: Meta by default;
    AppsFlyer, In-App Review, In-App Update, Unity IAP, Firebase) and press **Install missing SDKs**. Every SDK
@@ -80,7 +80,8 @@ the released versions with their notes: update or roll back), **Ad Config** (cha
 presets, Remote Config template export, Remove Ads product vs the IAP catalog), **Ad IDs** (Android / iOS tabs, the
 build target's first; "Paste from clipboard" takes Google Sheet rows like
 `native_inter_default_high_220926  ca-app-pub-.../...`, rows of one placement joined in waterfall order high, medium,
-low, all), **Build Check** (a release build stops on its errors) and, in zen-unity only, **Release**.
+low, all), **Android Signing** (Windows: type the two keystore passwords once per game and computer, checked against the
+keystore and kept encrypted outside the project; every later build is signed), **Build Check** (SDKs that are off or not configured, test or wrong ad IDs; every build lists them when it is done, and never stops) and, in zen-unity only, **Release**.
 Native pod size and timing are set on each AdZative prefab.
 
 ## Who owns what

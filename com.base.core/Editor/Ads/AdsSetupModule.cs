@@ -57,7 +57,7 @@ namespace Base.Ads
 
         // AdZative is built on the GMA Next-Gen SDK. The Google Mobile Ads plugin builds the Standard SDK unless its
         // settings select Next-Gen; then native ads fail on device (NoClassDefFoundError ...ads.mobile.sdk).
-        private static SetupIssue CheckGmaNextGen()
+        internal static SetupIssue CheckGmaNextGen()
         {
             var settings = AssetDatabase.FindAssets("GoogleMobileAdsSettings t:ScriptableObject").Select(AssetDatabase.GUIDToAssetPath)
                 .Select(AssetDatabase.LoadAssetAtPath<UnityEngine.ScriptableObject>).FirstOrDefault(s => s != null);

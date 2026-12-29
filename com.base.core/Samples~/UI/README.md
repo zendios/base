@@ -23,7 +23,7 @@ it also walks Load → Init → Ready itself; a win or a loss comes from the gam
 |---|---|
 | Main | `UIScreenMain` (home: play, garage, settings, shop) |
 | Load → Init → Ready | `UIScreenGame` (Resources): loading, then 3-2-1 |
-| Play ↔ Pause | HUD (pause button, back key); `UIPopupPause` (Resume, Settings, Home) |
+| Play ↔ Pause | HUD (pause button, back key: pause only); `UIPopupPause` (Resume, Settings, Home) |
 | WaitWin → Win | controls hidden, then `UIPopupResult` |
 | WaitLose → ReviveContinue / Lose | controls hidden, `UIPopupRevive` (rewarded ad, countdown), else Lose → `UIPopupResult` |
 

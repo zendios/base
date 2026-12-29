@@ -35,7 +35,7 @@ namespace Base.Setup
     {
         public static readonly Sdk[] All =
         {
-            new Sdk { id = "com.google.ads.mobile", display = "AdMob", tested = "11.7.0", group = SdkGroup.Required, source = SdkSource.OpenUpm, info = "Google Mobile Ads for Unity (11.6+ uses Unity's External Dependency Manager)." },
+            new Sdk { id = "com.google.ads.mobile", display = "AdMob", tested = "11.8.0", group = SdkGroup.Required, source = SdkSource.OpenUpm, info = "Google Mobile Ads for Unity (11.6+ uses Unity's External Dependency Manager)." },
             new Sdk { id = "com.unity.external-dependency-manager", display = "EDM (Unity)", tested = "2.2.0", group = SdkGroup.Required, source = SdkSource.UnityRegistry, info = "Unity's External Dependency Manager: resolves the Android / iOS libraries of the SDKs. Replaces Google's EDM4U, which becomes a disabled stub (Firebase still finds its dependency)." },
             new Sdk { id = "com.unity.ads.ios-support", display = "iOS 14 Ad Support", tested = "1.3.0", group = SdkGroup.Required, source = SdkSource.UnityRegistry, info = "App Tracking Transparency prompt (ATTHelper, AppsFlyer): an iOS build of Base does not compile without it." },
             new Sdk { id = "dotween", display = "DOTween", tested = "1.3.045", group = SdkGroup.Required, source = SdkSource.AssetStore, info = "DOTween (free, Asset Store) or DOTween Pro (paid, added by hand) in Assets/Plugins/Demigiant. Not a package: Base cannot install it." },

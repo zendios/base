@@ -29,7 +29,6 @@ namespace Base.Ads
         [Header("Game experience")]
         public bool duckAudioDuringFullscreen = true;
         public bool pauseTimeScaleDuringFullscreen = true;
-        public bool routeBackKeyToAd = true;
         public bool verboseLogging = true;
 
         [Header("Code-driven slots")]

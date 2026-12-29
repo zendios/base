@@ -336,7 +336,7 @@ namespace Base.Bootstrap
 
         private const string AdmobSymbol = "USE_ADMOB";
         private const string AdmobPackage = "com.google.ads.mobile";
-        private const string AdmobTested = "11.7.0";   // the version in Base > Hub > Setup > SDKs and in both package.json
+        private const string AdmobTested = "11.8.0";   // the version in Base > Hub > Setup > SDKs and in both package.json
         private const string AdmobAskKey = "Base.Bootstrap.AskAdmob";
 
         /// <summary>

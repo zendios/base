@@ -435,10 +435,14 @@ namespace Base.Ads
             }
         }
 
+        /// <summary>
+        /// An ad of this placement is ready. loadIfNotAvaiable also starts a load when none is, except offline and within
+        /// <see cref="AdBase.CheckLoadCooldownSeconds"/> of a failed load. Not for rewarded buttons (Documentation~/Ads.md 4.4).
+        /// </summary>
         public static bool CheckAvailable(PlacementType placementType, string item, bool loadIfNotAvaiable = false)
         {
             bool avaiavle = Placements.TryGetValue(placementType, out AdBase ad) && ad != null && ad.isCanShow;
-            if (loadIfNotAvaiable && !avaiavle)
+            if (loadIfNotAvaiable && !avaiavle && (ad == null || ad.CanLoadOnCheck))
                 UnityMainThreadDispatcher.Enqueue(IELoad(placementType, null, item, ShowLoadingMode.None));
             return avaiavle;
         }

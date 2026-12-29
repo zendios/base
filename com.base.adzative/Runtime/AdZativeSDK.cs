@@ -307,7 +307,7 @@ namespace Base.Ads
 
         /// <summary>
         /// ✕ / Next of a full-screen slot, for the ad on screen and every later show, until RegisterSlot replaces the slot
-        /// (back to Auto). The Back key follows the buttons. Rewarded: ✕ on Show leaves early ("reward_skipped").
+        /// (back to Auto). The Back key does nothing. Rewarded: ✕ on Show leaves early ("reward_skipped").
         /// </summary>
         public static void SetFullscreenButtons(string slotId, AdZativeButtonMode close, AdZativeButtonMode next)
         {
@@ -343,11 +343,6 @@ namespace Base.Ads
         public static void SetAppOpenSuppressed(bool suppressed) { if (IsInitialized) _bridge.SetAppOpenSuppressed(suppressed); }
 
         public static string DumpState() => IsInitialized ? _bridge.DumpState() : "{}";
-
-        internal static void HandleBackKey()
-        {
-            if (IsFullscreenShowing && Settings.routeBackKeyToAd) _bridge.HandleBack();
-        }
 
         // ------------------------------------------------------------------ dispatch (main thread)
 

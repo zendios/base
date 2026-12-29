@@ -7,7 +7,7 @@ using UnityEngine.UI;
 /// <summary>
 /// "Continue?" after the player failed (the game opens it at WaitLose). A countdown runs (filled image + seconds);
 /// Revive is a rewarded ad, the button always shown (Ads.md 4.4), and the countdown waits while the ad plays.
-/// Success → GameStateManager.Revive(); No thanks, the back key or the end of the countdown end the game: the
+/// Success → GameStateManager.Revive(); No thanks or the end of the countdown end the game: the
 /// interstitial of the game end (AdConfig.adInterOnComplete; AdsManager decides if it is time), then
 /// GameStateManager.Lose.
 /// </summary>

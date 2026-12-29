@@ -728,14 +728,6 @@ void AdZative_SetFullscreenCountdown(const char *slotId, int secondsLeft, float 
     });
 }
 
-/// Unity forwards Escape / back here while a fullscreen ad is showing (no back key on iPhone; kept for parity).
-void AdZative_HandleBack(void)
-{
-    Post(^{
-        [activeFullscreen handleBack];
-    });
-}
-
 // ------------------------------------------------------------------ app open
 
 void AdZative_SetAppOpenSuppressed(int suppressed)

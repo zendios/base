@@ -7,7 +7,7 @@ using UnityEngine.UI;
 /// <summary>
 /// The in-game screen of the sample (Resources/UIScreenGame): the 3-2-1 countdown at Ready, then the HUD with the pause
 /// button. The controls are hidden at WaitWin / WaitLose (end animation, revive offer) and while loading.
-/// Back key: pause / resume.
+/// Back key: pause.
 /// </summary>
 public class UIScreenGame : UIScreen
 {

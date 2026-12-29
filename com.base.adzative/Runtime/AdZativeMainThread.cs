@@ -6,9 +6,7 @@ using UnityEngine;
 namespace Base.Ads
 {
     /// <summary>
-    /// Marshals native callbacks (Android UI thread) onto Unity's main thread, and routes the
-    /// Android back key (Escape) to a fullscreen ad. Because ads never steal window focus,
-    /// the back key keeps arriving in Unity — this is where we hand it to the ad.
+    /// Marshals native callbacks (Android UI thread) onto Unity's main thread.
     /// </summary>
     [DefaultExecutionOrder(-1000)]
     internal sealed class AdZativeMainThread : MonoBehaviour
@@ -47,23 +45,8 @@ namespace Base.Ads
                 catch (Exception e) { Debug.LogException(e); }
             }
             _batch.Clear();
-
-            if (AdZativeSDK.IsFullscreenShowing && BackPressed()) AdZativeSDK.HandleBackKey();
         }
 
         private void OnApplicationPause(bool pause) => AdZativeCloseTimer.OnAppPause(pause);
-
-        private static bool BackPressed()
-        {
-#if ZEN_INPUT_SYSTEM && ENABLE_INPUT_SYSTEM
-            var kb = UnityEngine.InputSystem.Keyboard.current;
-            if (kb != null && kb.escapeKey.wasPressedThisFrame) return true;
-#endif
-#if ENABLE_LEGACY_INPUT_MANAGER
-            return Input.GetKeyDown(KeyCode.Escape);
-#else
-            return false;   // new Input System only: back arrives via the Keyboard device above
-#endif
-        }
     }
 }

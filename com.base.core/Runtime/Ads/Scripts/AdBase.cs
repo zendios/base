@@ -124,7 +124,20 @@ namespace Base.Ads
         {
             retryAttempt = 0;
             neutralRetryAttempt = 0;
+            lastLoadFailed = float.NegativeInfinity;
         }
+
+        /// <summary>Seconds after a failed load before an availability check may start another one.</summary>
+        internal const float CheckLoadCooldownSeconds = 10f;
+        private float lastLoadFailed = float.NegativeInfinity;
+
+        /// <summary>
+        /// An availability check (<see cref="AdsManager.CheckAvailable"/>) may start a load. Not offline and not right after
+        /// a failure: a screen that checks again on every ad state change made each failure start the next load, thousands
+        /// of times per player without a connection. The retries and the network recovery load on their own.
+        /// </summary>
+        internal bool CanLoadOnCheck =>
+            AdsManager.IsOnline() && Time.realtimeSinceStartup - lastLoadFailed >= CheckLoadCooldownSeconds;
         #endregion
 
         protected UserData userData => DataManager.UserData;
@@ -152,7 +165,7 @@ namespace Base.Ads
                         || _state == AdState.ShowSuccess || _state == AdState.ShowFailed || _state == AdState.ShowNotAvailable
                         || _state == AdState.Close || _state == AdState.NotTime)
                     {
-                        result?.Invoke(type, _state);
+                        RaiseResult(_state);
 
                         if (_state == AdState.ShowSuccess)
                         {
@@ -170,6 +183,9 @@ namespace Base.Ads
                             }
                         }
                     }
+
+                    if (_state == AdState.LoadNotAvailable || _state == AdState.LoadTimeOut)
+                        lastLoadFailed = Time.realtimeSinceStartup;
 
                     if (_state == AdState.LoadRequest)
                     {
@@ -245,6 +261,20 @@ namespace Base.Ads
                     if (_state == AdState.ShowSuccess && (type == AdType.Reward || type == AdType.RewardInter))
                         Missions.ReportAdWatched();
                 }
+            }
+        }
+
+        // A callback of the game that throws must not stop the ad flow: on Close it skipped DestroyAd, which resumes the
+        // game (timeScale, audio).
+        private void RaiseResult(AdState value)
+        {
+            try
+            {
+                result?.Invoke(type, value);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e, this);
             }
         }
 
