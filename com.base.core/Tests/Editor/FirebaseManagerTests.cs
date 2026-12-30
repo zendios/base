@@ -128,6 +128,19 @@ public class FirebaseManagerTests
         Assert.AreEqual(expected, FirebaseManager.ToSnakeCase(value));
     }
 
+    [Test]
+    public void AdEventNames_AreSnakeCase_AndFitFirebase()
+    {
+        Assert.AreEqual("ad_reward_inter_load_not_available", Base.Ads.AdBase.EventName(Base.Ads.AdType.RewardInter, Base.Ads.AdState.LoadNotAvailable));
+        Assert.AreEqual("ad_inter_show_success", Base.Ads.AdBase.EventName(Base.Ads.AdType.Inter, Base.Ads.AdState.ShowSuccess));
+        foreach (Base.Ads.AdType type in System.Enum.GetValues(typeof(Base.Ads.AdType)))
+            foreach (Base.Ads.AdState state in System.Enum.GetValues(typeof(Base.Ads.AdState)))
+            {
+                string name = Base.Ads.AdBase.EventName(type, state);
+                Assert.AreEqual(name, FirebaseManager.ToFirebaseName(name));   // not changed, not cut
+            }
+    }
+
     [TestCase(GameState.Play, "level_start")]
     [TestCase(GameState.Quit, "level_exit")]
     [TestCase(GameState.Win, "level_win")]

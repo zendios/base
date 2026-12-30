@@ -267,7 +267,7 @@ A game must never run a whole session without ads because the first seconds went
 | Situation | What happens |
 |---|---|
 | Started offline (UMP `Error making request`, `CanRequestAds` false, SDK not initialized) | `AdsManager` polls the connection every second (realtime). Offline → online: UMP check, `AdsManager.IEInit`, session preload, empty banner / MREC on screen load. Event `AdsManager.OnAdsRecovered`, analytics `ad_recover_networkback`. |
-| Online but the SDK is still not initialized (init or consent failed while online) | Retried every 20 s while online (`ad_recover_initretry`). |
+| Online but the SDK is still not initialized (init or consent failed while online) | Retried every 20 s while online (`ad_recover_init_retry`). |
 | Consent answered after the splash stopped waiting (6.8 s) | The late answer starts the ads (`UMP`, it used to leave the session without ads). |
 | Back from the background | As before: UMP re-check after an error (`UMP.OnApplicationPause`). |
 | A placement spent its 3 retries (3, 6, 9 s) | Network back and SDK ready give every placement a new budget; banners also on each game state change. |

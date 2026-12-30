@@ -385,14 +385,14 @@ namespace Base
         public int winStreak
         {
             get => _winStreak;
-            set { if (_winStreak != value) { _winStreak = value; if (_winStreak > 0) { loseStreak = 0; SetUserProperty("winStreak", _winStreak); } } }
+            set { if (_winStreak != value) { _winStreak = value; if (_winStreak > 0) { loseStreak = 0; SetUserProperty("win_streak", _winStreak); } } }
         }
 
         [SerializeField] protected int _loseStreak;
         public int loseStreak
         {
             get => _loseStreak;
-            set { if (_loseStreak != value) { _loseStreak = value; if (_loseStreak > 0) { _winStreak = 0; SetUserProperty("loseStreak", _loseStreak); } } }
+            set { if (_loseStreak != value) { _loseStreak = value; if (_loseStreak > 0) { _winStreak = 0; SetUserProperty("lose_streak", _loseStreak); } } }
         }
 
         // --- LTV (Pure Data) ---

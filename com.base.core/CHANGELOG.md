@@ -1,5 +1,34 @@
 # Changelog (com.base.core)
 
+## [1.12.3] - 2026-12-30
+### Upgrade from 1.12.2
+1. Set `com.base.core` to 1.12.3 in `Packages/manifest.json`.
+2. Move every Firebase / Google Ads key event, audience, funnel and dashboard that uses an old name below to the new one.
+   A Google Ads campaign that optimises on a renamed event gets no more conversions until its key event is changed.
+
+### Changed
+- **Event and user property names in proper snake_case, spelling fixed.** Firebase starts a new history under the new name; change the
+  reports and audiences that use an old one:
+
+  | Before | Now |
+  |---|---|
+  | `ad_<type>_loadrequest`, `loadavailable`, `loadnotavailable`, `loadtimeout` | `ad_<type>_load_request`, `load_available`, `load_not_available`, `load_time_out` |
+  | `ad_<type>_showrequest`, `showsuccess`, `showfailed`, `shownotavailable`, `nottime` | `ad_<type>_show_request`, `show_success`, `show_failed`, `show_not_available`, `not_time` |
+  | `ad_appopen_...`, `ad_rewardinter_...`, `ad_ingame_...` | `ad_app_open_...`, `ad_reward_inter_...`, `ad_in_game_...` |
+  | user properties `winstreak`, `losestreak` | `win_streak`, `lose_streak` |
+  | `ad_manganger_init`, `..._true`, `..._false` | `ad_manager_init`, `..._true`, `..._false` |
+  | `dofetchremotedata_<status>` (`nointernet`, `timeout`, `unkownerror`...) | `fetch_remote_data_<status>` (`no_internet`, `time_out`, `unknown_error`...) |
+  | `ad_recover_initretry`... | `ad_recover_init_retry`... |
+  | `iau_check_updatenotavailable`... | `iau_check_update_not_available`... |
+  | `iau_update_<error>`, `iau_update_request_<error>` (`errorapinotavailable`...) | the words apart (`error_api_not_available`...) |
+- `FirebaseStatus.UnkownError` is now `UnknownError`.
+- Not renamed: `ad_<type>_show`, `_close`, `_click`, `ad_inter_<n>_times`, `ad_reward_<n>_times`, revenue events, parameter names
+  and the values of `ad_state` / `ad_format`.
+
+### Notes
+- A Firebase project takes 25 user properties and never frees a name. Base sends 24: a project that already has
+  `winstreak` and `losestreak` goes to 26 with the new names, and Firebase ignores what is over 25.
+
 ## [1.12.2] - 2026-12-30
 ### Upgrade from 1.12.1
 Set `com.base.core` to 1.12.2 in `Packages/manifest.json`. Nothing else to do.

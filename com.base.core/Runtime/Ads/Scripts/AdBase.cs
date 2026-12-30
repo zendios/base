@@ -724,6 +724,10 @@ namespace Base.Ads
             durationTimeStart = DateTime.Now;
         }
 
+        /// <summary>The event of an ad state: "ad_reward_show_success".</summary>
+        internal static string EventName(AdType type, AdState state) =>
+            $"ad_{FirebaseManager.ToSnakeCase(type.ToString())}_{FirebaseManager.ToSnakeCase(state.ToString())}";
+
         public void LogState()
         {
             if (!AnalyticsManager.IsReady)
@@ -736,7 +740,7 @@ namespace Base.Ads
             if (durationTime > 0)
                 parameter["ad_duration_time"] = durationTime.ToString("#0", culture);
 
-            AnalyticsManager.LogEventExact(("ad_" + type.RegexToId() + "_" + state.RegexToId()).RegexToId(32), parameter);
+            AnalyticsManager.LogEventExact(EventName(type, state), parameter);
 
             if (DebugMode.IsOn)
                 Log(string.Format("AdParameter ad_status: {0} -- ad_item: {1} -- ad_id: {2} -- ad_source: {3} -- internet: {4} -- loadTime: {5} -- durationTime: {6}",
@@ -752,14 +756,14 @@ namespace Base.Ads
             if (!AnalyticsManager.IsReady)
                 return;
             if (type == AdType.Inter && adMilestones.Contains(userData.adInterstitial))
-                AnalyticsManager.LogEventExact($"ad_{type}_{userData.adInterstitial}_times".RegexToId(32), AdParameter());
+                AnalyticsManager.LogEventExact($"ad_{FirebaseManager.ToSnakeCase(type.ToString())}_{userData.adInterstitial}_times", AdParameter());
 
             if ((type == AdType.Reward || type == AdType.RewardInter) && adMilestones.Contains(userData.adRewarded))
-                AnalyticsManager.LogEventExact($"ad_{type}_{userData.adRewarded}_times".RegexToId(32), AdParameter());
+                AnalyticsManager.LogEventExact($"ad_{FirebaseManager.ToSnakeCase(type.ToString())}_{userData.adRewarded}_times", AdParameter());
 
             bool isTrackingType = type == AdType.Inter || type == AdType.Reward || type == AdType.RewardInter;
             if (isTrackingType && adMilestones.Contains(userData.adTotal))
-                AnalyticsManager.LogEventExact($"ad_success_{userData.adTotal}_times".RegexToId(32), AdParameter());
+                AnalyticsManager.LogEventExact($"ad_success_{userData.adTotal}_times", AdParameter());
         }
 
         // AppsFlyer in-app events of the event sheet (ad_interstitial, ad_rewarded): value = shown so far, for UA

@@ -274,12 +274,12 @@ namespace Base.Ads
 
             if (!IsInitialized)
             {
-                AnalyticsManager.LogEvent("ad_manganger_init");
+                AnalyticsManager.LogEvent("ad_manager_init");
                 yield return ADMOB.IEInit((onDone) =>
                 {
                     // Set first: an exception in the native init must never keep the whole ads stack uninitialized.
                     IsInitialized = onDone;
-                    AnalyticsManager.LogEvent("ad_manganger_init_" + onDone);
+                    AnalyticsManager.LogEvent("ad_manager_init_" + onDone);
 
                     // The SDK can finish after the splash already called LoadAds (mediation adapters, up to ~30 s):
                     // run the session preload now instead of skipping it for the whole session.
@@ -368,7 +368,7 @@ namespace Base.Ads
         {
             isRecovering = true;
             Log($"Recover ({action}): ADMOB initialized {ADMOB.IsInitialized}");
-            AnalyticsManager.LogEvent("ad_recover_" + action.ToString().ToLowerInvariant());
+            AnalyticsManager.LogEvent("ad_recover_" + FirebaseManager.ToSnakeCase(action.ToString()));
 
             bool initializedNow = false;
 #if USE_ADMOB

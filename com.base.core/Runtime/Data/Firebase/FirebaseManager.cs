@@ -164,12 +164,12 @@ namespace Base
                 catch (FirebaseException ex)
                 {
                     Debug.LogError(TAG + "Analytics " + "Initialized " + ex.Message + "\n" + ex.StackTrace);
-                    AnalyticStatus = FirebaseStatus.UnkownError;
+                    AnalyticStatus = FirebaseStatus.UnknownError;
                 }
                 catch (Exception ex)
                 {
                     Debug.LogError(TAG + "Analytics " + "Initialized " + ex.Message + "\n" + ex.StackTrace);
-                    AnalyticStatus = FirebaseStatus.UnkownError;
+                    AnalyticStatus = FirebaseStatus.UnknownError;
                 }
 
                 // No Firebase app (missing or wrong GoogleService-Info.plist / google-services.json): every other
@@ -322,7 +322,7 @@ namespace Base
                 yield break;
             }
 
-            LogEvent("DoFetchRemoteData_" + FirebaseStatus.Checking.ToString());
+            LogEvent("fetch_remote_data_" + ToSnakeCase(FirebaseStatus.Checking.ToString()));
 
             var elapsedTime = 0f;
 
@@ -337,13 +337,13 @@ namespace Base
                 Debug.LogError(TAG + "DoFetchRemoteData NoInternet");
                 RemoteStatus = FirebaseStatus.NoInternet;
                 status?.Invoke(FirebaseStatus.NoInternet);
-                LogEvent("DoFetchRemoteData_" + RemoteStatus.ToString());
+                LogEvent("fetch_remote_data_" + ToSnakeCase(RemoteStatus.ToString()));
                 yield break;
             }
 
             elapsedTime = 0f;
             RemoteStatus = FirebaseStatus.Fetching;
-            LogEvent("DoFetchRemoteData_" + RemoteStatus.ToString());
+            LogEvent("fetch_remote_data_" + ToSnakeCase(RemoteStatus.ToString()));
 
             FetchAsync((s) =>
             {
@@ -352,7 +352,7 @@ namespace Base
                     RemoteStatus = s;
                     status?.Invoke(RemoteStatus);
                 }
-                LogEvent("DoFetchRemoteData_" + RemoteStatus.ToString());
+                LogEvent("fetch_remote_data_" + ToSnakeCase(RemoteStatus.ToString()));
             }, cacheExpirationHours);
 
             while (elapsedTime < timeOut && RemoteStatus == FirebaseStatus.Fetching)
@@ -366,7 +366,7 @@ namespace Base
                 Debug.LogError(TAG + "DoFetchRemoteData TimeOut " + elapsedTime.ToString("0.0"));
                 RemoteStatus = FirebaseStatus.TimeOut;
                 status?.Invoke(RemoteStatus);
-                LogEvent("DoFetchRemoteData_" + RemoteStatus.ToString());
+                LogEvent("fetch_remote_data_" + ToSnakeCase(RemoteStatus.ToString()));
             }
 #endif
         }
@@ -432,7 +432,7 @@ namespace Base
                                 {
                                     case FetchFailureReason.Error:
                                         Debug.LogError(TAG + "DoFetchRemoteData LastFetchStatus.Failure:  Error -> Unknown reason");
-                                        status?.Invoke(FirebaseStatus.UnkownError);
+                                        status?.Invoke(FirebaseStatus.UnknownError);
                                         break;
                                     case FetchFailureReason.Throttled:
                                         Debug.LogError(TAG + "DoFetchRemoteData LastFetchStatus.Failure: Throttled -> until " + info.ThrottledEndTime);
@@ -458,13 +458,13 @@ namespace Base
                 catch (FirebaseException ex)
                 {
                     Debug.LogError(TAG + "DoFetchRemoteData FirebaseException: " + ex.Message);
-                    status?.Invoke(FirebaseStatus.UnkownError);
+                    status?.Invoke(FirebaseStatus.UnknownError);
                     status = null;
                 }
                 catch (Exception ex)
                 {
                     Debug.LogError(TAG + "DoFetchRemoteData Exception: " + ex.Message);
-                    status?.Invoke(FirebaseStatus.UnkownError);
+                    status?.Invoke(FirebaseStatus.UnknownError);
                     status = null;
                 }
             });
@@ -1020,7 +1020,7 @@ namespace Base
             return id.Substring(0, MaxNameLength);
         }
 
-        /// <summary>An enum name as a value: "UserCancelled" is sent as "user_cancelled".</summary>
+        /// <summary>An enum name in an event or a value: "UserCancelled" is sent as "user_cancelled".</summary>
         internal static string ToSnakeCase(string value) =>
             string.Concat((value ?? "").Select((c, i) => i > 0 && char.IsUpper(c) && char.IsLower(value[i - 1]) ? "_" + c : c.ToString())).ToLowerInvariant();
 
@@ -1206,7 +1206,7 @@ namespace Base
         Canceled,
         TimeOut,
         NoInternet,
-        UnkownError,
+        UnknownError,
         Success,
         Fetching,
         Pending

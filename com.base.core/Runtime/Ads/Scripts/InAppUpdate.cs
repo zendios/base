@@ -166,7 +166,7 @@ public class InAppUpdate : MonoBehaviour
 
                 Debug.Log(TAG + "Status: " + updateAvailability.ToString() + " AppUpdateStatus: " + appUpdateStatus.ToString() + " VersionCode: " + availableVersionCode);
 
-                AnalyticsManager.LogEvent("iau_check_" + updateAvailability.ToString());
+                AnalyticsManager.LogEvent("iau_check_" + FirebaseManager.ToSnakeCase(updateAvailability.ToString()));
                 if (updateAvailability == UpdateAvailability.UpdateNotAvailable)
                 {
                     SetStatus(BaseText.UpdateNone);
@@ -265,7 +265,7 @@ public class InAppUpdate : MonoBehaviour
         if (startUpdateRequest.Status == AppUpdateStatus.Failed)
         {
             string error = startUpdateRequest?.Error.ToString();
-            AnalyticsManager.LogEvent("iau_update_request_" + error);
+            AnalyticsManager.LogEvent("iau_update_request_" + FirebaseManager.ToSnakeCase(error));
             SetStatus(BaseText.UpdateFailed);
             Debug.LogError(TAG + "UPDATE REQUEST ERROR CODE: " + error); // Log appUpdateInfoOperation.Error.
             yield return new WaitForSeconds(1);
@@ -305,7 +305,7 @@ public class InAppUpdate : MonoBehaviour
         else
         {
             string error = result?.Error.ToString();
-            AnalyticsManager.LogEvent("iau_update_" + error);
+            AnalyticsManager.LogEvent("iau_update_" + FirebaseManager.ToSnakeCase(error));
             SetStatus(BaseText.UpdateFailed);
             Debug.LogError(TAG + "ERROR: " + error); // Log appUpdateInfoOperation.Error.
             yield return new WaitForSeconds(1);
