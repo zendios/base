@@ -119,6 +119,15 @@ public class FirebaseManagerTests
         Assert.AreEqual("iap_success_remove_ads_v2", FirebaseManager.ToFirebaseName("iap_success_Remove.Ads:v2"));
     }
 
+    [TestCase("UserCancelled", "user_cancelled")]
+    [TestCase("Unknown", "unknown")]
+    [TestCase("", "")]
+    [TestCase(null, "")]
+    public void ToSnakeCase_SplitsTheWords(string value, string expected)
+    {
+        Assert.AreEqual(expected, FirebaseManager.ToSnakeCase(value));
+    }
+
     [TestCase(GameState.Play, "level_start")]
     [TestCase(GameState.Quit, "level_exit")]
     [TestCase(GameState.Win, "level_win")]

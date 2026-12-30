@@ -325,7 +325,7 @@ AnalyticsManager.LogEvent("level_start", new Dictionary<string, object> { { "lev
 AnalyticsManager.SetUser("vip", true);
 AnalyticsManager.LogIAP(screen, productId, IAPStatus.Success, localizedPrice, isoCurrencyCode);
 AnalyticsManager.LogResourceEarn(value, currencyName, CurrencyType.Soft, placement);   // LogResourceSpend likewise
-// IAPStatus { Show, Click, Success, Failed, Close }
+// IAPStatus { Show, Click, Success, Failed, Close, Cancelled }
 
 RemoteConfigManager.OnCollectDefaults += d => d["myKey"] = 3;                 // before Init
 RemoteConfigManager.OnFetched += () => myValue = RemoteConfigManager.GetInt("myKey", 3); // GetString / GetBool / GetFloat

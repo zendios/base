@@ -53,8 +53,9 @@ namespace Base
 
         public static void SetUser(string property, object value) => FirebaseManager.SetUser(property, value);
 
-        public static void LogIAP(string screen, string productId, IAPStatus status, string localizedPrice, string isoCurrencyCode) =>
-            FirebaseManager.LogIAP(screen, productId, status, localizedPrice, isoCurrencyCode);
+        /// <summary>Event iap_&lt;status&gt;; reason (why a purchase failed or was cancelled) is sent only when given.</summary>
+        public static void LogIAP(string screen, string productId, IAPStatus status, string localizedPrice, string isoCurrencyCode, string reason = null) =>
+            FirebaseManager.LogIAP(screen, productId, status, localizedPrice, isoCurrencyCode, reason);
 
         /// <summary>
         /// A paid purchase that was granted: AppsFlyer af_purchase (af_revenue = the store's price in af_currency,

@@ -637,7 +637,7 @@ namespace Base
 #endif
         }
 
-        public static void LogIAP(string screen, string productId, IAPStatus status, string localizedPrice, string isoCurrencyCode)
+        public static void LogIAP(string screen, string productId, IAPStatus status, string localizedPrice, string isoCurrencyCode, string reason = null)
         {
 #if USE_FIREBASE
             if (instance == null || AnalyticStatus != FirebaseStatus.Initialized)
@@ -655,9 +655,7 @@ namespace Base
 
             if (!string.IsNullOrEmpty(productId) && userData != null)
             {
-                string id = "";
-                if (!string.IsNullOrEmpty(productId) && productId.Split(".").Count() > 1)
-                    id = productId.Split(".").LastOrDefault();
+                string id = productId.Split(".").Last();
 
                 if (string.IsNullOrEmpty(screen))
                     screen = GameStateManager.CurrentState.RegexToId();
@@ -676,13 +674,16 @@ namespace Base
                     Param("session", session )
                 };
 
+                if (!string.IsNullOrEmpty(reason))
+                    param = param.Append(Param("reason", ToSnakeCase(reason))).ToArray();
+
                 Send("iap" + "_" + status.ToString().ToLower(), param);
 
                 if (!string.IsNullOrEmpty(productId) && productId.Split(".").Count() > 1)
                     productId = productId.Split(".").LastOrDefault();
                 Send("iap" + "_" + status.ToString().ToLower() + "_" + id, param);
                 if (DebugMode.IsOn)
-                    Debug.Log($"{TAG}iap_{status.ToString().ToLower()} {id} {screen.RegexToId()} {localizedPrice} {isoCurrencyCode}");
+                    Debug.Log($"{TAG}iap_{status.ToString().ToLower()} {id} {screen.RegexToId()} {localizedPrice} {isoCurrencyCode} {ToSnakeCase(reason)}");
             }
 #endif
         }
@@ -1018,6 +1019,10 @@ namespace Base
             Debug.LogWarning($"{TAG}name longer than {MaxNameLength} characters, cut: {id}");
             return id.Substring(0, MaxNameLength);
         }
+
+        /// <summary>An enum name as a value: "UserCancelled" is sent as "user_cancelled".</summary>
+        internal static string ToSnakeCase(string value) =>
+            string.Concat((value ?? "").Select((c, i) => i > 0 && char.IsUpper(c) && char.IsLower(value[i - 1]) ? "_" + c : c.ToString())).ToLowerInvariant();
 
         private static bool IsNameCharacter(char c) => (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_';
 

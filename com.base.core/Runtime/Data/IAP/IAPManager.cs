@@ -357,8 +357,9 @@ namespace Base
             var product = ProductOf(order);
             string productId = product?.definition.id;
             Debug.Log($"Purchase failed - Product: '{productId}', PurchaseFailureReason: {order.FailureReason}, Failure Details: {order.Details}");
-            AnalyticsManager.LogIAP(NameOf(ButtonOf(productId), productId), productId, IAPStatus.Failed,
-                product?.metadata?.localizedPriceString, product?.metadata?.isoCurrencyCode);
+            var status = order.FailureReason == PurchaseFailureReason.UserCancelled ? IAPStatus.Cancelled : IAPStatus.Failed;
+            AnalyticsManager.LogIAP(NameOf(ButtonOf(productId), productId), productId, status,
+                product?.metadata?.localizedPriceString, product?.metadata?.isoCurrencyCode, order.FailureReason.ToString());
             AdToast.ShowNotice(DebugMode.IsOn ? $"Purchase FAILED: {order.Details}" : AdToast.Text(BaseText.PurchaseFailed));
         }
 

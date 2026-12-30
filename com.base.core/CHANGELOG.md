@@ -1,5 +1,18 @@
 # Changelog (com.base.core)
 
+## [1.12.2] - 2026-12-30
+### Upgrade from 1.12.1
+Set `com.base.core` to 1.12.2 in `Packages/manifest.json`. Nothing else to do.
+
+### Changed
+- `iap_failed` sends `reason` (Unity's `PurchaseFailureReason` in snake_case: `payment_declined`, `product_unavailable`...). A player who
+  closes the store's sheet is now `iap_cancelled`, no longer `iap_failed`, so `iap_failed` drops after the upgrade. To see
+  the reasons in Firebase reports, register `reason` as an event-scoped custom dimension.
+
+### Fixed
+- `iap_<status>_<product>` lost the product when its id has no dot (`iap_show_`): `remove_ads` is sent as
+  `iap_show_remove_ads`.
+
 ## [1.12.1] - 2026-12-29
 ### Upgrade from 1.12.0
 Set `com.base.core` to 1.12.1 in `Packages/manifest.json`. Nothing else to do. A game whose own prefab still shows an old
