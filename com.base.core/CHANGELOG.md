@@ -1,5 +1,17 @@
 # Changelog (com.base.core)
 
+## [1.12.4] - 2026-12-31
+### Upgrade from 1.12.3
+1. Set `com.base.core` to 1.12.4 in `Packages/manifest.json`.
+2. Optional, on Unity 6000.7: update DOTween Pro to 1.0.450 (DOTween 1.3.055) from the Asset Store. Base does not include DOTween.
+
+### Fixed
+- A project with Unity Localization did not compile (`CS0012` in `BaseTexts.cs`: `AsyncOperationHandle<>` is defined in
+  `Unity.ResourceManager`): `Base.Data` references that assembly now. Projects without Unity Localization are not affected.
+
+### Changed
+- Tested with DOTween 1.3.055 / DOTween Pro 1.0.450 (were 1.3.045 / 1.0.435).
+
 ## [1.12.3] - 2026-12-30
 ### Upgrade from 1.12.2
 1. Set `com.base.core` to 1.12.3 in `Packages/manifest.json`.

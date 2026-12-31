@@ -13,7 +13,8 @@
         "Unity.Notifications.Unified",
         "Unity.Notifications.Android",
         "Unity.Notifications.iOS",
-        "Unity.Localization"
+        "Unity.Localization",
+        "Unity.ResourceManager"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
